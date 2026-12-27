@@ -1,4 +1,4 @@
-# JB-Reborn recovery v3: AOSP init, our own services. No vendor files, no kernel modules (all drivers are built in).
+# Unimalade recovery v3: AOSP init, our own services. No vendor files, no kernel modules (all drivers are built in).
 on early-init
     start ueventd
 

@@ -1,0 +1,99 @@
+From 3f1c98370b56da10dbf989fb66fdbc1cb79cc63e Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 10:31:43 +0300
+Subject: [PATCH] Name: Unimalade (was JB-Reborn) in the visible texts
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I4ae3f6872f506443738fb0ba3b1bfa9b16af111a
+---
+ res/values/strings.xml                    | 2 +-
+ res/xml/settings_headers.xml              | 2 +-
+ src/com/android/settings/JbrSearch.java   | 6 +++---
+ src/com/android/settings/JbrSettings.java | 6 +++---
+ 4 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index 63e1f9f..6e7db01 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -4465,7 +4465,7 @@
+     <string name="jbr_color_correction_protan">Protanomaly (red-green)</string>
+     <string name="jbr_color_correction_tritan">Tritanomaly (blue-yellow)</string>
+     <string name="jbr_greyscale_title">Greyscale</string>
+-    <string name="jbr_greyscale_summary">Show the screen without colours. A schedule is in Settings > JB-Reborn.</string>
++    <string name="jbr_greyscale_summary">Show the screen without colours. A schedule is in Settings > Unimalade.</string>
+ 
+     <!-- jbr [AC195]: print services -->
+     <string name="jbr_print_services_title">Printing</string>
+diff --git a/res/xml/settings_headers.xml b/res/xml/settings_headers.xml
+index ea3b01b..341c937 100644
+--- a/res/xml/settings_headers.xml
++++ b/res/xml/settings_headers.xml
+@@ -180,7 +180,7 @@
+         android:id="@+id/jbr_settings"
+         android:fragment="com.android.settings.JbrSettings"
+         android:icon="@drawable/ic_settings_display"
+-        android:title="JB-Reborn" />
++        android:title="Unimalade" />
+ 
+     <!-- Development -->
+     <header
+diff --git a/src/com/android/settings/JbrSearch.java b/src/com/android/settings/JbrSearch.java
+index 36ff523..ea7ee72 100644
+--- a/src/com/android/settings/JbrSearch.java
++++ b/src/com/android/settings/JbrSearch.java
+@@ -171,17 +171,17 @@ public class JbrSearch extends ListActivity implements SearchView.OnQueryTextLis
+         }
+         add(index, R.xml.device_info_settings, "com.android.settings.DeviceInfoSettings", R.string.about_settings, development);
+ 
+-        // jbr [AC227]: the JB-Reborn pages are built in code from JbrPages, so it is the index too
++        // jbr [AC227]: the Unimalade pages are built in code from JbrPages, so it is the index too
+         for (int i = 0; i < JbrPages.IDS.length; i++) {
+             Intent page = fragment(JbrSettings.class.getName(), 0);
+             Bundle args = new Bundle();
+             args.putString(JbrSettings.ARG_PAGE, JbrPages.IDS[i]);
+             page.putExtra(PreferenceActivity.EXTRA_SHOW_FRAGMENT_ARGUMENTS, args);
+-            put(index, JbrPages.TITLES[i], JbrPages.SUMMARIES[i], "JB-Reborn", page);
++            put(index, JbrPages.TITLES[i], JbrPages.SUMMARIES[i], "Unimalade", page);
+             for (JbrPages.Item item : JbrPages.items(JbrPages.IDS[i])) {
+                 if (item.key.equals("qs_edit_ten") && !JbrTenUi.on()) continue;   // jbr [AC229]: no such row
+                 put(index, item.title, item.summary == null ? "" : item.summary,
+-                        "JB-Reborn: " + JbrPages.TITLES[i], page);
++                        "Unimalade: " + JbrPages.TITLES[i], page);
+             }
+         }
+         put(index, getString(R.string.jbr_default_apps_title), "", getString(R.string.applications_settings),
+diff --git a/src/com/android/settings/JbrSettings.java b/src/com/android/settings/JbrSettings.java
+index 03f64f4..30aa241 100644
+--- a/src/com/android/settings/JbrSettings.java
++++ b/src/com/android/settings/JbrSettings.java
+@@ -26,7 +26,7 @@ import android.widget.ListView;
+ import android.widget.TextView;
+ 
+ /**
+- * jbr [C45] [AC227]: Settings > JB-Reborn. Without arguments the hub (banner and one card per topic), with ARG_PAGE one
++ * jbr [C45] [AC227]: Settings > Unimalade. Without arguments the hub (banner and one card per topic), with ARG_PAGE one
+  * page of JbrPages. Values live where the framework reads them; every option is off or stock until chosen.
+  */
+ public class JbrSettings extends PreferenceFragment {
+@@ -100,7 +100,7 @@ public class JbrSettings extends PreferenceFragment {
+     public void onResume() {
+         super.onResume();
+         if (mPrefs == null) {
+-            getActivity().setTitle("JB-Reborn");   // jbr [AC229]: not "Settings"
++            getActivity().setTitle("Unimalade");   // jbr [AC229]: not "Settings"
+             return;
+         }
+         getActivity().setTitle(JbrPages.TITLES[JbrPages.indexOf(mPage)]);   // single pane drops the card's title
+@@ -132,7 +132,7 @@ public class JbrSettings extends PreferenceFragment {
+     // jbr [AC229]: written into build.prop when the image is made (build-device-image.sh); without them the old facts
+     static String release() {
+         final String version = SystemProperties.get("ro.jbr.version");
+-        return version.length() == 0 ? "JB-Reborn" : "JB-Reborn " + version;
++        return version.length() == 0 ? "Unimalade" : "Unimalade " + version;
+     }
+ 
+     static String buildDate() {
+-- 
+2.56.1
+

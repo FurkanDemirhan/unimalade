@@ -11,7 +11,7 @@ import java.util.Set;
 import static com.jbr.selftest.JbrCheck.*;
 import static com.jbr.selftest.tests.RoundSDevice.ctx;
 
-/** jbr [AC227]: the pure logic of the JB-Reborn hub, the Ten status bar and the Ten slide lock. */
+/** jbr [AC227]: the pure logic of the Unimalade hub, the Ten status bar and the Ten slide lock. */
 public class TenHubTests {
     private static Class<?> inApk(String apk, String name) throws Exception {
         return ctx().createPackageContext(apk, Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY)

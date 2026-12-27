@@ -1,4 +1,4 @@
-# JB-Reborn bundled apps (F-Droid, Aurora Store, microG GmsCore/GsfProxy/FakeStore): system apps with their original signature, so
+# Unimalade bundled apps (F-Droid, Aurora Store, microG GmsCore/GsfProxy/FakeStore): system apps with their original signature, so
 # updates from F-Droid install over them. Class ETC on purpose: the APPS class would zipalign them, which breaks the v2 signature.
 # Fetch them first: ./fetch-apks.sh (it also unpacks the native libraries for /system/app-lib, see jbr-apps.mk).
 LOCAL_PATH := $(call my-dir)

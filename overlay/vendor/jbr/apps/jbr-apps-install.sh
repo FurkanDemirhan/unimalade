@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# JB-Reborn: first-boot settings of the bundled apps (system apps, see README.md). Started by init on sys.boot_completed=1.
+# Unimalade: first-boot settings of the bundled apps (system apps, see README.md). Started by init on sys.boot_completed=1.
 
 # Aurora Store: make the custom device profile "Android 7 (API 24)" selectable in Settings -> Spoof manager -> Device (Play then serves versions
 # that support Android 7: lighter, fewer modern APIs). It is only copied; the user picks it once (docs: README.md). Idempotent.

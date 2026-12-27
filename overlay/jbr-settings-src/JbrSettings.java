@@ -23,7 +23,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * jbr [C45]: Settings > JB-Reborn — home of the ROM's opt-in quality-of-life features. Every option is OFF by default
+ * jbr [C45]: Settings > Unimalade — home of the ROM's opt-in quality-of-life features. Every option is OFF by default
  * (stock 4.2 behaviour). Values live in Settings.System ("jbr_*" keys) and are read by the framework where they apply.
  * shortcut: English-only literal strings; move to res/values/strings.xml when the screen grows / gets translated.
  */

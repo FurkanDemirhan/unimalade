@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 JB-Reborn Project
+ * Copyright 2026 Unimalade Project
  *
  * Native wrapper for /system/bin/screenrecord: spawns app_process running
  * com.android.commands.screenrecord.ScreenRecord in its own process group,

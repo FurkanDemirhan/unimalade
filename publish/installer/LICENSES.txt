@@ -1,4 +1,4 @@
-JB-Reborn installer zip: licences of what is inside.
+Unimalade installer zip: licences of what is inside.
 - tools/busybox: busybox 1.36.1, GPL-2.0-only. Source: external/busybox + patches/external/busybox-jbr.tar.gz,
   built by overlay/recovery/build-busybox.sh (configuration included in that script and config-jbr).
 - tools/simg2img: overlay/recovery/simg2img.c, Apache-2.0, statically linked with bionic (BSD) and libgcc

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build JB-Reborn recovery v3: our kernel (3.4.113-jbr1) + AOSP 4.2.2 user space built from source. No Samsung files.
+# Build Unimalade recovery v3: our kernel (3.4.113-jbr1) + AOSP 4.2.2 user space built from source. No Samsung files.
 # usage: scripts/recovery/build-jbr-recovery-v3.sh   -> artifacts/recovery/jbr-recovery-v3.img (+ v3-tools/ for the installer)
 # Needs: the built goldenve3g tree in the docker volume jbr-out (static libs, init, adbd; mounted read-only, run
 # `scripts/dsh` + `make recoveryimage` once if it is missing). Does not flash anything. Sources are not edited.

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Build the JB-Reborn recovery image. STAGE 2 (v2): base = the STOCK Samsung recovery (artifacts/device/backup/mmcblk0p9.img, ramdisk untouched except additions) because the AOSP-built ramdisk of stage 1 bootlooped.
+# Build the Unimalade recovery image. STAGE 2 (v2): base = the STOCK Samsung recovery (artifacts/device/backup/mmcblk0p9.img, ramdisk untouched except additions) because the AOSP-built ramdisk of stage 1 bootlooped.
 # (old stage-1 text:) the AOSP 4.2.2 recovery built from our tree (artifacts/recovery/aosp-recovery-r1.img, same kernel as the stock one)
-# + a full busybox in /sbin (applet symlinks), simg2img, helper scripts (jbr-flash-system, jbr-backup, jbr-info), root adbd (ro.secure=0) and a JB-Reborn banner.
+# + a full busybox in /sbin (applet symlinks), simg2img, helper scripts (jbr-flash-system, jbr-backup, jbr-info), root adbd (ro.secure=0) and a Unimalade banner.
 # usage: scripts/recovery/build-jbr-recovery.sh   -> artifacts/recovery/jbr-recovery-v2.img   (NOT flashed by this script; keep artifacts/device/backup/mmcblk0p9.img = stock recovery)
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd)
@@ -25,7 +25,7 @@ for a in ash awk basename blkid cat chmod chown cmp cp cut date dd df diff dirna
 # helper scripts
 cat > rd/sbin/jbr-info <<"SH"
 #!/sbin/sh
-echo "JB-Reborn recovery v1 - AOSP 4.2.2 recovery + busybox"; echo "partitions: SYSTEM=mmcblk0p15 KERNEL=mmcblk0p10 RECOVERY=mmcblk0p9 USERDATA=mmcblk0p16 CACHE=mmcblk0p14 (EFS=p4 never touched here)"; busybox df 2>/dev/null | busybox head -20
+echo "Unimalade recovery v1 - AOSP 4.2.2 recovery + busybox"; echo "partitions: SYSTEM=mmcblk0p15 KERNEL=mmcblk0p10 RECOVERY=mmcblk0p9 USERDATA=mmcblk0p16 CACHE=mmcblk0p14 (EFS=p4 never touched here)"; busybox df 2>/dev/null | busybox head -20
 SH
 cat > rd/sbin/jbr-flash-system <<"SH"
 #!/sbin/sh
@@ -44,7 +44,7 @@ chmod 755 rd/sbin/jbr-*; chmod 755 rd/sbin/* 2>/dev/null; chmod 4755 rd/sbin/bus
 # root adbd + banner
 # stock default.prop kept (already ro.secure=0, ro.debuggable=1)
 python3 - <<PY
-p="rd/sbin/recovery"; s=open(p,"rb").read(); old=b"Android system recovery"; new=b"JB-Reborn recovery v2"[:len(old)].ljust(len(old),b" ")
+p="rd/sbin/recovery"; s=open(p,"rb").read(); old=b"Android system recovery"; new=b"Unimalade recovery v2"[:len(old)].ljust(len(old),b" ")
 print("banner occurrences", s.count(old)); open(p,"wb").write(s.replace(old,new))
 PY
 # repack

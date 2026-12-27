@@ -1,5 +1,5 @@
 #!/sbin/sh
-# JB-Reborn installer for the GT-I8200 (goldenve3g). The zip holds our system image with every Samsung file blanked;
+# Unimalade installer for the GT-I8200 (goldenve3g). The zip holds our system image with every Samsung file blanked;
 # this script finds those files (by sha1) on the phone itself, then writes the system and fills them in.
 # Runs as the update-binary of a custom recovery: update-binary API FD ZIP
 # Order: check device -> collect and verify ALL files in a staging folder -> check the zip -> write system ->
@@ -91,7 +91,7 @@ freebytes() { stat -f -c '%a %S' "$1" 2>/dev/null | awk '{ printf "%.0f\n", $1 *
 hash_of() { sha1sum < "$1" | cut -d' ' -f1; }
 atleast() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 >= b + 0) }'; }   # 64-bit safe compare
 
-ui "JB-Reborn installer"
+ui "Unimalade installer"
 
 # ---- a. device, partitions, battery
 prop() {
@@ -401,7 +401,7 @@ done
 WRITING=
 wipe=; [ -e "$STAGE/wipe-needed" ] && wipe=1
 rm -rf "$STAGE"
-ui "Done. JB-Reborn is installed."
+ui "Done. Unimalade is installed."
 if [ -n "$wipe" ]; then
     ui ""
     ui "IMPORTANT: your data is from another ROM."

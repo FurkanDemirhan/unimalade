@@ -607,3 +607,13 @@ sub("dex_file.cc", "const DexFile::ClassDef* DexFile::FindClassDef(uint16_t type
     "    }\n"
     "  }\n")
 PY
+# jbr [AC241]: Heap::Trim of a background process also gives free native heap back (5.1's own code; our bionic is dlmalloc and exports both calls).
+# Only heap.cc: USE_DLMALLOC for the whole library would also switch the debugger's native heap dump.
+python3 - "$A" <<'PY'
+import sys
+p = sys.argv[1] + "/runtime/gc/heap.cc"
+s = open(p).read()
+old = "#if defined(USE_DLMALLOC)\n    // Trim the native heap.\n"
+assert s.count(old) == 1
+open(p, "w").write(s.replace(old, "#if 1   // jbr [AC241]: was defined(USE_DLMALLOC)\n    // Trim the native heap.\n", 1))
+PY

@@ -9,12 +9,12 @@ Needs: macOS or Linux with Docker (Colima VM on macOS, ~40 GB RAM, 200 GB disk, 
 
 1. **AOSP 4.2.2 + our device tree**
    ```
-   mkdir jbr && cd jbr && git clone https://github.com/FurkanDemirhan/jb-reborn.git   # private repo: needs access
+   mkdir jbr && cd jbr && git clone https://github.com/FurkanDemirhan/unimalade.git
    mkdir aosp-4.2.2 && cd aosp-4.2.2
    repo init -u https://android.googlesource.com/platform/manifest -b android-4.2.2_r1.2 --depth=1
-   mkdir -p .repo/local_manifests && cp ../jb-reborn/publish/local_manifests/jbr.xml .repo/local_manifests/   # device tree + upstream kernel
+   mkdir -p .repo/local_manifests && cp ../unimalade/publish/local_manifests/jbr.xml .repo/local_manifests/   # device tree + upstream kernel
    repo sync -c --no-tags --no-clone-bundle
-   cd ../jb-reborn && ln -s ../aosp-4.2.2 aosp-4.2.2 && scripts/apply-patches      # our commits (patches/) + overlay/
+   cd ../unimalade && ln -s ../aosp-4.2.2 aosp-4.2.2 && scripts/apply-patches      # our commits (patches/) + overlay/
    ```
 2. **Reference trees** (read-only sources of the ART runtime, libcore, Android 10 code): `scripts/sync-ref android-5.1 android-5.1.1_r38 manifests/ref-ladder-projects.txt`, same for `android-7.1` (android-7.1.2_r39) and `scripts/sync-ref android-10 android-10.0.0_r47 manifests/a10-ref-projects.txt`.
 3. **ART tree**: `scripts/setup-aosp-art.sh` (copies aosp-4.2.2 to aosp-art and applies `publish/art/aosp-art.diff.xz`, the 5.1 libcore + glue as a diff, 2.4 MB).

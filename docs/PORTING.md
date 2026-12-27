@@ -1,6 +1,6 @@
-# Porting JB-Reborn to another device
+# Porting Unimalade to another device
 
-JB-Reborn = AOSP 4.2.2 + the ART 5.1 runtime + an Android 5-10 app-compatibility layer + a device-agnostic memory tuner. Everything
+Unimalade = AOSP 4.2.2 + the ART 5.1 runtime + an Android 5-10 app-compatibility layer + a device-agnostic memory tuner. Everything
 except a small **device layer** is shared. This guide takes you from "I have an old Android device" to "it boots and runs apps",
 including devices that have **no published sources at all** (you then build the sources from the device itself).
 
@@ -13,7 +13,7 @@ including devices that have **no published sources at all** (you then build the 
 | Check | Good | Hard / not supported |
 |---|---|---|
 | CPU | 32-bit **ARMv7** (Cortex-A5/A7/A8/A9/A15, Krait, Scorpion) | ARMv6 (too old for ART), x86, MIPS: **not supported**; arm64-only SoCs: only with a 32-bit userspace and a kernel with `CONFIG_COMPAT` (untested) |
-| Stock Android | 4.0 - 4.4 (HAL blobs ABI-compatible with 4.2) | 2.3 and older (HAL differences, more shims); 5.0+ (blobs are linked against a newer bionic: usually *better to use that Android*, JB-Reborn is for devices stuck on old versions) |
+| Stock Android | 4.0 - 4.4 (HAL blobs ABI-compatible with 4.2) | 2.3 and older (HAL differences, more shims); 5.0+ (blobs are linked against a newer bionic: usually *better to use that Android*, Unimalade is for devices stuck on old versions) |
 | Kernel | >= 3.0 (3.4 is ideal), Android drivers (binder, ashmem, logger, lowmemorykiller) | < 3.0 or no binder |
 | RAM | >= 512 MB (1 GB comfortable; see `docs/08-performance-and-memory.md`) | < 512 MB |
 | Bootloader | unlockable, or flashable via vendor tools (Odin/Heimdall, fastboot, rkdeveloptool, SP Flash Tool, sunxi-fel ...) | locked + signed boot chain (then only a rooted `/system` swap or kexec tricks) |
@@ -22,7 +22,7 @@ including devices that have **no published sources at all** (you then build the 
 ## 1. Prepare the workstation (10 minutes, friendly)
 
 ```bash
-git clone https://github.com/FurkanDemirhan/jb-reborn.git && cd jb-reborn
+git clone https://github.com/FurkanDemirhan/unimalade.git && cd unimalade
 sh scripts/port/setup.sh            # checks docker, adb, python, disk (~200 GB), RAM, case-sensitive filesystem; tells you what to fix
 ```
 

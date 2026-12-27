@@ -1,0 +1,409 @@
+android_version,category,feature,type,status,evidence,effort,hardware_needs,notes
+17,Performance,"ProfilingManager system triggers (cold start, OOM, CPU kill, anomaly)",developer,missing,https://developer.android.com/about/versions/17/features,M,Needs ProfilingManager (Android 15 API),Debug tooling for apps; not a user feature
+17,Performance,ProfilingManager anomaly trigger (excessive binder calls and memory),developer,missing,https://developer.android.com/about/versions/17/features,M,On-device anomaly service,Heap dump before the system kills the app
+17,Performance,JobDebugInfo: getPendingJobReasonStats(),developer,missing,https://developer.android.com/about/versions/17/features,S,,Aggregated pending-reason durations
+17,Performance,AlarmManager allow-while-idle alarm with OnAlarmListener,developer,missing,https://developer.android.com/about/versions/17/features,S,,Saves wake locks for apps that keep sockets alive
+17,Privacy & security,Encrypted Client Hello (ECH) platform support,developer,missing,https://developer.android.com/about/versions/17/features,M,TLS 1.3 stack with ECH (Conscrypt) and DnsResolver HTTPS records,Also needs domainEncryption in Network Security Config
+17,Privacy & security,"Android contacts picker (ACTION contact picker, no READ_CONTACTS)",developer,missing,https://developer.android.com/about/versions/17/features,M,,Apps stop needing broad contact access
+17,Privacy & security,PQC hybrid APK signing (ML-DSA with classical key),developer,missing,https://developer.android.com/about/versions/17/features,L,Needs new apksigner and a new classical key,Only for developers who sign their own apps
+17,Connectivity,Constrained satellite networks (went live in Android 16 QPR2),developer,not-possible,https://developer.android.com/about/versions/17/features,,Satellite modem,No satellite radio on any target
+17,UX & notifications,"Dedicated Assistant volume stream (USAGE_ASSISTANT, MODE_ASSISTANT_CONVERSATION)",system,missing,https://developer.android.com/about/versions/17/features,S,,Separate assistant volume from media
+17,UX & notifications,Handoff: setHandoffEnabled and onHandoffActivityDataRequested(),user,missing,https://developer.android.com/about/versions/17/features,L,Cross-device launcher entry and recreate-on-other-device,desktop: cross-device continuity; needs a second device
+17,UX & notifications,Live Update semantic colour API (Notification semantic styles),developer,missing,https://developer.android.com/about/versions/17/features,S,Depends on Live Update / ProgressStyle (Android 16),"Colours: safe, caution, danger, info"
+17,Connectivity,UWB downlink TDoA ranging API,developer,not-possible,https://developer.android.com/about/versions/17/features,,UWB radio with multiple anchors,No UWB chip on any target
+16,UX & notifications,Progress-centric notifications (Notification.ProgressStyle with points and segments),developer,missing,https://developer.android.com/about/versions/16/features,M,,"Ride, delivery and navigation progress on lock screen"
+16,UX & notifications,Predictive back: PRIORITY_SYSTEM_NAVIGATION_OBSERVER and finishAndRemove/moveTaskToBack callbacks,developer,missing,https://developer.android.com/about/versions/16/features,S,,Needs predictive back (Android 13) first
+16,Graphics,Richer haptics: amplitude and frequency curves (vibrator package),developer,missing,https://developer.android.com/about/versions/16/features,M,Linear actuator (not on every phone),Falls back to compositions on simple motors
+16,Performance,"System-triggered profiling in ProfilingManager (cold start, ANR)",developer,missing,https://developer.android.com/about/versions/16/features,M,,Trace delivered to app data dir
+16,Performance,ApplicationStartInfo.getStartComponent(),developer,missing,https://developer.android.com/about/versions/16/features,S,,Which component type started the process
+16,Performance,JobScheduler getPendingJobReasons() and getPendingJobReasonsHistory(),developer,missing,https://developer.android.com/about/versions/16/features,S,,Why a job is pending
+16,Performance,"Adaptive refresh rate APIs (hasArrSupport, getSuggestedFrameRate)",developer,missing,https://developer.android.com/about/versions/16/features,S,Variable refresh rate display,Most old panels are fixed 60 Hz
+16,Performance,"ADPF headroom APIs (getCpuHeadroom, getGpuHeadroom)",developer,missing,https://developer.android.com/about/versions/16/features,M,ADPF headroom support in HAL,For games
+16,Accessibility,Outline text for high-contrast text (isHighContrastTextEnabled),user,missing,https://developer.android.com/about/versions/16/features,S,,Text outline instead of high contrast text
+16,Accessibility,"TtsSpan TYPE_DURATION (hours, minutes, seconds)",developer,missing,https://developer.android.com/about/versions/16/features,S,,TalkBack reads durations correctly
+16,Accessibility,"Multiple labels per node (addLabeledBy, getLabeledByList)",developer,missing,https://developer.android.com/about/versions/16/features,S,,setLabeledBy deprecated
+16,Accessibility,Expanded state for menus and lists (setExpandedState),developer,missing,https://developer.android.com/about/versions/16/features,S,,
+16,Accessibility,Indeterminate ProgressBar range info (RANGE_TYPE_INDETERMINATE),developer,missing,https://developer.android.com/about/versions/16/features,S,,
+16,Accessibility,Tri-state checkbox (getChecked and setChecked(int)),developer,missing,https://developer.android.com/about/versions/16/features,S,,Replaces boolean isChecked
+16,Accessibility,Supplemental descriptions on ViewGroup (setSupplementalDescription),developer,missing,https://developer.android.com/about/versions/16/features,S,,
+16,Accessibility,Required form fields (setFieldRequired),developer,missing,https://developer.android.com/about/versions/16/features,S,,
+16,Connectivity,LE Audio hearing aids: phone microphone for calls,user,not-possible,https://developer.android.com/about/versions/16/features,,LE Audio hearing aid with phone mic path,No LE Audio stack on the target
+16,Connectivity,LE Audio hearing aids: ambient volume control,user,not-possible,https://developer.android.com/about/versions/16/features,,LE Audio hearing aid,No LE Audio stack on the target
+16,Camera,"Hybrid auto-exposure (CONTROL_AE_PRIORITY_MODE: ISO + AE, exposure + AE)",developer,missing,https://developer.android.com/about/versions/16/features,M,Camera2 full-level HAL with AE priority,
+16,Camera,Fine colour temperature and tint (COLOR_CORRECTION_MODE_CCT),developer,missing,https://developer.android.com/about/versions/16/features,M,Camera2 HAL with CCT control,
+16,Camera,Night mode scene indicator (EXTENSION_NIGHT_MODE_INDICATOR),developer,missing,https://developer.android.com/about/versions/16/features,S,Camera extension night mode,
+16,Camera,Motion photo capture intents (ACTION_MOTION_PHOTO_CAPTURE),developer,missing,https://developer.android.com/about/versions/16/features,S,Camera app with motion photo,
+16,Media,UltraHDR images in HEIC (HEIC_ULTRAHDR),developer,missing,https://developer.android.com/about/versions/16/features,M,HEIC encoder and decoder,Gain map ISO 21496-1 parameters too
+16,Graphics,AGSL RuntimeColorFilter and RuntimeXfermode,developer,missing,https://developer.android.com/about/versions/16/features,L,GLES 3 or Vulkan GPU,Needs AGSL RuntimeShader support
+16,Connectivity,Secure ranging on Wi-Fi 802.11az (SecureRangingConfig),developer,not-possible,https://developer.android.com/about/versions/16/features,,Wi-Fi 6 with 802.11az,No such radio on any target
+16,Connectivity,"Generic ranging API (RangingManager: BLE channel sounding, UWB, Wi-Fi RTT)",developer,not-possible,https://developer.android.com/about/versions/16/features,,"BLE channel sounding, UWB or Wi-Fi RTT",No ranging radio on any target
+16,Connectivity,"Companion device presence (onDevicePresenceEvent, startObservingDevicePresence)",developer,missing,https://developer.android.com/about/versions/16/features,M,BLE and Bluetooth connection events,Builds on the BLE stack (AC157)
+16,Media,Photo picker: embedded picker and cloud search,developer,missing,https://developer.android.com/about/versions/16/features,L,Google Play services photo picker module,
+16,Media,"Advanced Professional Video codec (APV, MIMETYPE_VIDEO_APV)",developer,not-possible,https://developer.android.com/about/versions/16/features,,APV hardware encoder/decoder,No APV codec on any target
+16,Privacy & security,Health Connect: ACTIVITY_INTENSITY and FHIR medical records,user,missing,https://developer.android.com/about/versions/16/features,L,Health Connect app (Play services),
+16,Security,Key sharing API (KeyStoreManager grantKeyAccess and revokeKeyAccess),developer,missing,https://developer.android.com/about/versions/16/features,M,Keystore with uid access control,
+16,Internationalization,Vertical text (VERTICAL_TEXT_FLAG in Paint),developer,missing,https://developer.android.com/about/versions/16/features,M,,High-level text views do not support it
+16,Internationalization,Measurement system customization (regional preference),user,missing,https://developer.android.com/about/versions/16/features,S,,Metric or imperial per user; ACTION_LOCALE_CHANGED
+16,Device form factors,TV picture and audio quality profiles (MediaQuality package),system,not-wanted,https://developer.android.com/about/versions/16/features,,TV only feature,Not a phone feature
+15,Camera,Low Light Boost (auto-exposure mode for preview and night mode extension),user,missing,https://developer.android.com/about/versions/15/features,M,Camera2 AE priority mode,
+15,Camera,"In-app camera controls (ViewfinderSurface style controls, Camera2 controls)",developer,missing,https://developer.android.com/about/versions/15/features,M,Camera2 HAL3,
+15,Camera,HDR headroom control (gain map brightness headroom),developer,missing,https://developer.android.com/about/versions/15/features,M,HDR display,
+15,Media,Loudness control (LoudnessCodec API),developer,missing,https://developer.android.com/about/versions/15/features,S,,Normalise playback loudness
+15,Media,Virtual MIDI 2.0 devices,developer,missing,https://developer.android.com/about/versions/15/features,M,,MIDI 1.0 virtual devices exist (AC237)
+15,Media,More efficient AV1 software decoding,developer,missing,https://developer.android.com/about/versions/15/features,L,,Dav1d-style decoder work; large effort
+15,Media,PDF improvements (PdfRenderer: text search and form fill),developer,missing,https://developer.android.com/about/versions/15/features,M,,PdfRenderer of API 21 exists (AC183); no text search or form fill
+15,Internationalization,Automatic language switching refinements,user,missing,https://developer.android.com/about/versions/15/features,S,,Per-app language follows the system
+15,Internationalization,Improved OpenType variable font API,developer,missing,https://developer.android.com/about/versions/15/features,M,,
+15,Internationalization,Granular line break controls (lineBreakStyle and lineBreakWordStyle),developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Internationalization,CJK variable font and inter-character justification,developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Internationalization,Automatic line break configuration,developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Developer tools,"App archiving (archive unused app, keep data)",user,missing,https://developer.android.com/about/versions/15/features,M,Needs PackageInstaller support,Frees storage without losing data
+15,Graphics,16 KB memory page size mode,developer,partial,docs/spikes/A64-page16k.md; scripts/a64/patches/page-size.patch,M,,arm64 test target only (commit 19779ef); not in the 32-bit phone build
+15,Graphics,"Modernizing Android GPU access (Vulkan, ANGLE on Vulkan)",developer,missing,https://developer.android.com/about/versions/15/features,L,Vulkan 1.1 GPU,
+15,Graphics,Canvas improvements (drawing and Canvas APIs),developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Performance,"ApplicationStartInfo API (start reason, times, throttling)",developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Performance,Detailed app size information (StorageStats),user,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Performance,App-managed profiling (ProfilingManager),developer,missing,https://developer.android.com/about/versions/15/features,M,,Perfetto traces from the app
+15,Performance,SQLite database improvements,developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Performance,ADPF updates (thermal and hint sessions),developer,missing,https://developer.android.com/about/versions/15/features,M,Thermal HAL / ADPF hints,
+15,Privacy & security,Screen recording detection,developer,missing,https://developer.android.com/about/versions/15/features,S,,Apps can detect capture of sensitive screens
+15,Privacy & security,Expanded IntentFilter capabilities,developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Privacy & security,Private space (second profile hidden from the user's apps),user,missing,https://developer.android.com/about/versions/15/features,L,Multi-user with a second profile,Phone only has one user (config_multiuserMaximumUsers=1)
+15,Privacy & security,Query most-recent user selection (Selected Photos Access),developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Privacy & security,Health Connect updates,user,missing,https://developer.android.com/about/versions/15/features,L,Health Connect app (Play services),
+15,UX & notifications,"Richer widget previews (Generated Previews API, setWidgetPreview)",developer,missing,https://developer.android.com/about/versions/15/features,M,,Launcher needs to show the preview
+15,UX & notifications,Picture-in-Picture improvements,developer,missing,https://developer.android.com/about/versions/15/features,S,,"needs PiP of Android 8.0, which we do not have"
+15,UX & notifications,Improved Do Not Disturb rules,user,missing,https://developer.android.com/about/versions/15/features,S,,
+15,UX & notifications,VibrationEffect for notification channels,developer,missing,https://developer.android.com/about/versions/15/features,S,Vibrator with effects,
+15,UX & notifications,Media projection status bar chip and auto stop,user,missing,https://developer.android.com/about/versions/15/features,S,,Screen-capture chip in status bar
+15,Large screens & desktop,Improved large screen multitasking,user,missing,https://developer.android.com/about/versions/15/features,L,Large screen or external display,desktop prerequisite
+15,Large screens & desktop,Cover screen support,user,not-possible,https://developer.android.com/about/versions/15/features,,Foldable with cover display,No foldable on any target
+15,Connectivity,Satellite support (SatelliteManager),developer,not-possible,https://developer.android.com/about/versions/15/features,,Satellite modem,No satellite radio on any target
+15,Connectivity,Smoother NFC experiences,user,missing,https://developer.android.com/about/versions/15/features,S,NFC chip,NFC hardware not checked on GT-I8200
+15,Connectivity,Wallet role (default wallet app),user,missing,https://developer.android.com/about/versions/15/features,M,NFC chip,
+15,Security,Integrate Credential Manager with autofill,developer,missing,https://developer.android.com/about/versions/15/features,M,,
+15,Security,Single tap sign-up and sign-in with biometric prompts,developer,missing,https://developer.android.com/about/versions/15/features,M,Biometric sensor,
+15,Security,Key management for end-to-end encryption,developer,missing,https://developer.android.com/about/versions/15/features,M,Keystore hardware-backed keys,
+15,Security,Permission checks on content URIs,developer,missing,https://developer.android.com/about/versions/15/features,S,,
+15,Accessibility,Better Braille support,user,missing,https://developer.android.com/about/versions/15/features,M,,Braille display support
+15,Large screens & desktop,Freeform desktop windows on large screens (developer preview 15 QPR1),user,missing,https://android-developers.googleblog.com/2024/09/developer-preview-desktop-windowing-on-android-tablets.html,XL,,desktop: the core; hidden freeform mode exists since Android 7 (FreeformWindowManagement)
+15,Large screens & desktop,"Window header bar with minimize, maximize, close and handle menu",user,missing,ref/android-17/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/,L,,desktop: 15 QPR1; drawn by WM Shell not by the app
+15,Large screens & desktop,Drag to move and resize freeform windows from edges and corners,user,missing,ref/android-17/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/dragresize/,M,,desktop: 15 QPR1; input monitor plus resize veil
+15,Large screens & desktop,Transparent custom caption bar and light caption appearance,developer,missing,https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing,S,,desktop: APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+15,Large screens & desktop,WindowInsets.getBoundingRects (safe area in the caption bar),developer,missing,https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing,S,,desktop: which part of the header the system buttons cover
+15,Large screens & desktop,"Multiple instances of an app (PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI, New window)",developer,missing,https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing,M,,desktop: New window in taskbar and header menu
+15,Large screens & desktop,Cross-window drag flags (same application; start intent on unhandled drop),developer,missing,https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing,M,,desktop: drag a tab out into a new window; needs global drag and drop (Android 7)
+15,Large screens & desktop,Persistent (pinned) taskbar on large screens,user,missing,ref/android-17/packages/apps/Launcher3/quickstep/src/com/android/launcher3/taskbar/TaskbarPinningController.kt,M,,desktop: taskbar stays on screen and takes insets
+15,Accessibility,"Physical keyboard accessibility: sticky keys, slow keys, bounce keys",user,missing,https://androidauthority.com/android-15-physical-keyboards-3427661,M,,desktop: input filter in InputManagerService / native
+15,Large screens & desktop,"Mouse pointer colour and size customisation, touchpad tap dragging",user,missing,ref/android-17/packages/apps/Settings/src/com/android/settings/inputmethod/PointerColorCustomizationFragment.java,S,,desktop: vector pointer icons
+15,UX & notifications,Edge-to-edge enforced for apps targeting 35,system,missing,https://developer.android.com/about/versions/15/behavior-changes-15,M,,apps built for it draw correctly only with insets; check on our 4.2 bars
+15,Privacy & security,OTP redaction in notifications,system,missing,https://developer.android.com/about/versions/15/behavior-changes-all,M,,needs a text classifier
+15,Privacy & security,Sensitive content protection during screen sharing,system,missing,https://developer.android.com/about/versions/15/behavior-changes-all,M,,
+15,UX & notifications,Widgets disabled after force stop,system,missing,https://developer.android.com/about/versions/15/behavior-changes-all,S,,
+15,Performance,Foreground service time limits and new types,system,missing,https://developer.android.com/about/versions/15/behavior-changes-15,M,,
+15,UX & notifications,Predictive back animations for system and opted-in apps,system,missing,https://developer.android.com/about/versions/15/behavior-changes-all,L,,needs predictive back (13); not needed for desktop mode
+14,Internationalization,Per-app language preferences: auto-generated localeConfig and dynamic override,developer,missing,https://developer.android.com/about/versions/14/features,S,,Builds on Android 13 per-app languages
+14,Internationalization,Grammatical Inflection API (gendered languages),developer,missing,https://developer.android.com/about/versions/14/features,S,,
+14,Internationalization,"Regional preferences (temperature unit, first day of week, numbering system)",user,missing,https://developer.android.com/about/versions/14/features,S,,Settings > Regional preferences
+14,Accessibility,Non-linear font scaling up to 200%,user,missing,https://developer.android.com/about/versions/14/features,M,,Needs sp-based text layout in our Holo UI
+14,Camera,Ultra HDR images (JPEG_R capture and HDR window colour mode),developer,missing,https://developer.android.com/about/versions/14/features,L,HDR display and gain map capture,
+14,Camera,"Camera extensions: zoom, focus, postview, progress callbacks",developer,missing,https://developer.android.com/about/versions/14/features,L,Camera extension (vendor) on device,
+14,Camera,In-sensor zoom (cropped RAW stream use case),developer,not-possible,https://developer.android.com/about/versions/14/features,,Camera sensor with cropped RAW use case,Not on our targets
+14,Media,"Lossless USB audio (AudioMixerAttributes, bit-perfect)",user,missing,https://developer.android.com/about/versions/14/features,M,USB host audio,
+14,Developer tools,Credential Manager (passkeys and password sign-in API),developer,missing,https://developer.android.com/about/versions/14/features,L,Play services Jetpack path for old versions,
+14,Privacy & security,Health Connect part of the platform (exercise routes),user,missing,https://developer.android.com/about/versions/14/features,L,Health Connect app,
+14,Developer tools,"OpenJDK 17 language and library updates (text blocks, sealed classes, pattern matching)",developer,missing,https://developer.android.com/about/versions/14/features,L,Needs new core libraries (Mainline ART),Compile-time support is Java 8/9 today
+14,Developer tools,Package installer: requestUserPreapproval and install constraints,developer,missing,https://developer.android.com/about/versions/14/features,M,,For app stores
+14,Developer tools,Package installer: update ownership (setRequestUpdateOwnership),developer,missing,https://developer.android.com/about/versions/14/features,M,,setRequestUpdateOwnership is an empty stub in PackageInstaller.java
+14,Developer tools,Package installer: setDontKillApp for splits,developer,missing,https://developer.android.com/about/versions/14/features,S,,setDontKillApp is an empty stub in PackageInstaller.java
+14,Developer tools,App metadata bundles (data safety on store pages),developer,missing,https://developer.android.com/about/versions/14/features,S,,
+14,Privacy & security,Screenshot detection API (per-activity callback),developer,missing,https://developer.android.com/about/versions/14/features,S,,
+14,UX & notifications,Sharesheet custom actions and improved Direct Share ranking,developer,missing,https://developer.android.com/about/versions/14/features,M,,
+14,UX & notifications,Predictive back: per-activity opt-in and custom in-app transitions,developer,missing,https://developer.android.com/about/versions/14/features,M,Predictive back (Android 13) first,
+14,Large screens & desktop,Large screen manufacturer per-app overrides (FORCE_RESIZE_APP),developer,missing,https://developer.android.com/about/versions/14/features,M,,desktop: Needs multi-window and resizing first
+14,Large screens & desktop,Large screen user per-app overrides (aspect ratio 16:9 setting),user,missing,https://developer.android.com/about/versions/14/features,M,,desktop: Android 14 QPR1
+14,Large screens & desktop,App screen sharing (share one app window during screen capture),user,missing,https://developer.android.com/about/versions/14/features,M,,Android 14 QPR2
+14,Large screens & desktop,Multi-window fullscreen API,developer,missing,https://developer.android.com/about/versions/14/features,M,Multi-window (freeform) support,desktop prerequisite
+14,UX & notifications,LLM-powered Smart Reply in Gboard (Pixel 8 Pro preview),user,not-possible,https://developer.android.com/about/versions/14/features,,Pixel 8 Pro on-device LLM,Google device only
+14,Graphics,"Paths are queryable and interpolatable (PathIterator, interpolate)",developer,missing,https://developer.android.com/about/versions/14/features,S,,
+14,Graphics,"Custom meshes with vertex and fragment shaders (Mesh, MeshSpecification)",developer,missing,https://developer.android.com/about/versions/14/features,L,GLES 3 or Vulkan GPU,Needs AGSL
+14,Graphics,HardwareBufferRenderer for Canvas,developer,missing,https://developer.android.com/about/versions/14/features,M,Hardware buffer support,
+14,Graphics,Gainmap rendering of Ultra HDR images,developer,missing,https://developer.android.com/about/versions/14/features,L,HDR display,
+14,Large screens & desktop,Touchpad gestures (3 and 4 finger) and touchpad settings page,user,missing,ref/android-17/packages/apps/Settings/src/com/android/settings/inputmethod/TouchpadSettingFragment.java,L,Touchpad,desktop: gesture recogniser lives in the native input stack; settings page from Android 14
+14,Large screens & desktop,Physical keyboard layout picker and modifier key remapping,user,partial,ref/android-17/packages/apps/Settings/src/com/android/settings/inputmethod/NewKeyboardLayoutPickerFragment.java,M,,desktop: 4.1 already has keyboard layouts; this is per-language layouts and key remapping
+14,Large screens & desktop,Keyboard quick switch (Alt+Tab panel on the taskbar),user,partial,ref/android-17/packages/apps/Launcher3/quickstep/src/com/android/launcher3/taskbar/KeyboardQuickSwitchController.java,S,,desktop: 4.2.2 has an Alt+Tab recents dialog (PhoneWindowManager RecentApplicationsDialog); version of the taskbar panel not confirmed
+14,Privacy & security,Partial access to photos and videos (Selected Photos Access),user,missing,https://developer.android.com/about/versions/14/behavior-changes-14,L,,needs the photo picker (13)
+14,Performance,Foreground service types are required,developer,missing,https://developer.android.com/about/versions/14/behavior-changes-14,M,,restriction; new type constants must parse
+14,Performance,Exact alarms denied by default for new installs,system,missing,https://developer.android.com/about/versions/14/behavior-changes-all,S,,needs SCHEDULE_EXACT_ALARM (12)
+14,Performance,Broadcasts queued while apps are cached,system,missing,https://developer.android.com/about/versions/14/behavior-changes-all,M,,less wake-up work on small devices
+14,Privacy & security,Full-screen intent notification permission (USE_FULL_SCREEN_INTENT),developer,missing,https://developer.android.com/about/versions/14/behavior-changes-14,S,,
+14,Privacy & security,Minimum installable target SDK,system,not-wanted,https://developer.android.com/about/versions/14/behavior-changes-all,,,would refuse old apps (compat priority)
+14,Privacy & security,Screen recorder capture consent per session (MediaProjection),developer,missing,https://developer.android.com/about/versions/14/behavior-changes-14,S,,
+14,Accessibility,Flash notifications (camera or screen flashes),user,missing,ref/android-17/packages/apps/Settings/src/com/android/settings/accessibility/flashnotifications,S,,
+13,UX & notifications,Themed app icons (monochrome icon tinted to wallpaper),user,missing,https://developer.android.com/about/versions/13/features,M,Themed launcher,
+13,Internationalization,"Per-app language preferences (localeConfig, setApplicationLocales)",user,missing,https://developer.android.com/about/versions/13/features,M,,Needs per-app locale in our framework
+13,Internationalization,"Text conversion API for phonetic input (Japanese, Chinese)",developer,missing,https://developer.android.com/about/versions/13/features,M,,
+13,Internationalization,Faster hyphenation (fullFast and normalFast),developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Internationalization,Per-script line heights for non-Latin text,developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Internationalization,Japanese phrase line-break style (lineBreakWordStyle),developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Internationalization,Unicode 14 and ICU 70 update,system,partial,docs/04-backport-and-app-compat.md AC80 to AC84 and AC102 (Emoji 18.0 sprite renderer and cluster editing),L,ICU data update,emoji only; ICU data and Unicode tables are the old ones
+13,Graphics,COLRv1 colour vector fonts and emoji,system,missing,https://developer.android.com/about/versions/13/features,M,Font rendering for COLRv1,
+13,Graphics,Programmable shaders (AGSL RuntimeShader),developer,missing,https://developer.android.com/about/versions/13/features,L,GLES 3 or Vulkan GPU,
+13,Graphics,Choreographer frame timeline and SurfaceControl frame lifecycle,developer,missing,https://developer.android.com/about/versions/13/features,M,,
+13,UX & notifications,Quick Settings tile placement API (requestAddTileService),developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,UX & notifications,Clipboard preview (system copy confirmation),user,missing,https://developer.android.com/about/versions/13/features,S,,
+13,UX & notifications,Predictive back gesture (developer option),user,missing,https://developer.android.com/about/versions/13/features,M,,AC86/AC212 give a back gesture; no preview of the target and no OnBackInvokedCallback
+13,Connectivity,Bluetooth LE Audio (built-in support),developer,not-possible,https://developer.android.com/about/versions/13/features,,LE Audio chip and stack,No LE Audio on any target
+13,Connectivity,MIDI 2.0 over USB,developer,missing,https://developer.android.com/about/versions/13/features,M,USB host,
+13,Media,Spatial audio (Spatializer),developer,missing,https://developer.android.com/about/versions/13/features,M,Spatial audio DSP,
+13,Media,"Anticipatory audio routing (getAudioDevicesForAttributes, getDirectProfilesForAttributes)",developer,missing,https://developer.android.com/about/versions/13/features,M,,
+13,Media,HDR video capture (Camera2),developer,not-possible,https://developer.android.com/about/versions/13/features,,HDR camera pipeline,Not on our targets
+13,Accessibility,Audio description preference (isAudioDescriptionRequested),user,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Privacy & security,Notification runtime permission (POST_NOTIFICATIONS),user,missing,https://developer.android.com/about/versions/13/features,M,,Apps must ask before posting
+13,Privacy & security,Photo picker (apps get selected photos only),user,missing,https://developer.android.com/about/versions/13/features,L,Photo picker UI in the platform,
+13,Privacy & security,Nearby Wi-Fi devices permission (NEARBY_WIFI_DEVICES),developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Privacy & security,USE_EXACT_ALARM permission,developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Privacy & security,Developer-revocable unused runtime permissions,developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Privacy & security,Safer export of context-registered receivers (RECEIVER_NOT_EXPORTED),developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Privacy & security,APK Signature Scheme v3.1 (rotation with SDK targeting),system,missing,https://developer.android.com/about/versions/13/features,M,,
+13,Privacy & security,Keystore and KeyMint error reporting (ProviderException hierarchy),developer,missing,https://developer.android.com/about/versions/13/features,S,,
+13,Developer tools,"OpenJDK 11 library updates (var, String.repeat, Optional, transferTo)",developer,missing,https://developer.android.com/about/versions/13/features,L,Core library update,
+13,Large screens & desktop,Tablet and large screen support (system UI and multitasking),user,missing,https://developer.android.com/about/versions/13/features,L,Large screen,desktop prerequisite
+13,Privacy & security,"Granular media permissions (READ_MEDIA_IMAGES, VIDEO, AUDIO)",developer,missing,https://developer.android.com/about/versions/13/behavior-changes-13,M,,"apps ask for these only where SDK_INT is 33 or more; we report far less, so low urgency"
+13,Privacy & security,Body sensors in the background permission,developer,missing,https://developer.android.com/about/versions/13/behavior-changes-13,S,,
+13,Privacy & security,Hide sensitive content in the clipboard preview (EXTRA_IS_SENSITIVE),developer,missing,https://developer.android.com/about/versions/13/behavior-changes-all,S,,needs the clipboard preview (13)
+13,Performance,Task manager for apps with foreground services,user,missing,https://developer.android.com/about/versions/13/behavior-changes-all,M,,
+13,UX & notifications,Media controls derived from PlaybackState,user,missing,https://developer.android.com/about/versions/13/behavior-changes-13,S,,AC208 sessions across processes; controls follow the 4.2 to 10 style
+12,UX & notifications,Material You (dynamic colour from wallpaper),user,missing,https://developer.android.com/about/versions/12/features,L,Dynamic colour in the theme engine,Holo look is our default (D-012)
+12,UX & notifications,"Widgets improvements (rounded corners, resizing, previews)",developer,missing,https://developer.android.com/about/versions/12/features,M,Launcher support,
+12,Developer tools,"Rich content insertion (clipboard, keyboard, drag and drop)",developer,partial,"docs/04-backport-and-app-compat.md AC220 (commitContent from keyboards, API 25)",S,,desktop: OnReceiveContentListener is missing; clipboard and drop go the old way
+12,UX & notifications,App splash screen API (launch animation and icon),user,missing,https://developer.android.com/about/versions/12/features,M,,
+12,Graphics,"Rounded corner APIs (RoundedCorner, getRoundedCorner)",developer,missing,https://developer.android.com/about/versions/12/features,S,Rounded display corners,
+12,Graphics,"Actuator and haptic composition effects (low tick, primitives)",developer,missing,https://developer.android.com/about/versions/12/features,M,Advanced vibration actuator,
+12,Media,Audio-coupled haptic effects (HapticGenerator),developer,missing,https://developer.android.com/about/versions/12/features,M,Vibrator,
+12,Developer tools,AppSearch (on-device structured search),developer,missing,https://developer.android.com/about/versions/12/features,L,,
+12,Performance,Game Mode API and interventions,developer,missing,https://developer.android.com/about/versions/12/features,M,,
+12,UX & notifications,Picture-in-picture: stash and pinch-to-zoom gestures,user,missing,https://developer.android.com/about/versions/12/features,M,,Needs PiP stack
+12,UX & notifications,"Picture-in-picture: smoother transitions (setAutoEnterEnabled, SourceRectHint)",developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,UX & notifications,"Notification call style (forIncomingCall, forOngoingCall, forScreeningCall)",developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,UX & notifications,Enriched notification images (animated images in MessagingStyle and BigPictureStyle),developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,UX & notifications,Immersive mode with gesture navigation (consolidated behaviour),user,missing,https://developer.android.com/about/versions/12/features,S,,
+12,UX & notifications,Recents URL sharing (Pixel only),user,not-possible,https://developer.android.com/about/versions/12/features,,Pixel-only Recents feature,Google device only
+12,Privacy & security,"Privacy Dashboard (location, camera, microphone timelines)",user,partial,docs/04-backport-and-app-compat.md AC206 (permission manager with last use per app),L,,last use only; no timeline
+12,Connectivity,"Bluetooth permissions (BLUETOOTH_SCAN, BLUETOOTH_CONNECT, BLUETOOTH_ADVERTISE)",developer,missing,https://developer.android.com/about/versions/12/features,M,Bluetooth 4.0 stack with permission model,Affects apps targeting 12
+12,Privacy & security,Permission group lookup (getGroupOfPlatformPermission),developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Privacy & security,Hide application overlay windows (HIDE_OVERLAY_WINDOWS),developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Privacy & security,knownCerts for signature permissions,system,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Privacy & security,Device properties attestation (setDevicePropertiesAttestationIncluded),developer,missing,https://developer.android.com/about/versions/12/features,S,Keymaster 4 or higher,
+12,Privacy & security,Secure lockscreen notification actions (setAuthenticationRequired),user,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Security,Localizable BiometricPrompt strings (BiometricManager.Strings),developer,missing,https://developer.android.com/about/versions/12/features,S,Biometric sensor,
+12,Media,Compatible media transcoding (HEVC and HDR to AVC),user,missing,https://developer.android.com/about/versions/12/features,L,Transcoder in media framework,
+12,Media,Performance class (device performance declaration),system,missing,https://developer.android.com/about/versions/12/features,M,,
+12,Media,Video encoding QP keys and minimum quality threshold,developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Media,Audio focus fades out the playing app,user,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Media,MediaDrm secure decoder query (requiresSecureDecoder),developer,missing,https://developer.android.com/about/versions/12/features,S,Modular DRM stack (absent),Ties to the 4.3 DRM gap
+12,Camera,Camera2 vendor extensions (CameraExtensionCharacteristics),developer,missing,https://developer.android.com/about/versions/12/features,M,Vendor camera extension,
+12,Camera,Ultra-high-resolution quad Bayer sensor modes,developer,not-possible,https://developer.android.com/about/versions/12/features,,Quad Bayer sensor,Not on our targets
+12,Graphics,AVIF image support,user,missing,https://developer.android.com/about/versions/12/features,M,AV1 image decoder,
+12,Graphics,"RenderEffect (blur, colour filter, shader effects on views)",developer,missing,https://developer.android.com/about/versions/12/features,M,GPU with shader support,
+12,Graphics,Native animated image decoding (GIF and WebP in NDK ImageDecoder),developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Graphics,Tombstone traces for apps (ApplicationExitInfo.getTraceInputStream),developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Connectivity,Keep companion apps awake (startObservingDevicePresence),developer,missing,https://developer.android.com/about/versions/12/features,S,Companion device and BLE,
+12,Connectivity,Companion Device Manager profiles (watch permissions in one step),developer,missing,https://developer.android.com/about/versions/12/features,S,Companion device manager,
+12,Connectivity,Bandwidth estimation improvements (getLinkDownstreamBandwidthKbps),developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Connectivity,Wi-Fi Aware (NAN) enhancements,developer,not-possible,https://developer.android.com/about/versions/12/features,,Wi-Fi Aware hardware,No NAN on any target
+12,Connectivity,Concurrent peer-to-peer and internet connection (multi-STA),system,not-possible,https://developer.android.com/about/versions/12/features,,Multi-STA Wi-Fi hardware,Not on our targets
+12,Connectivity,NFC payments with screen off (requireDeviceScreenOn=false),user,missing,https://developer.android.com/about/versions/12/features,S,NFC chip,
+12,Privacy & security,MANAGE_MEDIA permission (media management without a dialog),developer,missing,https://developer.android.com/about/versions/12/features,M,,
+12,Storage,Voice recordings directory,user,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Developer tools,Automatic app updates without user action (setRequireUserAction),developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Developer tools,Build.SOC_MANUFACTURER and Build.SOC_MODEL,developer,missing,https://developer.android.com/about/versions/12/features,S,,
+12,Developer tools,"Core Java API updates (Math exact, Duration parts, Set/List copyOf)",developer,missing,https://developer.android.com/about/versions/12/features,M,,
+12,Large screens & desktop,Large-screen taskbar with drag to split screen (12L),user,missing,https://developer.android.com/about/versions/12/12L/summary,L,,desktop: 12L; first taskbar; base of the desktop taskbar
+12,Large screens & desktop,All apps may enter multi-window on large screens (resizeableActivity ignored),system,missing,https://developer.android.com/about/versions/12/12L/summary,S,,desktop: Android 12 / 12L; apps must not be refused a window
+12,Large screens & desktop,Letterbox compatibility mode for fixed-orientation apps (12L),system,missing,https://developer.android.com/about/versions/12/12L/summary,M,,desktop: aspect ratio; rounded corners; OEM orientation override
+12,Large screens & desktop,Activity embedding: two activities of one app side by side (12L),developer,missing,https://developer.android.com/about/versions/12/12L/summary,L,,desktop: platform TaskFragment plus Jetpack WindowManager
+12,Privacy & security,Microphone and camera indicators and Quick Settings toggles,user,missing,https://developer.android.com/about/versions/12/behavior-changes-all,M,,
+12,Privacy & security,Approximate location choice,user,missing,https://developer.android.com/about/versions/12/behavior-changes-all,M,,apps asking for fine must also ask for coarse
+12,Privacy & security,Clipboard access notice,user,missing,https://developer.android.com/about/versions/12/behavior-changes-all,S,,
+12,Performance,App hibernation of unused apps,system,missing,https://developer.android.com/about/versions/12/behavior-changes-12,M,,AC214 standby buckets exist; no hibernation
+12,Performance,Exact alarm permission (SCHEDULE_EXACT_ALARM),developer,missing,https://developer.android.com/about/versions/12/behavior-changes-12,S,,only matters where SDK_INT is 31 or more
+12,UX & notifications,Stretch overscroll effect,user,missing,https://developer.android.com/about/versions/12/behavior-changes-all,M,,
+12,UX & notifications,Scrolling screenshots (ScrollCapture API),user,missing,ref/android-17/frameworks/base/core/api/current.txt,L,,View.setScrollCaptureCallback
+12,Accessibility,Extra dim (reduce bright colours),user,missing,ref/android-17/frameworks/base/core/res/res/values/config.xml,S,,
+12,UX & notifications,One-handed mode,user,missing,ref/android-17/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded,M,,
+12,Privacy & security,"PendingIntent mutability flags (FLAG_MUTABLE, FLAG_IMMUTABLE)",developer,partial,https://developer.android.com/about/versions/12/behavior-changes-12,S,,constants exist; creators are not forced to choose and immutability is not enforced for 31
+11,UX & notifications,Device controls (ControlsProviderService in the power menu),user,missing,https://developer.android.com/about/versions/11/features,M,,
+11,UX & notifications,Media controls carousel (multi-app sessions near quick settings),user,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Display,Waterfall display support (curved edges),system,not-possible,https://developer.android.com/about/versions/11/features,,Waterfall display,Not on our targets
+11,Display,Hinge angle sensor for foldables,system,not-possible,https://developer.android.com/about/versions/11/features,,Hinge angle sensor,Not on our targets
+11,UX & notifications,Conversations section and priority conversations,user,missing,https://developer.android.com/about/versions/11/features,M,,
+11,UX & notifications,Chat bubbles (bubble notifications),user,missing,https://developer.android.com/about/versions/11/features,L,Multi-window or overlay layer,Notification.BubbleMetadata exists as API only; bubbles show as normal notifications
+11,Connectivity,5G visual indicator (NetworkCapabilities 5G),user,not-possible,https://developer.android.com/about/versions/11/features,,5G modem,no 5G modem on any target
+11,Security,Biometric authentication updates (BiometricManager authenticator types),developer,missing,https://developer.android.com/about/versions/11/features,M,Biometric sensor,
+11,Security,Auth-per-use keys with more authentication types,developer,missing,https://developer.android.com/about/versions/11/features,M,Keystore hardware,setUserAuthenticationParameters keeps the timeout only and ignores the type
+11,Security,Secure sharing of large datasets (shared memory),developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,System,File-based encryption after OTA restart without credentials,system,missing,https://developer.android.com/about/versions/11/features,L,,
+11,Developer tools,Wireless debugging (adb over Wi-Fi),developer,partial,docs/04-backport-and-app-compat.md AC62 (ADB over network switch); docs/spikes/ADB1-modern-and-wireless-adb.md,M,Wi-Fi with adb pairing,"plain TCP adb exists; no pairing code, QR or TLS of Android 11"
+11,Developer tools,ADB incremental APK installation,developer,missing,https://developer.android.com/about/versions/11/features,L,Incremental install (IncFS),
+11,Developer tools,Error detection using the native memory allocator,developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Developer tools,Neural Networks API 1.3 (new operations and ML controls),developer,missing,https://developer.android.com/about/versions/11/features,L,NNAPI driver,libneuralnetworks is generated stubs that report unsupported
+11,Developer tools,NDK thermal API (thermal status for native code),developer,missing,https://developer.android.com/about/versions/11/features,S,Thermal HAL,
+11,UX & notifications,IME transitions and IME animation control,developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Media,MediaCodec buffer allocation with allocator API,developer,missing,https://developer.android.com/about/versions/11/features,S,,
+11,Media,Low-latency decoding in MediaCodec,developer,missing,https://developer.android.com/about/versions/11/features,M,Decoder with low latency mode,
+11,Media,AAudio release (AAudioStream_release),developer,missing,https://developer.android.com/about/versions/11/features,S,,
+11,Media,MediaParser API,developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Media,Audio capture from USB device,user,missing,https://developer.android.com/about/versions/11/features,M,USB host audio,
+11,Media,Audio output switcher (choose output device),user,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Connectivity,Wi-Fi Passpoint enhancements,developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Connectivity,Wi-Fi suggestion API expanded,developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Connectivity,CallScreeningService updates,developer,missing,https://developer.android.com/about/versions/11/features,S,Telephony role,
+11,Connectivity,Per-process network access control,developer,missing,https://developer.android.com/about/versions/11/features,M,Netd per-UID rules,
+11,Connectivity,Performant VPNs (VPN without copy),developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Connectivity,GNSS antenna information,system,not-possible,https://developer.android.com/about/versions/11/features,,GNSS antenna info hardware,Not on our targets
+11,Graphics,NDK image decoder (more formats),developer,missing,https://developer.android.com/about/versions/11/features,S,,
+11,Graphics,Frame rate API (setFrameRate),developer,missing,https://developer.android.com/about/versions/11/features,S,,
+11,Graphics,Low-latency mode query (requesting and checking support),developer,missing,https://developer.android.com/about/versions/11/features,S,,
+11,Graphics,Graphics debug layer injection,developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Camera,Concurrent use of more than one camera,developer,missing,https://developer.android.com/about/versions/11/features,L,Multiple camera sensors,
+11,Camera,HEIF images with multiple frames (multi-frame HEIC),developer,missing,https://developer.android.com/about/versions/11/features,M,HEIF encoder,
+11,Accessibility,Accessibility service updates (new event and API changes),developer,missing,https://developer.android.com/about/versions/11/features,S,,
+11,Developer tools,App process exit reasons (ApplicationExitInfo),developer,missing,https://developer.android.com/about/versions/11/features,S,,
+11,Developer tools,"Resource loaders (ResourcesLoader, runtime resource overlays)",developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Developer tools,APK signature scheme v4 (incremental install signing),system,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Developer tools,Dynamic intent filters (IntentFilter in runtime),developer,missing,https://developer.android.com/about/versions/11/features,S,,
+11,UX & notifications,"Autofill enhancements (hint identifiers, datasets shown events, IME integration)",developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Privacy & security,Content capture service (developer content capture),developer,missing,https://developer.android.com/about/versions/11/features,M,,
+11,Large screens & desktop,Caption bar window insets (WindowInsets.Type.captionBar),developer,missing,ref/android-17/frameworks/base/core/api/current.txt,S,,desktop: apps need the header height once windows have a title bar
+11,Storage,"Scoped storage enforcement (media by MediaStore, no access to other apps’ folders)",system,partial,https://developer.android.com/about/versions/11/privacy/storage,L,,AC135 pending items; AC206 limits only apps without the storage permission
+11,Privacy & security,All files access (MANAGE_EXTERNAL_STORAGE),developer,missing,https://developer.android.com/about/versions/11/privacy/storage,S,,file managers ask for it; the settings screen is missing
+11,Storage,"Media favourite, trash, write and delete requests (MediaStore.createTrashRequest and others)",developer,missing,https://developer.android.com/about/versions/11/privacy/storage,M,,
+11,Privacy & security,One-time permissions (Only this time),user,missing,https://developer.android.com/about/versions/11/privacy/permissions,M,,AC206 has while-in-use; no one-time answer
+11,Privacy & security,Auto-reset permissions of unused apps,system,missing,https://developer.android.com/about/versions/11/privacy/permissions,S,,needs runtime permissions on (AC200)
+11,Privacy & security,Background location access granted separately in settings,user,partial,https://developer.android.com/about/versions/11/privacy/location,S,,AC206: while-in-use answer and background notice; no separate settings step
+11,Privacy & security,Package visibility (<queries>),developer,not-wanted,https://developer.android.com/about/versions/11/privacy/package-visibility,,,hiding packages only takes access away from apps (compat priority); parsing <queries> needs nothing
+11,Media,Concurrent microphone capture by several apps,system,missing,https://developer.android.com/about/versions/11/features,L,,AC226 left the shared microphone out
+11,Connectivity,Open Mobile API (secure element access),developer,not-possible,https://developer.android.com/about/versions/11/features,,SIM or eSE access in the RIL,
+11,UX & notifications,Screen recorder in Quick Settings,user,partial,docs/04-backport-and-app-compat.md AC82,M,,screenrecord exists as an adb tool only (AC82); no on-phone button
+11,UX & notifications,Notification history,user,missing,ref/android-17/frameworks/base/services/core/java/com/android/server/notification/NotificationHistoryManager.java,M,,
+17,Large screens & desktop,Mandatory large screen adaptivity (resizing and orientation cannot be opted out on sw >= 600dp),developer,missing,https://developer.android.com/about/versions/17/release-notes,M,large screen (sw >= 600dp),desktop: apps must run resizable on external displays; games are exempt
+17,Large screens & desktop,"Optimized configuration changes (no restart on keyboard, navigation, touch, colour mode; recreateOnConfigChanges opt-in)",developer,missing,https://developer.android.com/about/versions/17/release-notes,M,,desktop: UI_MODE_TYPE_DESK change needs the opt-in
+17,Large screens & desktop,"Desktop interactive picture-in-picture (pinned windowing layer, USE_PINNED_WINDOWING_LAYER)",developer,missing,https://developer.android.com/about/versions/17/release-notes,L,,desktop: needs a desktop windowing mode on external displays
+17,Large screens & desktop,"Widgets on external displays (setViewPadding with complex units, OPTION_APPWIDGET_DISPLAY_ID)",developer,missing,https://developer.android.com/about/versions/17/release-notes,S,,desktop: widget density per display
+17,Large screens & desktop,Bubble any app from the launcher and bubble bar on large screens,user,missing,https://developer.android.com/about/versions/17/release-notes,L,bubble bar on the taskbar,desktop: taskbar bubble bar; builds on chat bubbles (11)
+17,Large screens & desktop,Redesigned screen recording floating toolbar,user,missing,https://developer.android.com/about/versions/17/release-notes,M,,desktop: capture toolbar on external displays
+17,Large screens & desktop,Touchpad pointer capture relative mode (POINTER_CAPTURE_MODE_ABSOLUTE for legacy),developer,missing,https://developer.android.com/about/versions/17/release-notes,M,touchpad input,desktop: touchpad acts like a mouse by default
+17,Large screens & desktop,Hidden home screen app labels,user,missing,https://developer.android.com/about/versions/17/release-notes,S,,launcher setting
+17,UX & notifications,EyeDropper API (pick a colour from any pixel without screen capture permission),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,,
+17,UX & notifications,Interactive chooser (ChooserSession getInitialRestingBounds),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,,
+17,UX & notifications,Notification custom views: strict size limits,developer,missing,https://developer.android.com/about/versions/17/release-notes,S,,
+17,Privacy & security,"System location button (USE_LOCATION_BUTTON, session-only precise location)",user,missing,https://developer.android.com/about/versions/17/release-notes,M,,
+17,Privacy & security,Discrete password visibility (ShowSecretsSetting: touch versus keyboard),user,missing,https://developer.android.com/about/versions/17/release-notes,S,,
+17,Privacy & security,"Local network access permission (ACCESS_LOCAL_NETWORK, NEARBY_DEVICES group)",developer,missing,https://developer.android.com/about/versions/17/release-notes,M,,
+17,Privacy & security,SMS OTP access delayed by three hours (SMS Retriever and User Consent APIs),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,,
+17,Privacy & security,Cleartext traffic blocked by default (usesCleartextTraffic to be deprecated),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,,
+17,Privacy & security,HPKE hybrid cryptography service provider interface,developer,missing,https://developer.android.com/about/versions/17/release-notes,M,,
+17,Connectivity,VPN app exclusion settings intent (ACTION_VPN_APP_EXCLUSION_SETTINGS),user,missing,https://developer.android.com/about/versions/17/release-notes,M,VPN service,
+17,Connectivity,Streaming app max downlink and uplink rates in SubscriptionInfo,developer,missing,https://developer.android.com/about/versions/17/release-notes,S,Cellular modem,
+17,Connectivity,Companion device profiles for medical devices and fitness trackers,developer,missing,https://developer.android.com/about/versions/17/release-notes,S,Companion device manager,
+17,Connectivity,Companion device unified permission dialog (setExtraPermissions),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,Companion device manager,
+17,Connectivity,Timezone offset change broadcast (ACTION_TIMEZONE_OFFSET_CHANGED),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,,
+17,Connectivity,Health Connect device data providers (system-verified hardware data),user,missing,https://developer.android.com/about/versions/17/release-notes,L,Health Connect app (Play services),
+17,Media,Photo picker grid aspect ratio customization (PhotoPickerUiCustomizationParams),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,Photo picker module,
+17,Media,Constant-quality video recording (MediaRecorder setVideoEncodingQuality),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,Video encoder with CQ mode,
+17,Media,VVC (H.266) video support,developer,not-possible,https://developer.android.com/about/versions/17/release-notes,,VVC decoder (hardware),No VVC decoder on any target
+17,Media,Extended HE-AAC software encoder (c2.android.xheaac.encoder),developer,missing,https://developer.android.com/about/versions/17/release-notes,M,,
+17,Media,"Background audio hardening (focus, playback and volume blocked outside a valid lifecycle)",developer,missing,https://developer.android.com/about/versions/17/release-notes,M,,
+17,Camera,RAW14 image format (14-bit RAW capture),developer,not-possible,https://developer.android.com/about/versions/17/release-notes,,14-bit RAW sensor,Not on our targets
+17,Camera,Vendor-defined camera extensions (isExtensionSupported),developer,missing,https://developer.android.com/about/versions/17/release-notes,S,Vendor camera extension,
+17,Camera,"Camera device type (built-in, external USB webcam, virtual)",developer,missing,https://developer.android.com/about/versions/17/release-notes,S,USB host camera for external webcam,
+17,Camera,Dynamic camera session updates (updateOutputConfigurations),developer,missing,https://developer.android.com/about/versions/17/release-notes,M,Camera2 HAL3,
+17,Graphics,Dynamic system font fallback updates (Mainline font delivery),system,missing,https://developer.android.com/about/versions/17/release-notes,L,Updatable font module,
+17,Internationalization,ICU 78 and Unicode 17,system,partial,docs/04-backport-and-app-compat.md AC80 to AC84 and AC102 (Emoji 18.0 sprite renderer and cluster editing),M,ICU data update,emoji only; ICU data and Unicode tables are the old ones
+17,Developer tools,OpenJDK 21 and 25 library updates,developer,missing,https://developer.android.com/about/versions/17/release-notes,L,Core library update,
+17,Performance,App memory limits (MemoryLimiter in ApplicationExitInfo),developer,missing,https://developer.android.com/about/versions/17/release-notes,M,,Limit kills show as MemoryLimiter in exit info
+17,Performance,Lock-free MessageQueue (fewer missed frames),system,missing,https://developer.android.com/about/versions/17/release-notes,L,,
+17,Privacy & security,Cross-profile loopback traffic blocked by default,system,missing,https://developer.android.com/about/versions/17/release-notes,S,,
+17,Large screens & desktop,Per-display desktop windowing,system,missing,https://source.android.com/docs/whatsnew/android-17-release,L,,desktop: each display is windowed or fullscreen on its own
+17,Large screens & desktop,"Apps reposition their own windows (AppTask.moveTaskTo, REPOSITION_SELF_WINDOWS)",developer,missing,ref/android-17/frameworks/base/core/api/current.txt,M,,desktop: flag enable_window_repositioning_api; which 17 release not confirmed
+17,Large screens & desktop,Restore windows after an external display is disconnected and reconnected,system,missing,ref/android-17/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DisplayDisconnectTransitionHandler.kt,M,,desktop: Shell flags enable_display_disconnect/reconnect_interaction
+17,Performance,App widget RemoteViews bitmap memory limit,developer,missing,https://developer.android.com/about/versions/17/behavior-changes-17,S,,cap 6 x screen pixels per widget; useful on 1 GB; throws only for target 37
+17,Privacy & security,Background activity launch hardening for IntentSender,developer,missing,https://developer.android.com/about/versions/17/behavior-changes-17,M,,restriction for target 37
+17,Privacy & security,Certificate transparency enabled by default,developer,missing,https://developer.android.com/about/versions/17/behavior-changes-17,M,,needs CT in Conscrypt; target 37
+17,Privacy & security,Safer dynamic code loading for native libraries,developer,missing,https://developer.android.com/about/versions/17/behavior-changes-17,S,,restriction for target 37
+17,System,Static final fields are unmodifiable by reflection and JNI,developer,missing,https://developer.android.com/about/versions/17/behavior-changes-17,M,,ART change for target 37
+17,Privacy & security,Per-app Android Keystore key limit,developer,missing,https://developer.android.com/about/versions/17/behavior-changes-all,S,,
+17,Developer tools,StrictMode detection of implicit URI permission grants,developer,missing,https://developer.android.com/about/versions/17/behavior-changes-all,S,,
+17,Accessibility,Accessibility: text change types for CJK IME composition,developer,missing,https://developer.android.com/about/versions/17/behavior-changes-17,S,,
+17,Connectivity,Autonomous Bluetooth re-pairing after bond loss,system,missing,https://developer.android.com/about/versions/17/behavior-changes-all,M,,
+17,Privacy & security,Location indicator in the status bar for foreground use,user,partial,aosp-art/frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/policy/LocationController.java,S,,4.2.2 shows a GPS icon only; not network location and no app name
+17,Performance,ZRAM maintenance daemon (mmd),system,missing,https://source.android.com/docs/whatsnew/android-17-release,M,,writeback and recompression need kernel support the 3.4 kernel lacks
+17,Privacy & security,Photo picker option to keep or strip location metadata (QPR1),user,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,S,,needs the photo picker (13)
+17,Storage,DocumentsProvider search inside one folder (QPR1),developer,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,S,,
+17,Connectivity,"USB access dialog with Always allow and Only this time, expiring grants (QPR1)",user,partial,aosp-art/frameworks/base/packages/SystemUI/src/com/android/systemui/usb/UsbPermissionActivity.java,S,,4.2.2 has a use-by-default checkbox (UsbPermissionActivity); no expiry or list
+17,Camera,Remote SurfaceView camera preview path (QPR1),system,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,L,,needs the new SurfaceFlinger buffer path
+17,Internationalization,Region-aware CJK font fallback (QPR1),user,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,S,,
+17,Connectivity,Companion device trust pairing (QPR1 and QPR2),developer,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,M,,
+17,Performance,App memory budgets and MemoryBudgetManager (QPR2),developer,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,L,,soft per-state targets with reclaim; very useful on 1 GB; needs cgroup support
+17,Developer tools,SurfaceView and SurfaceControl jank data listener (QPR2),developer,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,L,,needs frame timeline from SurfaceFlinger
+17,Performance,Self-broadcasts delivered inside the sending process (QPR2),system,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,M,,all apps; less process churn
+17,Graphics,TrustedPresentation strict occlusion mode (QPR2),developer,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,M,,needs TrustedPresentationListener (14)
+17,UX & notifications,Picture-in-picture primary action and always-on overlay actions (QPR2),user,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,M,,desktop: new PiP menu; needs PiP (8.0)
+17,Graphics,"Backdrop blur effects, SurfaceView blur regions and window blurs (QPR2)",developer,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,L,,needs RenderEffect (12) and a GPU that can afford it
+17,Media,Memory-safe in-process FLAC and MP3 decoders (QPR2),system,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,L,,Rust codecs
+17,UX & notifications,Look Up text action and ActionMode.setTextSelection (QPR2),user,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,S,,
+17,Graphics,Custom window dim colour (QPR2),developer,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,S,,
+17,Privacy & security,Call forwarding USSD codes need confirmation (QPR2),system,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,S,,anti-fraud
+17,Privacy & security,MANAGE_CONTACTS special access (QPR2),developer,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,S,,
+17,UX & notifications,People directory (PeopleContract) (QPR2),developer,missing,ref/android-17/frameworks/base/core/api/current.txt,M,,
+17,Privacy & security,Content safety role and ContentSafetyManager (QPR2),developer,missing,ref/android-17/frameworks/base/core/api/current.txt,M,,needs a classifier app
+17,Privacy & security,App lock: lock single apps behind the screen lock (QPR2),user,missing,ref/android-17/frameworks/base/core/api/current.txt,M,,LOCK_APPS and getEnableAppLockIntentForPackage in current.txt
+17,UX & notifications,Haptic presets and audio-haptic MultisensoryManager (QPR2),developer,missing,https://source.android.com/docs/whatsnew/android-17-release,M,Vibrator with amplitude control,needs amplitude control for full effect
+17,Performance,Per-process ZRAM writeback for cached apps (QPR2),system,missing,https://source.android.com/docs/whatsnew/android-17-release,L,,kernel 4.14+ or a backport
+17,Developer tools,eBPF kernel telemetry (QPR2),system,missing,https://source.android.com/docs/whatsnew/android-17-release,L,eBPF capable kernel,kernel 4.4+ or newer
+17,Privacy & security,SIM card theft protection with a random SIM PIN (QPR2),user,missing,https://source.android.com/docs/whatsnew/android-17-release,M,SIM card,
+17,Privacy & security,Mobile network ciphering and cellular threat warnings (QPR2),user,not-possible,https://source.android.com/docs/whatsnew/android-17-release,,Radio HAL with security reporting,modem must report it
+17,Media,Auracast voice broadcast from phone or headset mic (QPR2),user,not-possible,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,,Bluetooth LE Audio,
+17,UX & notifications,Colour style choices for dynamic theme and light/dark switching wallpapers (QPR2),user,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,M,,needs dynamic colour (12)
+17,UX & notifications,"Status bar settings page: filter notification icons, battery percent (QPR2)",user,partial,docs/04-backport-and-app-compat.md AC174,S,,we have status icon hiding (AC174); no notification icon filter
+17,Privacy & security,Inline prompt for unknown-source installs (QPR2),user,partial,docs/04-backport-and-app-compat.md AC128,S,,per-app install permission exists (AC128); no inline prompt
+17,UX & notifications,Quick Settings brightness overrides app window brightness (QPR2),user,missing,https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp,S,,
+16,Large screens & desktop,Adaptive layouts: resizing and orientation cannot be opted out on large screens,developer,missing,https://developer.android.com/about/versions/16/release-notes,M,large screen (sw >= 600dp),"desktop: same rule as 17, applies from 16 for apps on large screens"
+16,Large screens & desktop,Three-button navigation with predictive back,user,missing,https://developer.android.com/about/versions/16/release-notes,M,,
+16,UX & notifications,Predictive back migration or opt-out required (system back gesture),developer,missing,https://developer.android.com/about/versions/16/release-notes,M,predictive back (Android 13) first,
+16,UX & notifications,Edge-to-edge opt-out removed,developer,missing,https://developer.android.com/about/versions/16/release-notes,M,,
+16,UX & notifications,"Live wallpaper content handling (WallpaperDescription, WallpaperInstance)",developer,missing,https://developer.android.com/about/versions/16/release-notes,M,live wallpaper service,
+16,Privacy & security,Health and fitness permissions (behaviour change),user,missing,https://developer.android.com/about/versions/16/release-notes,S,,
+16,Privacy & security,Improved security against Intent redirection attacks,developer,missing,https://developer.android.com/about/versions/16/release-notes,M,,
+16,Performance,Abandoned empty jobs stop reason (JobScheduler),developer,missing,https://developer.android.com/about/versions/16/release-notes,S,,
+16,Performance,Fixed-rate work scheduling optimization,developer,missing,https://developer.android.com/about/versions/16/release-notes,S,,
+16,Developer tools,Ordered broadcast priority scope is no longer global,developer,missing,https://developer.android.com/about/versions/16/release-notes,S,,
+16,Internationalization,Elegant font APIs deprecated and disabled (elegant text height),developer,missing,https://developer.android.com/about/versions/16/release-notes,S,,
+16,Large screens & desktop,Snap windows to half screen and tile two with a shared divider,user,missing,ref/android-17/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/tiling/,M,,desktop: 16; snap zones while dragging to an edge
+16,Large screens & desktop,Multiple desktops (desks) with switch and move-window shortcuts,user,missing,ref/android-17/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/multidesks/,L,,desktop: introduced 16 QPR; needs one root task per desk
+16,Large screens & desktop,"Desktop tasks as one tile in Overview, restored after reboot",user,missing,ref/android-17/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/data/persistence/,M,,desktop: DesktopTaskView in Launcher3; persisted window bounds
+16,Large screens & desktop,App-to-web: move a desktop window to the browser,user,missing,ref/android-17/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/apptoweb/,M,,desktop: header button for apps with verified links; needs App Links (Android 6)
+16,Large screens & desktop,Connected display: desktop session on an external monitor (GA in 16 QPR3),user,missing,https://android-developers.googleblog.com/2026/03/android-devices-extend-seamlessly-to.html,XL,"Display output (HDMI, DisplayPort or wireless display)","desktop: 4.2.2 has secondary displays (Presentation, Miracast) but only mirrors apps otherwise; needs per-display tasks, IME, cursor"
+16,Large screens & desktop,"Display topology: arrange monitors, move cursor and windows across them",user,missing,ref/android-17/frameworks/base/core/api/current.txt,L,Second display,desktop: DisplayTopology API and Settings arrangement pane
+16,Large screens & desktop,"Taskbar, status bar and wallpaper on every external display",system,missing,ref/android-17/packages/apps/Launcher3/quickstep/src/com/android/launcher3/taskbar/PerDisplayTaskbarResource.kt,L,Second display,desktop: SystemUI and launcher must run per display (system decorations from Android 10)
+16,Large screens & desktop,Display compatibility mode and mouse-to-touch override for moved apps,system,missing,https://android-developers.googleblog.com/2026/03/android-devices-extend-seamlessly-to.html,M,,desktop: 16 QPR3; scale instead of restarting on a display with another density
+16,Large screens & desktop,Customisable keyboard shortcuts in a searchable shortcut helper,user,missing,https://www.androidauthority.com/customize-keyboard-shortcuts-in-android-16-3527394/,M,,desktop: 4.2.2 has no shortcut list; the basic helper is Android 7
+16,Large screens & desktop,Touchpad three-finger tap action and mouse keys,user,missing,ref/android-17/packages/apps/Settings/src/com/android/settings/inputmethod/TouchpadThreeFingerTapFragment.java,S,Touchpad,desktop: exact release not confirmed (code present in 17 QPR2)
+16,Privacy & security,Advanced Protection Mode (AAPM) and AdvancedProtectionManager API,user,missing,https://developer.android.com/reference/android/security/advancedprotection/AdvancedProtectionManager,M,,Android 16 (API 36); 17 adds more restrictions under it
+16,System,Linux terminal (Debian in a virtual machine),user,missing,ref/android-17/packages/modules/Virtualization,XL,CPU virtualization,desktop: 15 QPR2 / 16; not on a Cortex-A9; a Pi 5 with KVM could
+16,Performance,16 KB page size compatibility mode,system,missing,https://developer.android.com/about/versions/16/behavior-changes-all,M,,arm64 target only
+16,UX & notifications,Automatic themed app icons,user,missing,https://developer.android.com/about/versions/16/behavior-changes-all,M,,16 QPR2; needs themed icons (13)
+16,Performance,JobScheduler quota changes,system,missing,https://developer.android.com/about/versions/16/behavior-changes-all,S,,
+16,UX & notifications,Expanded dark theme: darken apps without one (QPR2),user,partial,docs/04-backport-and-app-compat.md AC87,S,,AC87 force-dark invert pass (opt-in); not per view like the upstream one
+16,UX & notifications,Custom app icon shapes (QPR2),user,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,S,,needs adaptive icons (8.0) in the launcher
+16,Media,PDF annotation and editing APIs (QPR2),developer,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,L,,PdfRenderer of API 21 only
+16,Media,IAMF immersive audio decoding (QPR2),developer,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,L,,
+16,Media,New AAudio APIs (QPR2),developer,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,S,,our libaaudio is the 8.0 surface (AC213)
+16,Privacy & security,Secure lock of a lost device from the server (QPR2),user,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,M,,
+16,Developer tools,Widget engagement metrics (QPR2),developer,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,S,,
+16,Accessibility,Granular haptic feedback control (QPR2),user,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,S,,
+16,UX & notifications,Quick Settings tile categories (QPR2),developer,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,S,,
+16,Media,Personal audio sharing from the output switcher (QPR2),user,not-possible,https://developer.android.com/about/versions/16/qpr2/release-notes,,Bluetooth LE Audio,
+16,Privacy & security,Developer verification of installed apps (QPR2),system,not-wanted,https://developer.android.com/about/versions/16/qpr2/release-notes,,,would refuse unregistered apps (compat priority)
+16,Performance,Generational garbage collection in ART concurrent mark-compact,system,missing,https://developer.android.com/about/versions/16/qpr2/release-notes,L,ART runtime update,"16 QPR2 (not 17); ART concurrent mark-compact, needs the ART of that release"

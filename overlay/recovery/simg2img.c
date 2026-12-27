@@ -1,7 +1,7 @@
 /* simg2img IN|- OUT : Android sparse image (or a plain image) to a partition or file, reading IN as a stream
  * so it can sit behind a pipe (unzip -p, tar -xO) without the image ever being in RAM or on disk twice.
  * Refuses an image larger than the target partition. CRC chunks are skipped: callers check sha1.
- * Copyright (C) 2026 JB-Reborn. Licensed under the Apache License, Version 2.0. */
+ * Copyright (C) 2026 Unimalade. Licensed under the Apache License, Version 2.0. */
 #define _LARGEFILE64_SOURCE
 #include <errno.h>
 #include <fcntl.h>

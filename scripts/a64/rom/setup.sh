@@ -33,6 +33,11 @@ if [ ! -f $A/done ]; then
 fi
 # kernels without ashmem, logger and alarm (mainline): run-time fallbacks, own marker so that an existing tree gets them too
 [ -f $A/done-mainline ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/mainline-kernel.patch; touch $A/done-mainline; }
+# the rest of the one default image, in this order (binder protocol 7 and 8 in one libbinder; no lost addService at boot;
+# INTERNET permission without the paranoid-network kernel patch; DRM/KMS when the kernel has no fbdev)
+for p in binder-both servicemanager-wait net-permission drm-framebuffer; do
+  [ -f $A/done-$p ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
+done
 # host libcutils compiles bionic's dlmalloc stubs against glibc: keep the 4.2.2 private header
 cp /w/aosp-art/bionic/libc/bionic/dlmalloc.h /aosp/bionic/libc/bionic/dlmalloc.h
 # kernel headers 5.1 no longer ships (android_pmem.h, ...): 4.2.2's, searched last

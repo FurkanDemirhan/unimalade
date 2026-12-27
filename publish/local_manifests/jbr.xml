@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- JB-Reborn local manifest (LineageOS style). Drop into .repo/local_manifests/ of an AOSP 4.2.2 checkout:
+<!-- Unimalade local manifest (LineageOS style). Drop into .repo/local_manifests/ of an AOSP 4.2.2 checkout:
        repo init -u https://android.googlesource.com/platform/manifest -b android-4.2.2_r1.2
        cp local_manifests/jbr.xml .repo/local_manifests/ ; repo sync -c
-     then in the source root:  git clone <this repo> jb-reborn ; JBR_SRC=$PWD jb-reborn/scripts/apply-patches
-     Every AOSP project we change stays untouched upstream; our changes are the commits in jb-reborn/patches (see README).
+     then in the source root:  git clone <this repo> unimalade ; JBR_SRC=$PWD unimalade/scripts/apply-patches
+     Every AOSP project we change stays untouched upstream; our changes are the commits in unimalade/patches (see README).
      Replace YOUR_GITHUB_USER with the account that hosts the device tree. -->
 <manifest>
   <remote name="jbr" fetch="https://github.com/FurkanDemirhan" />
@@ -11,5 +11,5 @@
   <project name="android_device_samsung_goldenve3g" path="device/samsung/goldenve3g" remote="jbr" revision="main" />
   <!-- kernel: zvihell's tree + Linux 3.4.113, security fixes and jbr_goldenve3g_defconfig (LOCALVERSION -jbr1), see its README.md -->
   <project name="android_kernel_samsung_goldenve3g" path="kernel/samsung/goldenve3g" remote="jbr" revision="master" />
-  <!-- vendor blobs are NOT hosted: run device/samsung/goldenve3g/../jb-reborn/publish/extract-blobs.sh against your own stock firmware / phone -->
+  <!-- vendor blobs are NOT hosted: run device/samsung/goldenve3g/../unimalade/publish/extract-blobs.sh against your own stock firmware / phone -->
 </manifest>

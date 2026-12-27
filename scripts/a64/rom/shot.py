@@ -1,8 +1,23 @@
 #!/usr/bin/env python3
-"""Picture of the running arm64 VM's framebuffer (640x480 RGB565, two pages) as PNG. usage: shot.py OUT.png [ADB_PORT]"""
-import struct, subprocess, sys, tempfile, zlib
+"""Picture of the running arm64 VM's framebuffer (640x480 RGB565, two pages) as PNG. usage: shot.py OUT.png [ADB_PORT|QMP_SOCKET]
+With a QMP socket (GKI kernels: DRM, no fb0) QEMU itself writes the picture of its virtio-gpu."""
+import json, os, socket, struct, subprocess, sys, tempfile, zlib
 
 W, H = 640, 480
+if len(sys.argv) > 2 and "/" in sys.argv[2]:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(sys.argv[2])
+    f = s.makefile("rw")
+    f.readline()   # greeting
+    for cmd in ({"execute": "qmp_capabilities"},
+                {"execute": "screendump", "arguments": {"filename": os.path.abspath(sys.argv[1]), "format": "png"}}):
+        f.write(json.dumps(cmd) + "\n")
+        f.flush()
+        r = {}
+        while "return" not in r:
+            r = json.loads(f.readline())
+            assert "error" not in r, r
+    sys.exit(0)
 serial = "127.0.0.1:%s" % (sys.argv[2] if len(sys.argv) > 2 else 6555)     # only ever our own VM
 subprocess.run(["adb", "connect", serial], stdout=subprocess.DEVNULL, check=True)
 

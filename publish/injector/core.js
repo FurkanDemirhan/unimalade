@@ -172,7 +172,7 @@ async function inject(firmware, free, list, progress = () => {}) {
   for (const [i, f] of list.entries()) {
     progress(i, list.length, f.path);
     const path = f.path.replace(/^system\//, ''), a = await from.find(path), b = await to.find(path);
-    if (!b || b.size !== f.size) throw new Error('The JB-Reborn image does not fit this version of the app (' + f.path + ').');
+    if (!b || b.size !== f.size) throw new Error('The Unimalade image does not fit this version of the app (' + f.path + ').');
     const data = a && a.size === f.size ? await from.read(a) : null;
     if (!data || await sha1(data) !== f.sha1) { bad.push(f.path + (a ? ' (other version)' : ' (missing)')); continue; }
     for (const s of await to.spans(b)) {
@@ -180,7 +180,7 @@ async function inject(firmware, free, list, progress = () => {}) {
       for (const m of img.map(s.off, s.len)) {
         const part = data.subarray(pos, pos + m.len);
         if (m.at !== null) patches.push({ at: base + m.at, data: part });
-        else if (part.some((x, i) => x !== unstored(m, i))) throw new Error('The JB-Reborn image has no room for ' + f.path + '.');
+        else if (part.some((x, i) => x !== unstored(m, i))) throw new Error('The Unimalade image has no room for ' + f.path + '.');
         pos += m.len;
       }
     }

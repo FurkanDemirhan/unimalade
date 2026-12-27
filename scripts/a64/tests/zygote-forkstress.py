@@ -27,7 +27,14 @@ try:
     while time.time() - t0 < secs:
         time.sleep(30)
         z = adb("shell", "/sbin/busybox pidof zygote; echo; /sbin/busybox grep -c 'exited due to signal' /data/logcat.txt; /sbin/busybox grep -c 'Fatal signal 11' /data/logcat.txt").split()
-        print(initrd, "t=%d zygote/forks-died/segv:" % (time.time() - t0), z, flush=True)
+        # zygote's own resources: a leak per fork shows here long before it dies
+        r = adb("shell", "Z=$(/sbin/busybox pidof zygote); /sbin/busybox wc -l < /proc/$Z/maps; /sbin/busybox ls /proc/$Z/fd | /sbin/busybox wc -l; "
+                "/sbin/busybox grep -E 'Threads|VmSize|VmRSS|VmData' /proc/$Z/status | /sbin/busybox tr -s ' \t' ' '").replace("\n", " ")
+        print(initrd, "t=%d zygote/forks-died/segv:" % (time.time() - t0), z, "maps/fd:", r, flush=True)
+        if len(z) == 2: break      # zygote is gone: nothing more will happen
     print(adb("shell", "/sbin/busybox grep -B3 -A2 -m3 'Fatal signal 11' /data/logcat.txt"))
+    print(adb("shell", "dmesg | /sbin/busybox grep -A60 -m1 'potentially unexpected fatal signal 11'"))
+    # system_server is a fork of zygote: the same addresses, to resolve pc/lr above
+    print(adb("shell", "/sbin/busybox cat /proc/$(/sbin/busybox pidof system_server)/maps"))
 finally:
     subprocess.run(["adb", "disconnect", S], capture_output=True, timeout=30); p.kill(); p.wait(); os.remove(data)

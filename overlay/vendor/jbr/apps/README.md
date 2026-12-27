@@ -2,7 +2,7 @@
 
 - `apps.lock`: pinned versions, URLs and sha256 (official repos: https://f-droid.org/repo, https://microg.org/fdroid/repo).
   GmsCore 0.3.18 (minSdk 19), GsfProxy v0.1.0, FakeStore 0.3.18, F-Droid 2.0.3 (minSdk 24), Aurora Store 4.8.4 (minSdk 23) —
-  all install on JB-Reborn because `ro.jbr.compat.maxminsdk=29`.
+  all install on Unimalade because `ro.jbr.compat.maxminsdk=29`.
 - `./fetch-apks.sh` downloads + verifies them into `apk/` (git-ignored, ≈132 MB). Then `scripts/apply-overlay` copies them to
   `aosp-4.2.2/vendor/jbr/apps`.
 - Products opt in with `$(call inherit-product, vendor/jbr/apps/jbr-apps.mk)` (the device product; not the QEMU corpus product).

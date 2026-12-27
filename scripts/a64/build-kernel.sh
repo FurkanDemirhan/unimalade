@@ -3,7 +3,7 @@
 # Same 3.18.140 tree and fixes as scripts/build-kernel64, plus: GICv3 Group-1 setup, devtmpfs, virtio console.
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd); mkdir -p "$R/artifacts/scratch/a64/out"
-exec docker run --rm -i --name jbr-a64-kernel --cpus 6 --platform linux/arm64 \
+exec docker run --rm -i --name jbr-a64-kernel --cpus ${J:-4} -e J=${J:-4} --platform linux/arm64 \
   -v jbr-a64:/work -v "$R/kernel:/in:ro" -v "$R/artifacts/scratch/a64/out:/out" ubuntu:16.04 bash -es <<'IN'
 ulimit -c 0
 apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc libc6-dev make bc xz-utils >/dev/null
@@ -46,6 +46,6 @@ make -s O=/work/kout olddefconfig
 for o in SMP ARM64_4K_PAGES ANDROID_BINDER_IPC ASHMEM ANDROID_LOGGER ANDROID_LOW_MEMORY_KILLER VIRTIO_BLK VIRTIO_NET VIRTIO_CONSOLE VIRTIO_MMIO HW_RANDOM_VIRTIO DEVTMPFS EXT4_FS ARM_GIC_V3; do
   grep -q "^CONFIG_$o=y" /work/kout/.config || { echo "missing CONFIG_$o"; exit 1; }
 done
-make -s O=/work/kout -j6 Image
+make -s O=/work/kout -j$J Image
 cp /work/kout/arch/arm64/boot/Image /out/Image; cp /work/kout/.config /out/kernel.config; ls -l /out
 IN

@@ -1,4 +1,4 @@
-# Copyright 2026 JB-Reborn Project
+# Copyright 2026 Unimalade Project
 LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)

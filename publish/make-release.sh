@@ -4,8 +4,8 @@
 # Everything is scrubbed like update-github.sh (serial, local user, e-mail). No blobs, no images. Token only in curl headers.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OWNER=FurkanDemirhan; REPO=jb-reborn; D=$(date +%Y-%m-%d); TAG="v${D//-/.}"; DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
-NAME="JB-Reborn $D (${RELNOTE_IMAGE:-r101} sources)"
+OWNER=FurkanDemirhan; REPO=unimalade; D=$(date +%Y-%m-%d); TAG="v${D//-/.}"; DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
+NAME="Unimalade $D (${RELNOTE_IMAGE:-r101} sources)"
 W=$(mktemp -d /private/tmp/jbr-release.XXXXXX)
 SHA=$(git rev-parse HEAD); mkdir "$W/src"; git archive "$SHA" | tar -x -C "$W/src"
 scrub() { perl -pi -e 's/<DEVICE_SERIAL>/<DEVICE_SERIAL>/g; s/user/user/g; s/noreply@users.noreply.github.com/noreply\@users.noreply.github.com/g' "$@"; }
@@ -23,7 +23,7 @@ ls -l "$A" | awk 'NR>1 {printf "   %-34s %.1f MB\n", $9, $5/1048576}'
 [ $bad = 0 ] || { echo "STOP: secret-like text in the assets"; exit 3; }
 BODY="Patches (our commits for every AOSP project, as git-am patches), overlay, kernel patch library, the local manifest (device tree + upstream kernel), the AOSP default manifest and aosp-art.diff.xz (the ART 5.1 tree as a diff against the patched AOSP 4.2.2 tree). Build recipe: docs/BUILD-ART-IMAGE.md. No proprietary vendor blobs and no flashable images (they contain Samsung blobs).
 
-State at this release (source commit ${SHA:0:7}): image r101 on the GT-I8200, phone self-test 10,306 checks, 319 of 375 corpus apps start cleanly (QEMU), 83.8% of the Android 10 public API present and 5,029 of 6,550 calls identical to real Android 10 (chart in the README). New since 2026-12-09: Android 10 behaviour checks and signature checks, real value classes for print/audio/keystore/text-classifier/companion/BLE scan records, profile-guided AOT, Settings > JB-Reborn > Compatibility (API level shown to apps, system-wide or per app, off by default), scripts/cycle (build/flash/test loop), Apple TV 3 research and port prompt (docs/DEVICE-RESEARCH-APPLETV3.md)."
+State at this release (source commit ${SHA:0:7}): image r101 on the GT-I8200, phone self-test 10,306 checks, 319 of 375 corpus apps start cleanly (QEMU), 83.8% of the Android 10 public API present and 5,029 of 6,550 calls identical to real Android 10 (chart in the README). New since 2026-12-09: Android 10 behaviour checks and signature checks, real value classes for print/audio/keystore/text-classifier/companion/BLE scan records, profile-guided AOT, Settings > Unimalade > Compatibility (API level shown to apps, system-wide or per app, off by default), scripts/cycle (build/flash/test loop), Apple TV 3 research and port prompt (docs/DEVICE-RESEARCH-APPLETV3.md)."
 if [ $DRY = 1 ]; then echo "dry run done (nothing published): tag $TAG, name '$NAME'"; exit 0; fi
 : "${GH_TOKEN:?set GH_TOKEN}"
 api() { curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }

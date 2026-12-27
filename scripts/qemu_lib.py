@@ -1,4 +1,4 @@
-"""Small driver for the JB-Reborn QEMU harness (boots scripts/qemu-run, talks to the serial shell and the QEMU monitor)."""
+"""Small driver for the Unimalade QEMU harness (boots scripts/qemu-run, talks to the serial shell and the QEMU monitor)."""
 import os, re, socket, subprocess, threading, time
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

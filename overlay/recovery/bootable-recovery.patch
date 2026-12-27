@@ -380,7 +380,7 @@ diff -urN a/bootable/recovery/recovery.cpp b/bootable/recovery/recovery.cpp
  prepend_title(const char* const* headers) {
 -    const char* title[] = { "Android system recovery <"
 -                            EXPAND(RECOVERY_API_VERSION) "e>",
-+    const char* title[] = { "JB-Reborn recovery v3",
++    const char* title[] = { "Unimalade recovery v3",
                              "",
                              NULL };
  

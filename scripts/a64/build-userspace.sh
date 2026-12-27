@@ -12,6 +12,8 @@ ulimit -c 0
 rm -rf /work/tree; mkdir -p /work/tree; for d in /w/ref/android-5.1/*; do ln -s $d /work/tree/; done
 rm /work/tree/bionic; cp -a /w/ref/android-5.1/bionic /work/tree/bionic
 python3 -I /w/scripts/a64/patch-bionic-a64.py /work/tree/bionic
+# clone()/pthread_create lost fn and arg to a signal (dead zygote after many forks); the arm64 hunk only, the other one is 4.2.2's
+awk '/^diff /{p=index($0," a/bionic/libc/arch-arm64/")>0} p' /w/scripts/a64/patches/bionic-clone.patch | patch -d /work/tree -p1 -s --no-backup-if-mismatch
 [ -z "$A64_PAGE16" ] || awk '/^diff /{p=index($0," a/bionic/")>0} p' /w/scripts/a64/patches/page-size.patch | patch -d /work/tree -p1 -s --no-backup-if-mismatch
 rm -rf /work/out/obj/linker /work/out/bin/linker64   # the shim does not track linker.h
 cd /work/tree

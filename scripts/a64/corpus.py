@@ -3,7 +3,7 @@
 QEMU serial driver replaced by one that boots an a64 VM and talks adb. usage: scripts/a64/corpus.py NAME [-j VMS] [--limit N]
 [--only pkg,pkg]    -> corpus/run-a64-NAME.json (screenshots and logs in artifacts/scratch/a64/corpus/artifacts/)
 Apps whose native code is 32-bit only get install="ABI": they cannot run on this CPU and are not failures.
-Needs scripts/a64/rom/build.sh first. env: CPUS (2) and MEM (2048) per VM; ports 6600+i; KERNEL (Image = 3.18, Image-7.4)."""
+Needs scripts/a64/rom/build.sh first. env: CPUS (2) and MEM (2048) per VM; ports 6600+i; KERNEL (Image = 3.18, Image-7.4) or GKI=<build>/kernel_aarch64[_16k]."""
 import argparse, glob, importlib.util, json, os, re, runpy, subprocess, sys, time, types, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -11,6 +11,7 @@ A64 = REPO + "/artifacts/scratch/a64"
 # the fake repository root that corpus-run.py sees: nothing of the real artifacts/ is written. VM=-name (with PORT, A64_SUB) =
 # a second run beside the default one.
 W = A64 + "/corpus" + os.environ.get("VM", "")
+GKI = os.environ.get("GKI") and A64 + "/gki/" + os.environ["GKI"]   # Google's kernel, its modules appended to the initramfs
 
 
 def only32(apk):
@@ -40,12 +41,16 @@ class Vm:
     def boot(self):
         data, self.log = "%s/data%d.img" % (W, self.i), "%s/vm%d.log" % (W, self.i)
         subprocess.run(["cp", "-c", W + "/data.pristine.img", data], check=True)     # fresh /data per VM
+        self.qmp = "%s/qmp%d.sock" % (W, self.i)
+        gpu = ["-global", "virtio-mmio.force-legacy=false", "-device", "virtio-gpu-device,xres=640,yres=480",
+               "-qmp", "unix:%s,server=on,wait=off" % self.qmp] if GKI else []
         self.p = subprocess.Popen(
             ["qemu-system-aarch64", "-M", "virt,gic-version=3", "-accel", "hvf", "-cpu", "host", "-smp", os.environ.get("CPUS", "2"),
              "-m", os.environ.get("MEM", "2048"), "-nographic", "-no-reboot",
              "-drive", "file=%s,if=none,id=d0,format=raw" % data, "-device", "virtio-blk-device,drive=d0",
              "-netdev", "user,id=n0,restrict=on,hostfwd=tcp:%s-:5555" % self.serial, "-device", "virtio-net-device,netdev=n0",
-             "-kernel", A64 + "/out/" + os.environ.get("KERNEL", "Image"), "-initrd", W + "/initrd.gz", "-append",
+             *gpu, "-kernel", GKI + "/Image" if GKI else A64 + "/out/" + os.environ.get("KERNEL", "Image"),
+             "-initrd", W + "/initrd.gz", "-append",
              "console=ttyAMA0 androidboot.hardware=jbrqemu androidboot.console=ttyAMA0 panic=-1 quiet fbcon=map:1 video=vfb:640x480-16 "
              "vfb.videomemorysize=8388608 video=640x480-16 androidboot.zsec=100000 print-fatal-signals=1"],
             stdin=subprocess.DEVNULL, stdout=open(self.log, "w"), stderr=subprocess.STDOUT, preexec_fn=None)
@@ -101,7 +106,8 @@ class Vm:
         png = W + "/artifacts/shots/" + name + ".png"
         os.makedirs(os.path.dirname(png), exist_ok=True)
         try:
-            subprocess.run([sys.executable, REPO + "/scripts/a64/rom/shot.py", png, self.serial.split(":")[1]], timeout=120, capture_output=True)
+            subprocess.run([sys.executable, REPO + "/scripts/a64/rom/shot.py", png, self.qmp if GKI else self.serial.split(":")[1]],
+                           timeout=120, capture_output=True)
         except subprocess.TimeoutExpired:
             pass
         return PNG_NONBLACK(png)
@@ -163,6 +169,9 @@ def main():
                     "--mount", "type=volume,src=jbr-a64,dst=/work,readonly" + (",volume-subpath=" + os.environ["A64_SUB"] if os.environ.get("A64_SUB") else ""), "-v", W + ":/o", "-e", "OUT=" + os.environ.get("OUT_DIR", "/work/rom-out"), "jbr-builder", "sh", "-c",
                     "cp ${OUT:-/work/rom-out}/initrd-rom.gz /o/initrd.gz && rm -f /o/data.pristine.img && "
                     "truncate -s 2G /o/data.pristine.img && mke2fs -q -t ext4 -F /o/data.pristine.img"], check=True)
+    if GKI:
+        with open(W + "/initrd.gz", "ab") as f:
+            f.write(open(GKI + "/modules.cpio.gz", "rb").read())
     procs = []
     for i in range(a.j):
         cmd = [sys.executable, "-u", os.path.abspath(__file__), a.name, "-j", str(a.j), "--worker", str(i), "--limit", str(a.limit), "--only", a.only]

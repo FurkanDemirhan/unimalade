@@ -2,6 +2,7 @@
 
 **Read `docs/HANDOFF.md` first** (current state, commands, next tasks), then `README.md` and `docs/`. The `.md` files are the durable memory of this project — update them at every milestone; never rely on chat history. Rules that always apply:
 
+0. **Name: Unimalade** (D-044, was JB-Reborn). **Android 11 to 17 may be ported too** (D-046, owner 2026-12-26); the README and first tracker stay on Android 10, newer versions have their own tracker.
 1. **Base = AOSP 4.2.2** in `aosp-4.2.2/`. **Android 10 = read-only reference** in `ref/android-10/`
    (shallow, depth 1, trimmed project list). Never build it, never `repo sync` it fully,
    port the minimum change that is needed. Exception: the ART/libcore ladder (decisions D-006/D-010)

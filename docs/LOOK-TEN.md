@@ -3,7 +3,7 @@
 User request, 2026-12-25: "we keep holo mode but we would give a second mode, that would make it look like Android 10 Design But lightweight as Android holo".
 
 ## Rules
-- **Holo stays the default.** The look is one switch: Settings > JB-Reborn > Look (Holo / Ten light / Ten dark). Switched off, nothing changes: no extra memory, no slower start.
+- **Holo stays the default.** The look is one switch: Settings > Unimalade > Look (Holo / Ten light / Ten dark). Switched off, nothing changes: no extra memory, no slower start.
 - **Look of Android 10, cost of Holo:** flat colours, one accent colour, round corners, own simple line icons, Roboto weights that are already there. **No** live shadows (a 1 px line or a pre-drawn nine-patch edge instead), no blur, no large bitmaps, no per-frame colour work. Ripple only where it already exists cheaply.
 - Third-party apps keep the theme they ask for: AppCompat and Material apps bring their own look; `Theme.Holo` stays Holo. Only `Theme.DeviceDefault`, `Theme.Material` (maps to Holo today) and the system's own apps follow the switch.
 - Drawings are our own or from AOSP (Apache-2.0); no Google fonts or trademarks (Product Sans, Google logo).

@@ -1,4 +1,4 @@
-# Quick start: port JB-Reborn to a new device with an AI agent
+# Quick start: port Unimalade to a new device with an AI agent
 
 **For humans (2 minutes):**
 1. Install an AI coding agent that can run shell commands (Claude Code, Gemini CLI, Codex CLI, Cursor ...) in a terminal on a Mac/Linux PC with ~200 GB free disk, Docker and `adb`.
@@ -13,13 +13,13 @@ If something is unclear the agent should read `docs/PORTING.md` in the repo; it 
 ## The prompt (copy everything inside the box)
 
 ```text
-You are the porting engineer for JB-Reborn, an open-source Android 4.2.2 ROM with the ART 5.1 runtime and an Android 5-10 app-compatibility
+You are the porting engineer for Unimalade, an open-source Android 4.2.2 ROM with the ART 5.1 runtime and an Android 5-10 app-compatibility
 layer for old 32-bit ARMv7 devices. Goal: port it to MY device and get it to boot and run apps.
 
 MY DEVICE: <brand + model, e.g. "Acme T1 tablet"> | stock Android version: <e.g. 4.1.1 or "unknown"> | owner/permission: <mine / school-owned with written permission / unknown>
 
 1. Get the project and read the guide first:
-     git clone https://github.com/FurkanDemirhan/jb-reborn.git && cd jb-reborn
+     git clone https://github.com/FurkanDemirhan/unimalade.git && cd unimalade
    Read, in this order: CLAUDE.md (project rules), docs/PORTING.md (THE guide: phases, tools, pitfalls), docs/HANDOFF.md (state and commands),
    docs/BUILD-ART-IMAGE.md (how images are built). The reference port is the Samsung GT-I8200 (goldenve3g):
    https://github.com/FurkanDemirhan/android_device_samsung_goldenve3g and https://github.com/FurkanDemirhan/android_kernel_samsung_goldenve3g
@@ -77,4 +77,4 @@ Start with step 1 now and report back after step 3 with your assessment.
 
 ## If the device turns out to be unsuitable
 
-JB-Reborn targets 32-bit ARMv7 devices stuck on Android 4.x. For newer or 64-bit devices, a mainstream community ROM (LineageOS) or postmarketOS is usually the better route; the agent should say so instead of forcing a port.
+Unimalade targets 32-bit ARMv7 devices stuck on Android 4.x. For newer or 64-bit devices, a mainstream community ROM (LineageOS) or postmarketOS is usually the better route; the agent should say so instead of forcing a port.

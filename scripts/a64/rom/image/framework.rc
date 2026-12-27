@@ -23,7 +23,6 @@ on init
 service zygote /sbin/busybox sh /zygote.sh
     class core
     socket zygote stream 660 root system
-    oneshot
 
 service installd /system/bin/installd
     class core

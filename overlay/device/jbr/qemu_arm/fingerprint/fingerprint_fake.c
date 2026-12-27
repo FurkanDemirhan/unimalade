@@ -252,7 +252,7 @@ fingerprint_module_t HAL_MODULE_INFO_SYM = {
         .module_api_version = FINGERPRINT_MODULE_API_VERSION_2_1,
         .hal_api_version = HARDWARE_HAL_API_VERSION,
         .id = FINGERPRINT_HARDWARE_MODULE_ID,
-        .name = "JB-Reborn fake fingerprint HAL",
+        .name = "Unimalade fake fingerprint HAL",
         .author = "jbr",
         .methods = &fake_methods,
     },

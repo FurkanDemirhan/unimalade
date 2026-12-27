@@ -1,4 +1,4 @@
-# JB-Reborn generic ARMv7 test board (QEMU). Plain armv7-a (no NEON assumption), ext4 images, no kernel/bootloader.
+# Unimalade generic ARMv7 test board (QEMU). Plain armv7-a (no NEON assumption), ext4 images, no kernel/bootloader.
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_KERNEL := true
 TARGET_NO_RECOVERY := true

@@ -28,7 +28,7 @@ public class RoundSNotificationTests {
     private static int postedFlags(String pkg) throws Exception {
         INotificationManager nm = INotificationManager.Stub.asInterface(ServiceManager.getService("notification"));
         Notification n = new Notification(android.R.drawable.ic_dialog_info, null, System.currentTimeMillis());
-        n.setLatestEventInfo(ctx(), "JB-Reborn self-test", "goes away by itself", null);
+        n.setLatestEventInfo(ctx(), "Unimalade self-test", "goes away by itself", null);
         nm.enqueueNotificationWithTag(pkg, null, ID, n, new int[1], 0);
         try {
             String dump = new Scanner(Runtime.getRuntime().exec("dumpsys notification").getInputStream())

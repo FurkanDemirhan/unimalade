@@ -113,7 +113,7 @@ box 'set -e; mkdir -p /tmp/m; mount -o ro,loop /w/system.raw /tmp/m; bad=0
      while read -r sha size path; do [ "$(sha1sum < "/tmp/m/${path#system/}" | cut -d" " -f1)" = "$sha" ] || bad=1; done < /fx/samsung-files.txt
      grep -q ro.jbr /tmp/m/build.prop || bad=1; umount /tmp/m
      cmp -n $(stat -c %s /fx/boot.img) /fx/boot.img /w/kernel.raw || bad=1
-     mount -o loop /w/cache.raw /tmp/m; cat /tmp/m/recovery/last_log | grep -E "ui_print|E:|verify_file|Rebooting|JB-Reborn|Done|ERROR" | head -40; ls /tmp/m/recovery; umount /tmp/m
+     mount -o loop /w/cache.raw /tmp/m; cat /tmp/m/recovery/last_log | grep -E "ui_print|E:|verify_file|Rebooting|Unimalade|Done|ERROR" | head -40; ls /tmp/m/recovery; umount /tmp/m
      [ $bad = 0 ] && echo "PASS: system, Samsung files and kernel written by the recovery" || echo "FAIL: install through recovery"'
 
 echo "== boot 3: unsigned zip must ask"

@@ -1,5 +1,34 @@
 # 05 — Roadmap
 
+## Plan from 2026-12-27 (current; the phases below are history)
+
+Name: Unimalade (D-044). Three targets share one source: the phone (32-bit, kernel 3.4), arm64 on any kernel from 3.18 to mainline, later x86_64.
+Rules for every step: at most 2 subagents (Sonnet 5.6, effort high); I repeat the proof myself; a phone release needs self-test, media-check and the
+32-bit corpus at 323 or better; one risky change per phone release, so that a fault has one suspect.
+
+| # | step | done when | size | needs |
+|---|---|---|---|---|
+| 1 | **Close the kernel work**: repeat the binder 7/8 and INTERNET tests by hand; fix the arm64 zygote crash after many forks | both kernels pass by hand; 50,000 forks | S to M | - |
+| 2 | **r158: the name Unimalade** in Settings, About, installer, recovery, README; GitHub repository renamed | no visible "JB-Reborn"; old link forwards | S | - |
+| 3 | **Phone gets the shared base**, one release each: r159 `64bit-clean` + `servicemanager-wait`, r160 `binder-both`, r161 `mainline-kernel` + `net-permission` | self-test, corpus, and the phone checks in `spikes/A64-kernel74.md` (alarm with screen off, logcat, date, contacts) | M | 1 |
+| 4 | **GKI kernels** 5.15, 6.1, 6.6, 6.12 (4 and 16 KB), Google's files unchanged | home and the 40-app corpus on each | M | 1 |
+| 5 | **Modern WebView (AC239)**: page on a hardware canvas, then Cromite's own WebView for ARMv7 and arm64 | test page on the phone; corpus with it on; memory measured | L | - |
+| 6 | **Phone speed**: the best verified candidates of `spikes/PERF-4.3-TO-17.md` | before and after numbers in `OPTIMIZATION-LOG.md` | S each | list verified |
+| 7 | **Free graphics on arm64**: Mesa's EGL and GLES with gralloc and hwcomposer over DRM/KMS. In the VM two ways: **Zink on VROOOM** inside the guest (owner's idea; google/vrooom, Apache 2.0, a software Vulkan driver that needs a 64-bit CPU, so it runs at full speed under HVF now; it was 4 to 5 times slower than llvmpipe on the 32-bit simulator, `spikes/G2-gl-in-qemu.md`: measure again) and llvmpipe as the comparison; VROOOM also gives apps real Vulkan in the VM. On devices: V3D (Pi 5), Panfrost (J7, Mali-T830) | launcher and a GLES 2 app drawn by Mesa; hwui on; corpus gains the apps that fail for lack of GLES 2 | L to XL | 1 |
+| 8a | **Raspberry Pi 5** from RAM over one USB-C cable, card slot empty; then touch, sound, Wi-Fi. Pi Zero 2 W with the ILI9341 after that | home on HDMI (480p), adb over the cable, 40-app corpus | L | 7 for speed; a first picture works without |
+| 8b | **Galaxy J7 2016 (SM-J710FQ, `j7xelte`), two routes.** (B, first) unmodified mainline 7.4: `exynos7870-j7xelte.dts` is in the kernel (framebuffer, GPU, touch, power chip), no vendor files. (A, then) **Exynos7870-Revived-Beta** (owner's pointer, active, last push 2026-12-26): kernel **3.18.140, the version our arm64 target runs on**, device and vendor trees for `j7xelte` (lineage-19.1), a repartitioner for a vendor partition; the owner says everything works there. Route A uses the HAL bridge of 8d and can bring camera, sound and calls | B: home on its screen, touch, adb. A: drawn by its GPU driver, sound, Wi-Fi, a call | B: L, A: XL | EFS and boot backup first; compare the FQ device tree; A needs 3 and the bridge of 8d; Samsung files are never published |
+| 8c | **Redmi Note 8 (`ginkgo`, SM6125)**: also in mainline 7.4 (`sm6125-xiaomi-ginkgo.dts`, simple framebuffer; **no GPU entry for this chip**). Its faulty panel does not matter: adb and framebuffer pictures over USB. The spare phone for risky boot tests and for the first GSI | home seen through adb; then a GSI with its vendor drivers | M to L | 4; owner: bootloader unlocked? which system is on it? |
+| 8d | **Unimalade as a GSI** (generic system image for phones with Treble), arm64: first Redmi Note 8 or J7 (Treble custom ROM), last the **Pixel 7a**. Needs our init as second stage, SELinux with the vendor's policy, hwbinder, bridges from the 4.2.2 HAL calls to HIDL and AIDL (composer, gralloc, the vendor's GLES driver through linker namespaces) | home drawn by the phone's own GPU | XL | 1, 3, 4 |
+| 9 | **Window stacks (Android 7)** in the 4.2.2 WindowManager and ActivityManager | split screen, picture-in-picture, freeform windows, behind a switch; switch off = today's behaviour and cost | XL | - |
+| 10 | **Desktop mode (Android 15 to 17)**, 48 features in the second tracker; built the Android 7 to 10 way: caption bars, taskbar, resizing without restart, keyboard, mouse, several screens | usable on the Pi 5 with mouse and keyboard | XL | 8a, 9 |
+| 11 | **x86_64**, then 32-bit x86; ARM translator last (12 of 375 apps need one) | home in QEMU, then on a real PC | L; translator XL | 7 |
+
+Steps 5, 6 and 9 do not depend on the kernel line, so one subagent can work there while the other one works on 1 to 4, 7 and 8.
+**Always open beside it:** rare GCDaemon crash (about 1 in 1,000 starts of one app, old), `Parcel::setDataSize(0)` double free, sleeping features waiting for hardware.
+**Trackers:** Android 10 stays the main one (README); 11 to 17 is `feature-tracker/features-11-17.csv`, shown separately once verified. `maxminsdk` stays 29 (D-046).
+**Waiting for the owner:** SIM test, compass and GPS outside, Bluetooth device, OTG adapter with USB meter, ESP32 board with USB port?, micro-HDMI adapter, a PC for x86 later. **Pixel 7a** (Tensor G2, not in mainline): a phone in daily use. Always last, only with a system that is gone after a restart (DSU), after the same image ran on a spare phone, with a fresh backup and a yes for that very step; its partitions are never written. The owner says Android 2 and 3 GSIs exist: how they bridge the graphics is what we need.
+
+
 Effort is relative (S ≈ days, M ≈ 1–2 weeks, L ≈ several weeks, XL ≈ months), not a promise. Phases 2 and 4 hold most of the uncertainty.
 
 | Phase | Name | Effort | Exit criteria |

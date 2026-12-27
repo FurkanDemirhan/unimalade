@@ -1,5 +1,5 @@
 #!/bin/sh
-# Drives JB-Reborn recovery v3 over adb.
+# Drives Unimalade recovery v3 over adb.
 # usage: recovery.sh flash IMG        write IMG to the RECOVERY partition from running Android (keeps a copy of the old one), verify
 #        recovery.sh boot | leave     restart into recovery / back to Android, and wait
 #        recovery.sh key down select  press menu keys (jbr-key in the recovery)

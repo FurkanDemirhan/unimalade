@@ -1,14 +1,14 @@
 #!/bin/bash
-# Update the GitHub copy of JB-Reborn in one go. Needs a NEW personal access token (the old one is revoked).
+# Update the GitHub copy of Unimalade in one go. Needs a NEW personal access token (the old one is revoked).
 #   usage:  GH_TOKEN=<token> publish/update-github.sh            # or run it without GH_TOKEN: it asks (hidden input)
 #           publish/update-github.sh --dry-run                    # build + scrub + scan, no network, no token needed
 # What it does: (1) git archive HEAD of the umbrella repo -> scrub (device serial, local user/host, e-mail) -> scan for secrets,
-#   (2) clone FurkanDemirhan/jb-reborn, replace its content with the scrubbed tree, commit with the SAME author as its last commit, push,
+#   (2) clone FurkanDemirhan/unimalade, replace its content with the scrubbed tree, commit with the SAME author as its last commit, push,
 #   (3) push new commits of aosp-4.2.2/device/samsung/goldenve3g to FurkanDemirhan/android_device_samsung_goldenve3g (default branch).
 # The token goes only into an http.extraheader on the command line (nothing in .git/config, nothing on disk). Never commit the token.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OWNER=FurkanDemirhan; REPO=jb-reborn; DEVREPO=android_device_samsung_goldenve3g
+OWNER=FurkanDemirhan; REPO=unimalade; DEVREPO=android_device_samsung_goldenve3g
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 W=$(mktemp -d /tmp/jbr-publish.XXXXXX); trap 'rm -rf "$W"' EXIT
 

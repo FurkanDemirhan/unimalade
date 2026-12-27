@@ -1,0 +1,50 @@
+__bionic_clone left fn and arg below the child's stack pointer. A signal that reaches the new thread before it has loaded them puts
+its frame there, and the thread jumps into garbage (arm64 zygote under a SIGCHLD storm: every pthread_create of bionic 5.1 takes
+this path). First hunk: bionic 5.1 arm64 (scripts/a64/build-userspace.sh). Second: bionic 4.2.2 ARM, the phone tree, where only
+clone() takes this path (pthread_create uses __pthread_clone, which is correct).
+
+diff --git a/bionic/libc/arch-arm64/bionic/__bionic_clone.S b/bionic/libc/arch-arm64/bionic/__bionic_clone.S
+--- a/bionic/libc/arch-arm64/bionic/__bionic_clone.S
++++ b/bionic/libc/arch-arm64/bionic/__bionic_clone.S
+@@ -32,7 +32,7 @@
+ 
+ ENTRY(__bionic_clone)
+     # Copy 'fn' and 'arg' onto the child stack.
+-    stp     x5, x6, [x1, #-16]
++    stp     x5, x6, [x1, #-16]!
+ 
+     # Make the system call.
+     mov     x8, __NR_clone
+@@ -54,7 +54,7 @@
+     # Setting x30 to 0 will make the unwinder stop at __start_thread
+     mov     x30, xzr
+     # ...and call __start_thread with the 'fn' and 'arg' we stored on the child stack.
+-    ldp     x0, x1, [sp, #-16]
++    ldp     x0, x1, [sp], #16
+     b       __start_thread
+ END(__bionic_clone)
+ .hidden __bionic_clone
+diff --git a/bionic/libc/arch-arm/bionic/clone.S b/bionic/libc/arch-arm/bionic/clone.S
+--- a/bionic/libc/arch-arm/bionic/clone.S
++++ b/bionic/libc/arch-arm/bionic/clone.S
+@@ -93,8 +93,8 @@
+     ldmfd   ip, {r4, r5, r6}
+ 
+     # store 'fn' and 'arg' to the child stack
+-    str     r5, [r1, #-4]
+-    str     r6, [r1, #-8]
++    str     r5, [r1, #-4]!
++    str     r6, [r1, #-4]!
+ 
+     # system call
+     ldr     r7, =__NR_clone
+@@ -110,7 +110,7 @@
+     b       __set_syscall_errno
+ 
+ 1:  # in the child - pick arguments
+-    ldr    r0, [sp, #-4]
+-    ldr    r1, [sp, #-8]
++    ldr    r1, [sp], #4
++    ldr    r0, [sp], #4
+     b      __bionic_clone_entry
+ END(__bionic_clone)

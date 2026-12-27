@@ -1,0 +1,7 @@
+round 1 com.android.settings pss_dirty gone
+round 1 com.android.contacts pss_dirty gone
+round 1 com.android.gallery3d pss_dirty 16179 11988
+round 1 com.android.calendar pss_dirty 12651 9832
+round 1 com.aurora.store pss_dirty 90427 71304
+round 1 org.fdroid.fdroid pss_dirty 92645 76568
+round 1 available 487228

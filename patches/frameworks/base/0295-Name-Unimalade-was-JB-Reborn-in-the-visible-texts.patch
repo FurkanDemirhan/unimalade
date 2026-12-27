@@ -1,0 +1,26 @@
+From 932642c216a0e7c0296184f4b4655e69c49461e1 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 10:31:43 +0300
+Subject: [PATCH] Name: Unimalade (was JB-Reborn) in the visible texts
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ib9b72fe6d2e1dca5bc4fe765a40fb178c1cf2904
+---
+ core/res/res/values/strings.xml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/core/res/res/values/strings.xml b/core/res/res/values/strings.xml
+index 6d358494..70734a51 100755
+--- a/core/res/res/values/strings.xml
++++ b/core/res/res/values/strings.xml
+@@ -4026,6 +4026,6 @@
+     <string name="permlab_fakePackageSignature">mimic package signature</string>
+     <string name="permdesc_fakePackageSignature">Allows the app to pretend to be a different app. Malicious apps might be able to use this to access private application data. Legitimate uses include an emulator pretending to be what it emulates (e.g. microG posing as Google Play services).</string>
+     <!-- jbr [AC215]: "has stopped" dialog -->
+-    <string name="jbr_aerr_newer_sdk_text">It may need a newer Android version. You can open it again and tell it that this phone has Android API level <xliff:g id="level">%1$d</xliff:g>. Some features may still not work. Undo in Settings &gt; JB-Reborn &gt; Compatibility.</string>
++    <string name="jbr_aerr_newer_sdk_text">It may need a newer Android version. You can open it again and tell it that this phone has Android API level <xliff:g id="level">%1$d</xliff:g>. Some features may still not work. Undo in Settings &gt; Unimalade &gt; Compatibility.</string>
+     <string name="jbr_aerr_newer_sdk_button">Open with a newer Android version</string>
+ </resources>
+-- 
+2.56.1
+

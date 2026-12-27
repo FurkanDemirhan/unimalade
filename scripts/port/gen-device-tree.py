@@ -50,7 +50,7 @@ PRODUCT_DEVICE := %s
 PRODUCT_BRAND := %s
 PRODUCT_MANUFACTURER := %s
 PRODUCT_MODEL := %s
-# JB-Reborn compat: accept apps up to minSdk 29 (SDK_INT stays 17). Nothing newer than Android 10.
+# Unimalade compat: accept apps up to minSdk 29 (SDK_INT stays 17). Nothing newer than Android 10.
 PRODUCT_PROPERTY_OVERRIDES += ro.jbr.compat.maxminsdk=29
 """ % ("_telephony" if P("gsm.version.baseband") or P("ro.telephony.default_network") else "", vendor, code, code, code, code, P("ro.product.brand", vendor), vendor, P("ro.product.model", code)))
 w(code + ".mk", lic + """$(call inherit-product, $(SRC_TARGET_DIR)/product/languages_full.mk)
@@ -70,7 +70,7 @@ PRODUCT_COPY_FILES += \\
 PRODUCT_PACKAGES += jbr-memtune
 """ % (vendor, code, code, cfg, cfg, hw, hw, hw, hw, hw, hw, hw))
 bc = [lic, "# Architecture (guessed from the fact sheet: %s, cpu part %s, %d cores, neon=%s)  # TODO verify" % (abi, part or "?", ncpu, neon), "TARGET_ARCH := arm"]
-if "arm64" in abi or "x86" in abi or "mips" in abi: bc.append("# WARNING: ABI %s: JB-Reborn is 32-bit ARMv7 only. arm64 devices need a 32-bit-capable kernel (CONFIG_COMPAT) and a 32-bit userspace; x86/MIPS are not supported." % abi)
+if "arm64" in abi or "x86" in abi or "mips" in abi: bc.append("# WARNING: ABI %s: Unimalade is 32-bit ARMv7 only. arm64 devices need a 32-bit-capable kernel (CONFIG_COMPAT) and a 32-bit userspace; x86/MIPS are not supported." % abi)
 bc += ["TARGET_ARCH_VARIANT := armv7-a-neon" if neon else "TARGET_ARCH_VARIANT := armv7-a", "TARGET_CPU_ABI := armeabi-v7a", "TARGET_CPU_ABI2 := armeabi",
        "TARGET_CPU_SMP := %s" % ("true" if ncpu > 1 else "false")] + (["TARGET_CPU_VARIANT := " + variant] if variant else []) + [
        "TARGET_BOARD_PLATFORM := " + plat, "ARCH_ARM_HAVE_TLS_REGISTER := true   # TODO verify (true on ARMv7 with CP15)", "",

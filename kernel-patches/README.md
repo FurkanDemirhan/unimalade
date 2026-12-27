@@ -1,4 +1,4 @@
-# kernel-patches — device-independent kernel patch library (JB-Reborn)
+# kernel-patches — device-independent kernel patch library (Unimalade)
 
 Purpose (user request 2026-12-06): keep the kernel changes that ART / the ROM / app compatibility need **out of any device tree**, so any
 phone/tablet/VM can take exactly the features that fit its kernel version. Device-specific work (board files, GPU/modem drivers, defconfigs)

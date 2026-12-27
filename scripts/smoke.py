@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke suite for the JB-Reborn QEMU harness: boot, processes, no fatal exceptions, screens, app launch, APK install.
+"""Smoke suite for the Unimalade QEMU harness: boot, processes, no fatal exceptions, screens, app launch, APK install.
 usage: scripts/smoke.py          -> PASS/FAIL table, log in artifacts/logs/smoke-<time>.log, screenshots in artifacts/shots/smoke-*.png
 Exit status 0 only if every check passes."""
 import os, re, sys, time

@@ -48,19 +48,37 @@ Native code reads the real `ro.build.version.sdk` (17); the spoof changes only t
 
 ## 3. WebView
 
-### Building ARMv7 SystemWebView (not started)
+### Building ARMv7 SystemWebView (not started; build files read 2026-12-27)
 
-- Cromite publishes **no 32-bit WebView**: its releases have `arm64_SystemWebView.apk` and the `arm` browser only, and its CI
-  builds no `arm` WebView. We would be the only testers of that configuration.
-- Recipe: Chromium checkout + Cromite patches, `build/cromite.gn_args` + `target_os="android" target_cpu="arm"`,
-  target `system_webview_apk`. No ready `uazo/cromite-build` Docker image for 153 showed up (newest listed: 147, ~30 GB compressed).
-- [Chromium's requirements](https://chromium.googlesource.com/chromium/src/+/main/docs/android_build_instructions.md):
-  at least 100 GB disk and 8 GB RAM, over 16 GB recommended.
-- Our side: the Colima VM has 9 CPUs, 19.5 GiB and a **200 GiB disk with 109.6 GB free** (the Mac volume has 208 GB free).
-  Grow the VM disk first; that restarts the VM.
-- **Rosetta cannot run 32-bit x86.** A 32-bit ARM Chromium build runs 32-bit x86 helpers (V8 snapshot, `clang_x86` toolchain),
-  so the VM needs `qemu-user` i386 binfmt ([02-host-64bit-port.md](02-host-64bit-port.md)). Untested for Chromium.
-- Time: not measured anywhere we can use. Guess: most of a day to a full day for the first build.
+- Version: `build/RELEASE` = 153.0.8010.37; 333 entries in `build/cromite_patches_list.txt`, applied over Chromium.
+- Cromite publishes **no 32-bit WebView**. Its CI (`build_cromite.yaml`) builds `system_webview_apk` for arm64 only; for
+  `arm` it builds the browser only. We would be the only testers of that configuration.
+- Command, adapted from the CI's arm64 step:
+  `gn gen --args='target_os="android" target_cpu="arm" <build/cromite.gn_args> system_webview_package_name="com.android.webview" enable_trybot_verification=false' out/arm_webview`,
+  then target `system_webview_apk`. `cromite.gn_args` alone names the package `org.cromite.webview`; our
+  `WebViewFactory.PROVIDER_PACKAGE` expects `com.android.webview`. It also turns on PGO (profiles are downloaded).
+- Host: Ubuntu 22.04 with i386 multilib (`install-build-deps.sh --lib32` and `--android`, `tools/images/build-deps`).
+- Disk and RAM: [Chromium's requirements](https://chromium.googlesource.com/chromium/src/+/main/docs/android_build_instructions.md)
+  are 100 GB disk and 8 GB RAM, over 16 GB recommended. Our Colima VM has 20 GiB RAM, but on 2026-12-27 only 56-74 GB of its
+  200 GiB disk were free: grow it (restarts the VM) or remove volumes first.
+- **32-bit x86 helpers.** A 32-bit target builds and runs 32-bit x86 host tools (V8 `mksnapshot`, `torque`,
+  `bytecode_builtins_list_generator`, `gen-regexp-special-case`; Cromite's `tools/images/test32bit` image exists to run
+  the last three). Rosetta cannot run them: the VM needs a `qemu-user` i386 binfmt entry (slow, untested with
+  Chromium), or the build runs on a real x86_64 Linux machine.
+- Time: not measured anywhere we can use. The CI job's limit is 24 h. Guess for this Mac: a day or more.
+
+### Chromium 153 needs a different draw path and SDK 29 code (2026-12-27)
+
+- **AwDrawFn only.** At tag 153.0.8010.37 `AwGLFunctor` is gone; the glue passes
+  `WebViewDelegate::drawWebViewFunctor` to `AwDrawFnImpl`. Our `plat_support` serves only the old DrawGL functor
+  (Chromium 74). Needed before any 153 page shows: Android 10's `draw_functor.cpp` (its GL mode) on top of 4.2.2's
+  `Functor`, plus `drawWebViewFunctor` in `WebViewDelegate`, and `WebViewFactory` must stop refusing by SDK level.
+  The provider accepts an older host table version (`draw_fn.h` is version 4; A10 gives 2).
+- **SDK level.** `default_min_sdk_version = 29`, so R8 drops every "below 29" branch: the code assumes Android 10 APIs
+  and no longer asks. The `SDK_INT` checks seen in the glue are for R, V and later, which 17 answers correctly (the
+  whole APK was not scanned). `SDK_INT` **cannot be answered for the WebView classes alone**: it is a static field of a
+  boot class, and ART resolves the boot class path before the provider's loader. The choices are the existing
+  whole-process spoof or a patch in our own Cromite build. Native code reading `ro.build.version.sdk` still sees 17.
 
 ### What 4.2.2 needs to host it
 
@@ -75,6 +93,14 @@ Native code reads the real `ro.build.version.sdk` (17); the spoof changes only t
 
 Details of the Java side: [WB3-feasibility.md](spikes/WB3-feasibility.md). Its "19 classes / 29 methods missing" for the A10
 WebView is now 0 in the public API (re-scanned today; hidden classes such as `WebViewDelegate` are still absent).
+
+### Hosting state (AC239, `artifacts/stage-sAC239/`, not merged)
+
+Chromium 74 loads and draws on a hardware-accelerated window. On GL drivers without cross-thread EGLImage sharing
+(`EGL_KHR_fence_sync`, `EGL_KHR_image_base`, `EGL_KHR_gl_texture_2D_image`, `GL_OES_EGL_image`) Chromium draws a bitmap
+and paints its background over it (white page); the framework then gives the WebView a software layer. The simulator's
+GL bridge is such a driver (it misspells the third name `..._2d_image`). Whether the phone's Vivante driver lists all
+four is not checked. See `STAGE.txt`.
 
 ### Prebuilts to prove hosting before building
 

@@ -4,7 +4,7 @@ import java.lang.reflect.Method;
 
 import static com.jbr.selftest.JbrCheck.*;
 
-/** jbr [C108]: the API-level spoof (Settings > JB-Reborn > Compatibility). Hidden members: reached by reflection. */
+/** jbr [C108]: the API-level spoof (Settings > Unimalade > Compatibility). Hidden members: reached by reflection. */
 public class SdkSpoofTests {
     private static int resolve(int real, int global, int perApp, boolean sys) throws Exception {
         Class<?> v = Class.forName("android.os.Build$VERSION");

@@ -35,7 +35,7 @@ def build(text):
     t, b = rows(text), behaviour(text)
     W, L, BW = 860, 250, 440
     el, y = [], 70
-    el.append('<text x="24" y="34" font-size="20" font-weight="bold">JB-Reborn: how much of Android 10 is there?</text>')
+    el.append('<text x="24" y="34" font-size="20" font-weight="bold">Unimalade: how much of Android 10 is there?</text>')
     el.append('<text x="24" y="54" font-size="12" fill="#57606a">measured %s by scripts/api-tracker.py and scripts/api-diff.py; green = real code, orange = placeholder, red = missing</text>' % datetime.date.today().isoformat())
     for name in ("ALL Android 10 public API", "IN SCOPE only", "in scope, used by a corpus app"):
         r = t.get(name)

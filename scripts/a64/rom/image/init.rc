@@ -1,5 +1,14 @@
 # M2 boot: properties, ueventd, logger, servicemanager (binder 8), surfaceflinger (software GL), one window test.
 on early-init
+    # GKI kernels have their virtio drivers as modules, appended to the initramfs (scripts/a64/gki/mkmods.py), in this order;
+    # elsewhere these fail quietly. Before ueventd: its coldboot finds the devices, so /data is there for "on init".
+    insmod /lib/modules/virtio_mmio.ko
+    insmod /lib/modules/virtio_blk.ko
+    insmod /lib/modules/failover.ko
+    insmod /lib/modules/net_failover.ko
+    insmod /lib/modules/virtio_net.ko
+    insmod /lib/modules/virtio_dma_buf.ko
+    insmod /lib/modules/virtio-gpu.ko
     start ueventd
 
 on init

@@ -31,7 +31,7 @@ import java.io.FileWriter;
 import java.util.List;
 
 /**
- * jbr [C79]: opt-in memory overlay for development (Settings > JB-Reborn > Developer > Memory overlay, Settings.System
+ * jbr [C79]: opt-in memory overlay for development (Settings > Unimalade > Developer > Memory overlay, Settings.System
  * jbr_mem_overlay). A small always-on-top box in the top-right corner: RAM free / available (free+buffers+cached), swap, the
  * low-memory-killer threshold, the lowest "available" seen in the last 5 minutes, how often the system reported low memory, and
  * the three largest processes by PSS. Every 10 s one line is appended to files/jbr-mem.csv (SystemUI data dir, 512 KB cap, one

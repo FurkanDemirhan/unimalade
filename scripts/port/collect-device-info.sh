@@ -1,5 +1,5 @@
 #!/bin/sh
-# Read-only fact sheet of an Android device over adb: everything needed to decide whether and how JB-Reborn can be ported.
+# Read-only fact sheet of an Android device over adb: everything needed to decide whether and how Unimalade can be ported.
 # usage: scripts/port/collect-device-info.sh [OUT_DIR]     (device connected with USB debugging; nothing is written to the device)
 OUT=${1:-artifacts/port/device-info-$(date +%Y%m%d-%H%M)}; mkdir -p "$OUT"
 A="adb shell"

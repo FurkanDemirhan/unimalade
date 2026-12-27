@@ -1,4 +1,4 @@
-# JB-Reborn generic ARMv7 test product (QEMU harness). Device-agnostic: no vendor code. See docs/05-roadmap.md Phase 3.
+# Unimalade generic ARMv7 test product (QEMU harness). Device-agnostic: no vendor code. See docs/05-roadmap.md Phase 3.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
 
 PRODUCT_NAME := jbr_qemu_arm

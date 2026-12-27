@@ -1,10 +1,10 @@
 #!/bin/sh
-# Friendly preflight for a JB-Reborn port: checks the tools and the disk, tells you what to fix, and prints the next steps.
+# Friendly preflight for a Unimalade port: checks the tools and the disk, tells you what to fix, and prints the next steps.
 # usage: sh scripts/port/setup.sh        (read-only; installs nothing)
 ok=0; bad=0
 chk() { # name, command, hint
   if sh -c "$2" >/dev/null 2>&1; then echo "  [ok]   $1"; ok=$((ok+1)); else echo "  [MISSING] $1  ->  $3"; bad=$((bad+1)); fi; }
-echo "JB-Reborn port setup check ($(uname -s) $(uname -m))"
+echo "Unimalade port setup check ($(uname -s) $(uname -m))"
 chk "git"            "git --version"            "install git"
 chk "python3"        "python3 --version"        "install python 3.8+"
 chk "xz"             "xz --version"             "install xz (brew install xz / apt install xz-utils)"

@@ -1,4 +1,6 @@
-# JB-Reborn — Android 4.2.2 with the ART runtime and Android 5–10 app compatibility
+# Unimalade — Android 4.2.2 with the ART runtime and Android 5–10 app compatibility
+
+*Unimalade (universal + marmalade) was called JB-Reborn until December 2026.*
 
 A custom ROM for the **Samsung Galaxy S3 Mini Value Edition (GT-I8200 / `goldenve3g`, Marvell PXA988, 1 GB RAM)** built from **AOSP 4.2.2 (Jelly Bean MR1)**.
 It keeps the original **Holo** look (an Android 10 style look is optional) and small footprint, but runs the **ART 5.1** runtime and carries a large compatibility layer so that **third-party apps written for Android 5–10 (minSdk 17–29) run**:
@@ -9,7 +11,7 @@ a Java 8 library (java.time, streams, `java.nio.file`, …), Android 5–10 fram
 ## Why this project exists
 Phones like the Galaxy S3 Mini VE (2013, dual-core Cortex-A9, 1 GB RAM) still work: the screen, radio, battery and sensors are fine. What killed them is **software**: the vendor stopped at Android 4.2.2, and today most apps need Android 5+ (many need 8+), a newer TLS stack, current root certificates and a runtime that can execute modern code. Newer community ROMs rarely exist for such hardware (no kernel/GPU support, not enough RAM for a stock modern Android), so the phone ends up in a drawer.
 
-JB-Reborn takes the opposite route to a "port": keep the **original, known-good base** (AOSP 4.2.2, the vendor kernel and GPU stack, the Holo UI, a small footprint) and **bring the modern world to it** — the ART 5.1 runtime with its optimizing compiler, a Java 8 library, Android 5-10 framework APIs, native-library shims and refreshed certificates/time zones.
+Unimalade takes the opposite route to a "port": keep the **original, known-good base** (AOSP 4.2.2, the vendor kernel and GPU stack, the Holo UI, a small footprint) and **bring the modern world to it** — the ART 5.1 runtime with its optimizing compiler, a Java 8 library, Android 5-10 framework APIs, native-library shims and refreshed certificates/time zones.
 
 **Why it matters**
 * **Less e-waste, longer hardware life.** A usable second life for a device that would otherwise be thrown away; the same recipe applies to other old devices (the memory tuner, ART fixes and compat layer are device agnostic; only a small device tree is per-device).
@@ -24,13 +26,13 @@ JB-Reborn takes the opposite route to a "port": keep the **original, known-good 
 **What it is not:** it is not a modern Android (`SDK_INT` stays 17, apps that need a real GPU, Bluetooth LE or API 30+ features do not all work), and it is experimental — see the status below.
 
 ## Status (2026-12-25)
-* **New: a second look, "Ten"**, beside Holo: Android 10 design in light and dark for the notification shade, Quick Settings with an edit page, volume panel, status bar, lock screen (swipe up), recents, home screen, Settings and system widgets, plus a settings hub for all ROM options. Holo stays the default and unchanged; in two measured runs each, Ten was as light as Holo (memory, start, scrolling). Switch: Settings > JB-Reborn > Look.
+* **New: a second look, "Ten"**, beside Holo: Android 10 design in light and dark for the notification shade, Quick Settings with an edit page, volume panel, status bar, lock screen (swipe up), recents, home screen, Settings and system widgets, plus a settings hub for all ROM options. Holo stays the default and unchanged; in two measured runs each, Ten was as light as Holo (memory, start, scrolling). Switch: Settings > Unimalade > Look.
 
   ![Holo, then Ten light (home, notification shade, Settings) and Ten dark, photographed on the GT-I8200](docs/img/look-ten.jpg)
-* Latest image: **r151** (phone: Samsung GT-I8200). Since r140: 24.4 -> 17.7 s start, 56 MB of camera memory shared with apps (test kernel), captions in `VideoView`, notification ranking (opt-in), more small Android 5-10 gaps closed. New since r102: TLS 1.3 (Conscrypt + BoringSSL) for apps, PDF rendering, autofill, notification channels, reply suggestions, media seek bar, VP9 / HEVC / Opus codecs, ordered language list, smart text selection, colour correction and greyscale, print services, runtime permissions as on Android 6 (opt-in), Smart Lock with a trusted Bluetooth device (opt-in), an own recovery and an installer. **Settings > JB-Reborn > Compatibility** chooses the API level apps see, off by default (`SDK_INT` stays 17). Also new: media sessions between apps, animated transitions between activities, gesture navigation and Quick Settings editing (opt-in), animated WebP, chat notifications with pictures, HEIF photos, hardened media parsers (223 of 1,158 damaged samples made the old ones fail, none the new ones), files and location better protected by the permissions.
+* Latest image: **r158** (phone: Samsung GT-I8200). Since r140: 24.4 -> 17.7 s start, 56 MB of camera memory shared with apps (test kernel), captions in `VideoView`, notification ranking (opt-in), more small Android 5-10 gaps closed. New since r102: TLS 1.3 (Conscrypt + BoringSSL) for apps, PDF rendering, autofill, notification channels, reply suggestions, media seek bar, VP9 / HEVC / Opus codecs, ordered language list, smart text selection, colour correction and greyscale, print services, runtime permissions as on Android 6 (opt-in), Smart Lock with a trusted Bluetooth device (opt-in), an own recovery and an installer. **Settings > Unimalade > Compatibility** chooses the API level apps see, off by default (`SDK_INT` stays 17). Also new: media sessions between apps, animated transitions between activities, gesture navigation and Quick Settings editing (opt-in), animated WebP, chat notifications with pictures, HEIF photos, hardened media parsers (223 of 1,158 damaged samples made the old ones fail, none the new ones), files and location better protected by the permissions.
 * Fixed in r132: apps crashing on the first start after an update ("Messaging has stopped").
 * App corpus (375 open-source apps, last full run in QEMU on r156): **323 launch cleanly** (install + start + no crash + window in front). Of the 55 that do not, 21 run fine on the real phone (the emulator only has GLES 1), 3 need `java.lang.invoke` (not available on ART 5.1), 2 test the API level themselves (see the new setting), the rest are service-like apps, apps needing a real GPU / Bluetooth LE / API 30+, or network-only apps.
-* Self-test suite (`tests/selftest`, ~80K lines, runs on the ROM itself): **10,792 checks pass, none fails** (r157); one crash of the test program itself in r138 has not come back and is not explained.
+* Self-test suite (`tests/selftest`, ~80K lines, runs on the ROM itself): **10,792 checks pass, none fails** (r158); one crash of the test program itself in r138 has not come back and is not explained.
 * **Known open gaps:** no BLE GATT / HID stack, `android.icu` only partly implemented, MediaBrowser binder protocol, no `java.lang.invoke`, no GPU acceleration for GLES 2 apps (software rendering).
 
 ### How much of Android 10 is there? (measured, not claimed)
@@ -57,6 +59,10 @@ Numbers come from `scripts/api-tracker.py` (member lists of the Android 10 publi
 
 386 user, system and developer features, each checked against this ROM: list in `docs/feature-tracker/features.csv`, summary and what to do next in `docs/feature-tracker/SUMMARY.md` (statuses come from the source and docs, not from testing each one on a device).
 
+**Newer than Android 10 (just started, counted separately):** the goal here is a desktop mode and useful features of Android 11 to 17, not full coverage.
+
+![Feature tracker Android 11 to 17](docs/img/feature-tracker-11-17.svg)
+
 ## What is in this repository (and what is not)
 This repo is the **umbrella**: it does not contain the AOSP source. Our changes are kept as patches and re-applied to a fresh `repo sync`.
 
@@ -75,7 +81,7 @@ Not hosted: AOSP sources, reference trees, **Samsung proprietary blobs and flash
 Related repo: device tree [`android_device_samsung_goldenve3g`](https://github.com/FurkanDemirhan/android_device_samsung_goldenve3g). Release assets (patch bundle, manifests, ART tree diff): see the *Releases* page.
 
 ## Port it to your own device
-JB-Reborn is meant to travel: only a small device layer is per-device. **[docs/PORTING.md](docs/PORTING.md)** is the step-by-step guide (is the device a candidate, backup, finding or *creating* sources for obscure devices, build, flash, bring-up, tuning), and
+Unimalade is meant to travel: only a small device layer is per-device. **[docs/PORTING.md](docs/PORTING.md)** is the step-by-step guide (is the device a candidate, backup, finding or *creating* sources for obscure devices, build, flash, bring-up, tuning), and
 **[docs/PORTING-QUICKSTART-PROMPT.md](docs/PORTING-QUICKSTART-PROMPT.md)** is a prompt you can paste into an AI coding agent (Claude Code, Gemini CLI, ...) to run the whole process with you.
 Helper scripts (read-only unless stated): `scripts/port/setup.sh` (checks your PC), `collect-device-info.sh` (fact sheet over adb, redacts serials/IMEI), `dump-partitions.sh` (backup, needs root/recovery),
 `bootimg.py` (inspect/unpack boot.img, prints BoardConfig lines), `gen-device-tree.py` (draft device tree from the fact sheet).
