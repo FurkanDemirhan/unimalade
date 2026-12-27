@@ -6,9 +6,11 @@ export BUILD_HOST_64bit=1 WITH_HOST_DALVIK=false WITH_DEXPREOPT=false DISABLE_DE
 # host acp is not built here: copied from the 32-bit build (see docs/spikes/A64-boot.md)
 mkdir -p $OUT_DIR/host/linux-x86/bin; [ -x $OUT_DIR/host/linux-x86/bin/acp ] || cp /work/rom-out/host/linux-x86/bin/acp $OUT_DIR/host/linux-x86/bin/
 MODS=$(sed 's/#.*//' /w/scripts/a64/rom/modules.txt)
+[ -z "$A64_GFX" ] || MODS="$MODS frameworks/base/libs/hwui"
 cd /aosp && . build/envsetup.sh >/dev/null 2>&1 && lunch jbr_qemu_arm64-eng >/dev/null || exit 1
 export ONE_SHOT_MAKEFILE="$(for d in $MODS; do printf '%s ' $d/Android.mk; done)"
 GOALS=$(sed 's/#.*//' /w/scripts/a64/rom/goals.txt)
+[ -z "$A64_GFX" ] || GOALS="$GOALS system/lib/libhwui.so"
 [ $# -gt 0 ] || set -- $(for g in $GOALS; do echo $OUT_DIR/target/product/qemu_arm64/$g; done)
 make -k -j${J:-4} "$@" > $OUT_DIR/build.log 2>&1
 rc=$?

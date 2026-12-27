@@ -1,0 +1,160 @@
+gralloc for Mesa (scripts/a64/gfx): with ro.jbr.gfx=1 padded rows and a 32 bit DRM framebuffer, with ro.jbr.gralloc.dmabuf=1 DRM dumb buffers as dma-buf.
+
+--- a/hardware/libhardware/modules/gralloc/framebuffer.cpp
++++ b/hardware/libhardware/modules/gralloc/framebuffer.cpp
+@@ -32,6 +32,7 @@
+ 
+ #include <cutils/log.h>
+ #include <cutils/atomic.h>
++#include <cutils/properties.h>
+ 
+ #if HAVE_ANDROID_OS
+ #include <linux/fb.h>
+@@ -70,6 +71,14 @@
+     const uint16_t* src = reinterpret_cast<const uint16_t*>(m->framebuffer->base + offset);
+     for (uint32_t y = 0; y < m->info.yres; y++, src += m->info.xres) {
+         uint32_t* dst = reinterpret_cast<uint32_t*>(drm.map + y * drm.pitch);
++        if (m->info.bits_per_pixel == 32) {   // RGBX (Mesa): swap red and blue
++            const uint32_t* s32 = reinterpret_cast<const uint32_t*>(m->framebuffer->base + offset + y * m->finfo.line_length);
++            for (uint32_t x = 0; x < m->info.xres; x++) {
++                uint32_t c = s32[x];
++                dst[x] = (c & 0x00ff00) | ((c & 0xff) << 16) | ((c >> 16) & 0xff);
++            }
++            continue;
++        }
+         for (uint32_t x = 0; x < m->info.xres; x++) {
+             uint32_t c = src[x], r = c >> 11, g = (c >> 5) & 63, b = c & 31;
+             dst[x] = ((r << 3 | r >> 2) << 16) | ((g << 2 | g >> 4) << 8) | (b << 3 | b >> 2);
+@@ -177,10 +186,13 @@
+     info.xres = info.xres_virtual = mode.hdisplay;
+     info.yres = mode.vdisplay;
+     info.yres_virtual = info.yres * NUM_BUFFERS;
+-    info.bits_per_pixel = 16;
++    // Mesa has no window config for 565 here: SurfaceFlinger would set 8888 on a 16 bit framebuffer
++    char gfx[PROPERTY_VALUE_MAX];
++    property_get("ro.jbr.gfx", gfx, "0");
++    info.bits_per_pixel = atoi(gfx) ? 32 : 16;
+     info.width = conn.mm_width ? conn.mm_width : ((info.xres * 25.4f)/160.0f + 0.5f);
+     info.height = conn.mm_height ? conn.mm_height : ((info.yres * 25.4f)/160.0f + 0.5f);
+-    module->finfo.line_length = info.xres * 2;
++    module->finfo.line_length = info.xres * info.bits_per_pixel / 8;
+     module->xdpi = (info.xres * 25.4f) / info.width;
+     module->ydpi = (info.yres * 25.4f) / info.height;
+     module->fps = mode.vrefresh ? mode.vrefresh : 60;
+@@ -189,7 +201,10 @@
+     module->bufferMask = 0;
+ 
+     size_t fbSize = roundUpToPageSize(module->finfo.line_length * info.yres_virtual);
+-    int shadow = ashmem_create_region("gralloc-drm", fbSize);
++    // shortcut: a GPU renders into this dma-buf and drmShow still copies; scan out the GPU's buffer when a device needs it
++    char dmabuf[PROPERTY_VALUE_MAX];
++    property_get("ro.jbr.gralloc.dmabuf", dmabuf, "0");
++    int shadow = atoi(dmabuf) ? jbr_dmabuf_alloc(fbSize) : ashmem_create_region("gralloc-drm", fbSize);
+     void* vaddr = shadow < 0 ? MAP_FAILED : mmap(0, fbSize, PROT_READ|PROT_WRITE, MAP_SHARED, shadow, 0);
+     if (vaddr == MAP_FAILED)
+         return -errno;
+--- a/hardware/libhardware/modules/gralloc/gr.h
++++ b/hardware/libhardware/modules/gralloc/gr.h
+@@ -42,6 +42,9 @@
+ 
+ int mapFrameBufferLocked(struct private_module_t* module);
+ int terminateBuffer(gralloc_module_t const* module, private_handle_t* hnd);
++/* jbr: ro.jbr.gralloc.dmabuf=1: buffers are DRM dumb buffers exported as dma-buf, which GPU drivers can import */
++int jbr_dmabuf_alloc(size_t size);
++
+ int mapBuffer(gralloc_module_t const* module, private_handle_t* hnd);
+ 
+ /*****************************************************************************/
+--- a/hardware/libhardware/modules/gralloc/gralloc.cpp
++++ b/hardware/libhardware/modules/gralloc/gralloc.cpp
+@@ -30,6 +30,7 @@
+ #include <cutils/ashmem.h>
+ #include <cutils/log.h>
+ #include <cutils/atomic.h>
++#include <cutils/properties.h>
+ 
+ #include <hardware/hardware.h>
+ #include <hardware/gralloc.h>
+@@ -37,6 +38,10 @@
+ #include "gralloc_priv.h"
+ #include "gr.h"
+ 
++#define virtual virtual_   // a field name in the kernel header
++#include <drm/drm.h>
++#undef virtual
++
+ /*****************************************************************************/
+ 
+ struct gralloc_context_t {
+@@ -165,6 +170,38 @@
+     return err;
+ }
+ 
++/* returns an mmap-able dma-buf of at least size bytes, or -errno. Only the allocating process (SurfaceFlinger) opens card0. */
++int jbr_dmabuf_alloc(size_t size)
++{
++    static int card = -1;
++    if (card < 0 && (card = open("/dev/dri/card0", O_RDWR)) < 0)
++        return -errno;
++    struct drm_mode_create_dumb dumb;
++    memset(&dumb, 0, sizeof(dumb));
++    dumb.width = 1024;
++    dumb.height = (size + 4095) / 4096;
++    dumb.bpp = 32;
++    if (ioctl(card, DRM_IOCTL_MODE_CREATE_DUMB, &dumb))
++        return -errno;
++    struct drm_prime_handle prime;
++    memset(&prime, 0, sizeof(prime));
++    prime.handle = dumb.handle;
++    prime.flags = O_CLOEXEC | O_RDWR;
++    int err = ioctl(card, DRM_IOCTL_PRIME_HANDLE_TO_FD, &prime) ? -errno : 0;
++    struct drm_gem_close gem;
++    memset(&gem, 0, sizeof(gem));
++    gem.handle = dumb.handle;
++    ioctl(card, DRM_IOCTL_GEM_CLOSE, &gem);   // the dma-buf keeps the memory
++    return err ? err : prime.fd;
++}
++
++static int jbr_prop(const char* name)
++{
++    char v[PROPERTY_VALUE_MAX];
++    property_get(name, v, "0");
++    return atoi(v);
++}
++
+ static int gralloc_alloc_buffer(alloc_device_t* dev,
+         size_t size, int usage, buffer_handle_t* pHandle)
+ {
+@@ -173,10 +210,16 @@
+ 
+     size = roundUpToPageSize(size);
+     
+-    fd = ashmem_create_region("gralloc-buffer", size);
+-    if (fd < 0) {
+-        ALOGE("couldn't create ashmem (%s)", strerror(-errno));
+-        err = -errno;
++    if (jbr_prop("ro.jbr.gralloc.dmabuf")) {
++        fd = jbr_dmabuf_alloc(size);
++        if (fd < 0)
++            err = fd;
++    } else {
++        fd = ashmem_create_region("gralloc-buffer", size);
++        if (fd < 0) {
++            ALOGE("couldn't create ashmem (%s)", strerror(-errno));
++            err = -errno;
++        }
+     }
+ 
+     if (err == 0) {
+@@ -228,6 +271,11 @@
+     size_t bpr = (w*bpp + (align-1)) & ~(align-1);
+     size = bpr * h;
+     stride = bpr / bpp;
++    if (jbr_prop("ro.jbr.gfx")) {
++        // Mesa: llvmpipe works in 4x4 blocks, GPUs want 64 byte rows
++        stride = (w + 31) & ~31;
++        size = stride * bpp * ((h + 3) & ~3);
++    }
+ 
+     int err;
+     if (usage & GRALLOC_USAGE_HW_FB) {

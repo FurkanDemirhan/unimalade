@@ -2,11 +2,12 @@ export PATH=/sbin:/system/bin
 b=/sbin/busybox
 $b ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up
 $b sleep 4
+echo "M2 uname $($b uname -r -m) $($b grep -m1 KernelPageSize /proc/self/smaps)"
 echo "M2 prop ro.hardware=$($b cat /proc/cmdline | $b grep -o 'androidboot.hardware=[a-z]*') init.svc: $($b ps | $b grep -c -E 'servicemanager|surfaceflinger')"
 $b ls -l /dev/binder /dev/graphics/fb0 /dev/__properties__ /dev/log
 $b ps
-# SurfaceFlinger wants uid graphics (1003) from a client without the permission service
-$b su graphics -s /sbin/sh -c /system/bin/wintest
+# as root: wintest itself draws as uid graphics (SurfaceFlinger wants that without the permission service) and reads the screen
+/system/bin/wintest
 rc=$?; echo "M2 wintest rc=$rc"
 if [ -f /art.sh ]; then
   . /art.sh

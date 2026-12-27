@@ -7,7 +7,7 @@ handled in userspace, at run time, and only when the old interface is missing.
 ```
 scripts/a64/build-kernel74.sh      # -> artifacts/scratch/a64/out/Image-7.4 (defconfig + kernel74.fragment, ~12 min at J=4)
 scripts/a64/build-userspace.sh     # bionic/linker (arm64 patch), then:
-scripts/a64/rom/build.sh           # applies patches/mainline-kernel.patch once per tree; the same initramfs boots 3.18 and 7.4
+scripts/a64/rom/build.sh           # applies scripts/a64/patches/ once per tree (list below); the same initramfs boots 3.18, 7.4 and GKI
 KERNEL=Image-7.4 scripts/a64/rom/run-rom.sh
 KERNEL=Image-7.4 MEM=1536 scripts/a64/corpus.py NAME -j 8
 ```
@@ -151,12 +151,28 @@ system call (not measured). Nothing for processes with the permission.
 seccomp filters; the phone config has `CONFIG_ANDROID_PARANOID_NETWORK=y`), apps start as fast as before; for binder: boot, `selftest`,
 media, camera, Bluetooth, RIL (the vendor blobs), `dumpsys`.
 **Before merging:** the qemu_arm harness kernel needs `CONFIG_SECCOMP=y CONFIG_SECCOMP_FILTER=y`, or its corpus runs lose every app
-without INTERNET. `rom/build.sh` does not apply the three patches; `tests/build64.sh` does, in trees of its own.
+without INTERNET.
 
-## Found on the way: zygote dies after many forks (arm64, not from these patches, open)
-During the corpus run one VM lost its zygote (`Fatal signal 11` in pid of zygote, thread "main", right after it restarted its threads;
-every later app start fails with `ZygoteStartFailedEx`). Cause of the load: `com.simplytranslate_mobile` aborts at start and is
-restarted every ~25 ms. `scripts/a64/tests/zygote-forkstress.py` reproduces it: the **unpatched** image died after about 11,000
-forks, the patched one after about 23,000, same signature (one run each: no rate). Probably the same family as the GCDaemon crash
-under investigation. `init` does not restart zygote in this test image (`oneshot` in `framework.rc`).
+## One default image (2026-12-27)
+`rom/build.sh` (through `rom/setup.sh`) applies, in this order: `64bit-clean` + `rom/arm64.patch`, `mainline-kernel`, `binder-both`,
+`servicemanager-wait`, `net-permission`, `drm-framebuffer` (`A64-gki.md`), each with its own marker in the tree. Only the page size
+stays a switch (`A64_PAGE16=1`). `tests/build64.sh` is gone. `build-kernel.sh` (3.18) now sets `CONFIG_NET_NS=y` and its Image was
+rebuilt: without it apps without INTERNET would not start. Built from nothing (new `out`, `artsrc`, `rom`, `rom-out`; the converted
+jars in `artifacts/scratch/a64/m4/` were kept): `WINTEST`, `M3`, `HOME` pass on 3.18 and 7.4, and with the page-size image on 3.18,
+7.4 4 KB and 7.4 16 KB. The older trees are in volume `jbr-a64` as `*.pre-gki` (may be deleted).
 
+## zygote died after many forks: fixed (2026-12-27)
+**Cause (bionic 5.1 arm64, upstream bug).** `__bionic_clone` stored `fn` and `arg` below the child's stack pointer
+(`stp x5, x6, [x1, #-16]`, child `ldp x0, x1, [sp, #-16]`). A signal that reaches the new thread before that `ldp` puts its frame
+there, and the thread calls garbage. `pthread_create` uses this path. zygote restarts its daemon threads after every fork while its
+dead children send `SIGCHLD`: the crash dump had `pc == x2 == fn` = a main-stack address, `lr` = `__start_thread`, `x8` = 220
+(clone). No leak: maps, fds, threads and VmSize of zygote stayed flat over 30,000 forks.
+**Fix.** `patches/bionic-clone.patch`: move the stack pointer when pushing. Applied to arm64 by `build-userspace.sh`.
+**Proof.** `tests/zygote-forkstress.py`: 52,319 forks, same zygote pid, no SIGSEGV (before: death at about 11,000, 14,000 and
+17,000 forks in three runs, two other runs reached 30,000 without one). `tests/clonestorm.sh` (clone under a signal flood):
+old libc.a SIGSEGV 3 of 3 within 20,000 clones, new one 1,000,000 of 1,000,000.
+**32-bit phone.** Not this fault: 4.2.2 `pthread_create` uses `__pthread_clone`, which pushes with write-back. 4.2.2's
+`__bionic_clone` (only libc `clone()`; no caller in the platform besides a bionic test, app native code could) has the same flaw;
+the patch's second hunk fixes it (not compiled or run). The rare GCDaemon crash on the phone is something else.
+**Restart.** init did not restart a dead zygote because the test image declared it `oneshot`; removed. Killed by hand after the
+stress run: new zygote, system_server and launcher within 30 s.

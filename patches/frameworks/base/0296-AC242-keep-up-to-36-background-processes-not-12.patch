@@ -1,0 +1,29 @@
+From aa14581928de7d9b0e3ef79adb7d5818e2ebb85e Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 11:27:01 +0300
+Subject: [PATCH] AC242: keep up to 36 background processes, not 12
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I66515915b6e4b41cdf8b0dfa6b7bcd7782f302e0
+---
+ services/java/com/android/server/am/ProcessList.java | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/services/java/com/android/server/am/ProcessList.java b/services/java/com/android/server/am/ProcessList.java
+index be9dc24d..2626ec70 100644
+--- a/services/java/com/android/server/am/ProcessList.java
++++ b/services/java/com/android/server/am/ProcessList.java
+@@ -101,7 +101,9 @@ class ProcessList {
+     // The maximum number of hidden processes we will keep around before
+     // killing them; this is just a control to not let us go too crazy with
+     // keeping around processes on devices with large amounts of RAM.
+-    static final int MAX_HIDDEN_APPS = 12;
++    // jbr [AC242]: 12 apps with activities + 24 empty ones. [C98] had 12 (4 + 8) while memory was short: apps were killed with
++    // 490 MB available and a return to Aurora took 2.7 s instead of 0.4 s. The low memory killer decides when it is really short.
++    static final int MAX_HIDDEN_APPS = 36;
+ 
+     // We allow empty processes to stick around for at most 30 minutes.
+     static final long MAX_EMPTY_TIME = 30*60*1000;
+-- 
+2.56.1
+

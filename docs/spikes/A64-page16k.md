@@ -113,6 +113,8 @@ converter in the package installer; a dalvik-cache from a 4 KB build is rejected
 AArch32 problem, irrelevant for this arm64 userspace.
 
 ## State and not tested
+- 2026-12-27: rebuilt from nothing with the default paths' patches (`A64-kernel74.md`, "One default image"): boots pass on 3.18, 7.4
+  4 KB, 7.4 16 KB and Google's 6.6, 6.12, 6.18 16 KB kernels (`A64-gki.md`).
 - Opt-in: nothing changes without `A64_PAGE16=1`. Making it the default is a later decision. Shared scripts got only the `A64_SUB` /
   `VM` / `PORT` / `A64_PAGE16` / `CONVERT16` switches (`build-kernel74.sh`: `PAGE=16k`).
 - Not tested: the default `build-userspace.sh`/`build-art.sh`/`rom/build.sh` paths after these edits (shell syntax only), a full

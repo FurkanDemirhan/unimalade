@@ -36,3 +36,4 @@ docs/api-tracker/*.xlsx
 
 # separate repo (own web engine)
 /jbr-web/
+docs/behaviour-tracker/raw-hits-*.tsv

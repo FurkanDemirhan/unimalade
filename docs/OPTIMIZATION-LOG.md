@@ -110,3 +110,26 @@ No difference above the noise: the limits of docs/LOOK-TEN.md hold.
 | Settings, Contacts, Gallery, Clock, Calculator | 679, 815, 707, 687, 515 | 663, 835, 756, 710, 526 (noise) |
 
 ksmd with the screen on and nothing to merge: 2,880 -> 400 ms CPU per minute, phone 6.3 -> 2.5 % busy (one run each, measured before flashing); on r155 the rate reaches 4 s by itself. Merged pages after a fresh boot 11.5k. Not measured: a day of use.
+
+### 2026-12-27 — apps kept in the background (AC242, measured on r158 with the limit changed at run time)
+`tests/perf/background.sh`: open six apps, home, 40 s, return; mean of 3 rounds.
+| return to | limit 12 (4 with a screen) | limit 28 (10) |
+|---|---|---|
+| Aurora | 2653 ms | **420** |
+| F-Droid | 3470 | **408** |
+| Contacts | 1027 | **113** |
+| Settings, Gallery, Calendar | 541, 540, 508 | 426, 496, 443 |
+| available memory | 503 MB | 499 MB |
+
+Killed with limit 12: Settings and Contacts in every round, others while returning. With 28: none. Change it live: `service call activity 51 i32 N` (the tool writes the interface token itself).
+
+### 2026-12-27 — ART told about background processes (AC241, r159 against r158)
+Same script, PSS and private dirty of apps 40 s after leaving them (kB, mean of 3 rounds):
+| app | r158 | r159 |
+|---|---|---|
+| Aurora | 91,149 / 63,901 | **55,725 / 29,237** |
+| F-Droid | 83,897 / 51,397 | **78,458 / 46,233** |
+| Gallery | 16,456 / 11,619 | 15,124 / 10,391 |
+| Calendar | 13,076 / 9,828 | 12,639 / 9,123 |
+
+Twelve apps in a row, three rounds (`tests/perf/manyapps.sh`, r159): limit 28: 24 processes killed by the limit, 0 by low memory; limit 60: nothing killed, 475 MB available, no crash. Chosen: 36 (AC242). r159 itself still had the limit 12 (source changed during the build), so its return times equal r158's.

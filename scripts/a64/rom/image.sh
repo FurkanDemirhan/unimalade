@@ -42,8 +42,9 @@ if [ -f $JARS/framework.jar ]; then
     ContactsProvider MediaProvider CalendarProvider DownloadProvider UserDictionaryProvider TelephonyProvider ApplicationsProvider \
     KeyChain CertInstaller PackageInstaller Contacts Calendar DeskClock Calculator HTMLViewer; do cp $S/app/$a.apk $T/system/app/; done
   sed 's/^ro.product.cpu.abi=.*/ro.product.cpu.abi=arm64-v8a/; /^ro.product.cpu.abi2=/d; s/^dalvik.vm.heapsize=.*/dalvik.vm.heapsize=256m/' $S/build.prop > $T/system/build.prop
+  # (startsurfaceflinger: init starts it, or system_server runs a second one; DRM has one master)
   # what this image does not have: bluetooth (qemu), netd, vold, audioflinger (hand-native.py stubs it out), conscrypt, keyguard
-  printf 'ro.kernel.qemu=1\nsystem_init.startnetd=0\nro.lockscreen.disable.default=true\npersist.sys.jbr.tls=legacy\n' >> $T/system/build.prop
+  printf 'ro.kernel.qemu=1\nsystem_init.startnetd=0\nsystem_init.startsurfaceflinger=0\nro.lockscreen.disable.default=true\npersist.sys.jbr.tls=legacy\n' >> $T/system/build.prop
   cp $W/zygote.sh $T/; cat $W/framework.rc >> $T/init.rc
   # the command line tools (pm, am, input ...) and, for adb shell and adb install, the class path in init's environment
   # (no shebang line in them, and busybox looks for /bin/sh then)

@@ -1,0 +1,39 @@
+round 1 com.android.settings pss_dirty gone
+round 1 com.android.contacts pss_dirty gone
+round 1 com.android.gallery3d pss_dirty 15159 10384
+round 1 com.android.calendar pss_dirty 12680 9124
+round 1 com.aurora.store pss_dirty 55669 29120
+round 1 org.fdroid.fdroid pss_dirty 78270 45952
+round 1 available 564984
+round 1 com.android.settings back_ms  526
+round 1 com.android.contacts back_ms  1351
+round 1 com.android.gallery3d back_ms  509
+round 1 com.android.calendar back_ms  543
+round 1 com.aurora.store back_ms  2568
+round 1 org.fdroid.fdroid back_ms  3541
+round 2 com.android.settings pss_dirty gone
+round 2 com.android.contacts pss_dirty gone
+round 2 com.android.gallery3d pss_dirty 15113 10400
+round 2 com.android.calendar pss_dirty 12583 9084
+round 2 com.aurora.store pss_dirty 55643 29200
+round 2 org.fdroid.fdroid pss_dirty 78535 46420
+round 2 available 576768
+round 2 com.android.settings back_ms  492
+round 2 com.android.contacts back_ms  806
+round 2 com.android.gallery3d back_ms  500
+round 2 com.android.calendar back_ms  475
+round 2 com.aurora.store back_ms  2508
+round 2 org.fdroid.fdroid back_ms  3557
+round 3 com.android.settings pss_dirty gone
+round 3 com.android.contacts pss_dirty gone
+round 3 com.android.gallery3d pss_dirty 15101 10388
+round 3 com.android.calendar pss_dirty 12653 9160
+round 3 com.aurora.store pss_dirty 55864 29392
+round 3 org.fdroid.fdroid pss_dirty 78568 46328
+round 3 available 576476
+round 3 com.android.settings back_ms  461
+round 3 com.android.contacts back_ms  810
+round 3 com.android.gallery3d back_ms  494
+round 3 com.android.calendar back_ms  494
+round 3 com.aurora.store back_ms  2589
+round 3 org.fdroid.fdroid back_ms  3355

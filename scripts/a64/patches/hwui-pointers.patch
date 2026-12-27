@@ -1,0 +1,215 @@
+--- a/frameworks/base/libs/hwui/DisplayListRenderer.cpp
++++ b/frameworks/base/libs/hwui/DisplayListRenderer.cpp
+@@ -343,7 +343,7 @@
+ 
+         switch (op) {
+             case DrawGLFunction: {
+-                Functor *functor = (Functor *) getInt();
++                Functor *functor = (Functor*) getPtr();
+                 ALOGD("%s%s %p", (char*) indent, OP_NAMES[op], functor);
+             }
+             break;
+@@ -438,7 +438,7 @@
+             }
+             break;
+             case DrawLayer: {
+-                Layer* layer = (Layer*) getInt();
++                Layer* layer = (Layer*) getPtr();
+                 float x = getFloat();
+                 float y = getFloat();
+                 SkPaint* paint = getPaint(renderer);
+@@ -928,7 +928,7 @@
+ 
+         switch (op) {
+             case DrawGLFunction: {
+-                Functor *functor = (Functor *) getInt();
++                Functor *functor = (Functor*) getPtr();
+                 DISPLAY_LIST_LOGD("%s%s %p", (char*) indent, OP_NAMES[op], functor);
+                 renderer.startMark("GL functor");
+                 drawGlStatus |= renderer.callDrawGLFunction(functor, dirty);
+@@ -1041,7 +1041,7 @@
+             break;
+             case DrawLayer: {
+                 int oldAlpha = -1;
+-                Layer* layer = (Layer*) getInt();
++                Layer* layer = (Layer*) getPtr();
+                 float x = getFloat();
+                 float y = getFloat();
+                 SkPaint* paint = getPaint(renderer);
+@@ -1471,7 +1471,7 @@
+ status_t DisplayListRenderer::callDrawGLFunction(Functor *functor, Rect& dirty) {
+     // Ignore dirty during recording, it matters only when we replay
+     addOp(DisplayList::DrawGLFunction);
+-    addInt((int) functor);
++    addPtr(functor);
+     mFunctorCount++;
+     return DrawGlInfo::kStatusDone; // No invalidate needed at record-time
+ }
+--- a/frameworks/base/libs/hwui/DisplayListRenderer.h
++++ b/frameworks/base/libs/hwui/DisplayListRenderer.h
+@@ -437,25 +437,32 @@
+     };
+ 
+     SkBitmap* getBitmap() {
+-        return (SkBitmap*) getInt();
++        return (SkBitmap*) getPtr();
+     }
+ 
+     SkBitmap* getBitmapData() {
+-        return (SkBitmap*) getInt();
++        return (SkBitmap*) getPtr();
+     }
+ 
+     SkiaShader* getShader() {
+-        return (SkiaShader*) getInt();
++        return (SkiaShader*) getPtr();
+     }
+ 
+     SkiaColorFilter* getColorFilter() {
+-        return (SkiaColorFilter*) getInt();
++        return (SkiaColorFilter*) getPtr();
+     }
+ 
+     inline int32_t getIndex() {
+         return mReader.readInt();
+     }
+ 
++    // pointers in the stream take sizeof(void*) bytes (an int before: 64-bit)
++    inline void* getPtr() {
++        void* p;
++        memcpy(&p, mReader.skip(sizeof(p)), sizeof(p));
++        return p;
++    }
++
+     inline int32_t getInt() {
+         return mReader.readInt();
+     }
+@@ -465,19 +472,19 @@
+     }
+ 
+     SkMatrix* getMatrix() {
+-        return (SkMatrix*) getInt();
++        return (SkMatrix*) getPtr();
+     }
+ 
+     SkPath* getPath() {
+-        return (SkPath*) getInt();
++        return (SkPath*) getPtr();
+     }
+ 
+     SkPaint* getPaint(OpenGLRenderer& renderer) {
+-        return renderer.filterPaint((SkPaint*) getInt());
++        return renderer.filterPaint((SkPaint*) getPtr());
+     }
+ 
+     DisplayList* getDisplayList() {
+-        return (DisplayList*) getInt();
++        return (DisplayList*) getPtr();
+     }
+ 
+     inline float getFloat() {
+@@ -732,6 +739,10 @@
+         }
+     }
+ 
++    inline void addPtr(const void* p) {
++        memcpy(mWriter.reserve(sizeof(p)), &p, sizeof(p));
++    }
++
+     inline void addInt(int32_t value) {
+         mWriter.writeInt(value);
+     }
+@@ -779,7 +790,7 @@
+ 
+     inline void addPath(SkPath* path) {
+         if (!path) {
+-            addInt((int) NULL);
++            addPtr(NULL);
+             return;
+         }
+ 
+@@ -796,12 +807,12 @@
+             mSourcePaths.add(path);
+         }
+ 
+-        addInt((int) pathCopy);
++        addPtr(pathCopy);
+     }
+ 
+     inline SkPaint* addPaint(SkPaint* paint) {
+         if (!paint) {
+-            addInt((int) NULL);
++            addPtr(NULL);
+             return paint;
+         }
+ 
+@@ -813,7 +824,7 @@
+             mPaints.add(paintCopy);
+         }
+ 
+-        addInt((int) paintCopy);
++        addPtr(paintCopy);
+ 
+         return paintCopy;
+     }
+@@ -822,19 +833,19 @@
+         // TODO: To be safe, the display list should be ref-counted in the
+         //       resources cache, but we rely on the caller (UI toolkit) to
+         //       do the right thing for now
+-        addInt((int) displayList);
++        addPtr(displayList);
+     }
+ 
+     inline void addMatrix(SkMatrix* matrix) {
+         // Copying the matrix is cheap and prevents against the user changing the original
+         // matrix before the operation that uses it
+         SkMatrix* copy = new SkMatrix(*matrix);
+-        addInt((int) copy);
++        addPtr(copy);
+         mMatrices.add(copy);
+     }
+ 
+     inline void addLayer(Layer* layer) {
+-        addInt((int) layer);
++        addPtr(layer);
+         mLayers.add(layer);
+         mCaches.resourceCache.incrementRefcount(layer);
+     }
+@@ -844,20 +855,20 @@
+         // correctly, such as creating the bitmap from scratch, drawing with it, changing its
+         // contents, and drawing again. The only fix would be to always copy it the first time,
+         // which doesn't seem worth the extra cycles for this unlikely case.
+-        addInt((int) bitmap);
++        addPtr(bitmap);
+         mBitmapResources.add(bitmap);
+         mCaches.resourceCache.incrementRefcount(bitmap);
+     }
+ 
+     void addBitmapData(SkBitmap* bitmap) {
+-        addInt((int) bitmap);
++        addPtr(bitmap);
+         mOwnedBitmapResources.add(bitmap);
+         mCaches.resourceCache.incrementRefcount(bitmap);
+     }
+ 
+     inline void addShader(SkiaShader* shader) {
+         if (!shader) {
+-            addInt((int) NULL);
++            addPtr(NULL);
+             return;
+         }
+ 
+@@ -871,11 +882,11 @@
+             mCaches.resourceCache.incrementRefcount(shaderCopy);
+         }
+ 
+-        addInt((int) shaderCopy);
++        addPtr(shaderCopy);
+     }
+ 
+     inline void addColorFilter(SkiaColorFilter* colorFilter) {
+-        addInt((int) colorFilter);
++        addPtr(colorFilter);
+         mFilterResources.add(colorFilter);
+         mCaches.resourceCache.incrementRefcount(colorFilter);
+     }

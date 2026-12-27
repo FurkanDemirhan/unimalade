@@ -1,0 +1,128 @@
+--- a/src/util/u_gralloc/u_gralloc_fallback.c
++++ b/src/util/u_gralloc/u_gralloc_fallback.c
+@@ -147,6 +147,12 @@
+    out->fds[0] = hnd->handle->data[0];
+    out->strides[0] = stride;
+ 
++   /* 4.2.2 gralloc (private_handle_t): fd, magic, flags, size, offset. The framebuffer's buffers share one fd. */
++   if (hnd->handle->numFds == 1 && hnd->handle->numInts >= 4 && hnd->handle->data[1] == 0x3141592) {
++      out->offsets[0] = hnd->handle->data[4];
++      out->modifier = DRM_FORMAT_MOD_LINEAR;   /* Zink needs it said */
++   }
++
+ #ifdef HAS_FREEDRENO
+    uint32_t gmsm = ('g' << 24) | ('m' << 16) | ('s' << 8) | 'm';
+    if (hnd->handle->numInts >= 2 && hnd->handle->data[hnd->handle->numFds] == gmsm) {
+--- a/src/util/u_thread.c
++++ b/src/util/u_thread.c
+@@ -196,7 +196,7 @@
+ #endif
+ }
+ 
+-#if defined(HAVE_PTHREAD) && !defined(__APPLE__) && !defined(__HAIKU__)
++#if defined(HAVE_PTHREAD) && !defined(__APPLE__) && !defined(__HAIKU__) && !defined(__ANDROID__)
+ 
+ void util_barrier_init(util_barrier *barrier, unsigned count)
+ {
+--- a/src/util/u_thread.h
++++ b/src/util/u_thread.h
+@@ -116,7 +116,7 @@
+  * util_barrier
+  */
+ 
+-#if defined(HAVE_PTHREAD) && !defined(__APPLE__) && !defined(__HAIKU__)
++#if defined(HAVE_PTHREAD) && !defined(__APPLE__) && !defined(__HAIKU__) && !defined(__ANDROID__)
+ 
+ typedef pthread_barrier_t util_barrier;
+ 
+--- a/src/util/libsync.h
++++ b/src/util/libsync.h
+@@ -53,6 +53,11 @@
+  * Android kernels.
+  */
+ #include <android/sync.h>
++#if __ANDROID_API__ < 26
++/* the header's sync_merge is API 26; 4.2.2's libsync has had it all along */
++int jbr_sync_merge(const char *name, int fd1, int fd2) __asm__("sync_merge");
++#define sync_merge jbr_sync_merge
++#endif
+ 
+ /**
+  * Check if the fd represents a valid fence-fd.
+--- a/src/gallium/targets/dri/dri.sym.in
++++ b/src/gallium/targets/dri/dri.sym.in
+@@ -7,7 +7,9 @@
+                 _mesa_glapi_set_context;
+                 _mesa_glapi_set_dispatch;
+                 _mesa_glapi_tls_Context;
++                __emutls_v._mesa_glapi_tls_Context;
+                 _mesa_glapi_tls_Dispatch;
++                __emutls_v._mesa_glapi_tls_Dispatch;
+ 
+ 		ddebug_screen_create;
+ 		noop_screen_create;
+--- a/src/gallium/targets/dri/dri.sym.in
++++ b/src/gallium/targets/dri/dri.sym.in
+@@ -5,6 +5,7 @@
+                 _mesa_glapi_get_proc_address;
+                 _mesa_glapi_get_proc_offset;
+                 _mesa_glapi_set_context;
++                _mesa_glapi_get_dispatch;
+                 _mesa_glapi_set_dispatch;
+                 _mesa_glapi_tls_Context;
+                 _mesa_glapi_tls_Dispatch;
+--- a/src/mesa/glapi/glapi/glapi.h
++++ b/src/mesa/glapi/glapi/glapi.h
+@@ -76,7 +76,13 @@
+ # define GET_DISPATCH() _mesa_glapi_get_dispatch()
+ # define GET_CURRENT_CONTEXT(C)  struct gl_context *C = (struct gl_context *) _mesa_glapi_get_context()
+ #else
+-# define GET_DISPATCH() _mesa_glapi_tls_Dispatch
++/* Android before API 29 has emulated TLS, one private runtime per library: the variable read from libGLESv* would not be
++ * the one libgallium set */
++# if defined(__ANDROID__) && __ANDROID_API__ < 29
++#  define GET_DISPATCH() _mesa_glapi_get_dispatch()
++# else
++#  define GET_DISPATCH() _mesa_glapi_tls_Dispatch
++# endif
+ # define GET_CURRENT_CONTEXT(C)  struct gl_context *C = (struct gl_context *) _mesa_glapi_tls_Context
+ #endif
+ 
+--- a/src/egl/main/eglconfig.c
++++ b/src/egl/main/eglconfig.c
+@@ -89,7 +89,7 @@
+ 
+    _eglAppendArray(disp->Configs, (void *)conf);
+ 
+-   return (EGLConfig)conf;
++   return _eglGetConfigHandle(conf);
+ }
+ 
+ /**
+@@ -104,7 +104,13 @@
+    if (!disp)
+       return NULL;
+ 
+-   conf = (_EGLConfig *)_eglFindArray(disp->Configs, (void *)config);
++   conf = NULL;
++   for (int i = 0; disp->Configs && i < disp->Configs->Size; i++) {
++      if (_eglGetConfigHandle((_EGLConfig *)disp->Configs->Elements[i]) == config) {
++         conf = (_EGLConfig *)disp->Configs->Elements[i];
++         break;
++      }
++   }
+    if (conf)
+       assert(conf->Display == disp);
+ 
+--- a/src/egl/main/eglconfig.h
++++ b/src/egl/main/eglconfig.h
+@@ -184,7 +184,8 @@
+ static inline EGLConfig
+ _eglGetConfigHandle(_EGLConfig *conf)
+ {
+-   return (EGLConfig)conf;
++   /* small numbers, as Android drivers hand them out: 4.2.2's Java EGL bindings keep a config in an int */
++   return (EGLConfig)(uintptr_t)conf->ConfigID;
+ }
+ 
+ extern EGLBoolean

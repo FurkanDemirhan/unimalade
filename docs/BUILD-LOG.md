@@ -913,3 +913,6 @@ Real regression: `com.eblan.launcher` crashed because `UserManager.isUserRunning
 
 ### 2026-12-26 — AC237 (MIDI)
 4.2.2 `aidl` has no FileDescriptor ("unknown return type"): the MIDI server passes ParcelFileDescriptor. Android 10 sources need their `android.annotation.*` uses removed. `services.jar` is compiled into `boot.oat`: replacing only `services.jar` in an image changes nothing. `framework.jar` classes must be refreshed (`scripts/refresh-fwclasses.sh`) before the self-test compiles.
+
+### 2026-12-27 — a source file changed during a build (r159)
+`ProcessList.java` was edited while the image was building: `services.jar` had the new value, `boot.oat` (made earlier in the same run) the old one, and the phone runs `boot.oat`. Never touch `aosp-art` between `apistubs` and `chain end`. When a change seems to have no effect, compare the time of `boot.oat` with the file.

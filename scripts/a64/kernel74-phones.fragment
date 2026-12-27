@@ -1,0 +1,27 @@
+# On top of kernel74.fragment (PHONES=1 build-kernel74.sh): one image for the QEMU VM, the Raspberry Pi 5, the Galaxy J7 2016
+# (exynos7870-j7xelte) and the Redmi Note 8 (sm6125-xiaomi-ginkgo). Built once, booted on none of the three (docs/spikes/A64-gki.md).
+# Everything is =y: the initramfs carries no modules.
+# boot-loader framebuffer of both phones (DT "simple-framebuffer"), shown by gralloc's DRM path
+CONFIG_DRM=y
+CONFIG_DRM_SIMPLEDRM=y
+CONFIG_SYSFB_SIMPLEFB=y
+# J7's Mali-T830 (ginkgo's GPU is not described in 7.4's device tree)
+CONFIG_DRM_PANFROST=y
+# adb over the USB cable: gadget with FunctionFS, and the two phones' USB PHYs
+CONFIG_USB_GADGET=y
+CONFIG_USB_CONFIGFS=y
+CONFIG_USB_CONFIGFS_F_FS=y
+CONFIG_PHY_EXYNOS5_USBDRD=y
+# (the PHY stays a module while TYPEC is one)
+CONFIG_TYPEC=y
+CONFIG_PHY_QCOM_QUSB2=y
+# J7 touch (ginkgo's device tree has no touchscreen node)
+CONFIG_TOUCHSCREEN_MELFAS_MIP4=y
+# kernel log kept across a reboot: the only console on a phone without a serial cable
+CONFIG_PSTORE=y
+CONFIG_PSTORE_CONSOLE=y
+CONFIG_PSTORE_RAM=y
+# Raspberry Pi 5: the RP1 chip behind PCIe (USB ports, GPIO, Ethernet); SD, USB-C gadget (dwc2) are in defconfig
+CONFIG_MISC_RP1=y
+CONFIG_COMMON_CLK_RP1=y
+CONFIG_PINCTRL_RP1=y
