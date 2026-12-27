@@ -55,7 +55,7 @@ $(foreach m,$(filter exe/%,$(MODULES)),$(eval $(call link_exe,$(m))))
 $(foreach m,$(filter sexe/%,$(MODULES)),$(eval $(call link_sexe,$(m))))
 
 # linker64: what bionic/linker/{Android.mk,linker_executable.mk} do (static, no crt, then every symbol gets a __dl_ prefix)
-LK := $(addprefix $(OUT)/obj/linker/,debugger.cpp.o dlfcn.cpp.o linker.cpp.o linker_allocator.cpp.o linker_environ.cpp.o linker_libc_support.c.o linker_phdr.cpp.o rt.cpp.o arch/arm64/begin.S.o)
+LK := $(addprefix $(OUT)/obj/linker/,debugger.cpp.o dlfcn.cpp.o linker.cpp.o linker_allocator.cpp.o linker_environ.cpp.o linker_libc_support.c.o linker_phdr.cpp.o rt.cpp.o arch/$(ARCH)/begin.S.o)
 # linker flags after GLOBAL_CFLAGS: -fno-stack-protector must win (the linker cannot read its GOT before it has relocated itself)
 LKF := -I$(BC) $(addprefix -isystem ,$(GLOBAL_INC)) $(GLOBAL_CFLAGS) -fno-stack-protector -fvisibility=hidden
 $(OUT)/obj/linker/%.cpp.o: bionic/linker/%.cpp
@@ -74,7 +74,7 @@ $(OUT)/bin/linker64: $(LK) $(OUT)/lib/libc_nomalloc.a
 	$(TC)objcopy --prefix-symbols=__dl_ $@
 
 # crt objects: bionic/libc/crt.mk
-CRTF := $(addprefix -I,$(BC)/include $(BC)/arch-arm64/include $(BC)/kernel/uapi $(BC)/kernel/uapi/asm-arm64) -DPLATFORM_SDK_VERSION=22 -O2 -fPIC
+CRTF := $(addprefix -I,$(BC)/include $(BC)/arch-$(ARCH)/include $(BC)/kernel/uapi $(BC)/kernel/uapi/$(UAPI_ASM)) -DPLATFORM_SDK_VERSION=22 -O2 -fPIC
 $(OUT)/lib/crtbrand.o: $(BC)/bionic/crtbrand.c
 	@mkdir -p $(@D)
 	$(CC) $(CRTF) -S -o $(OUT)/lib/crtbrand.s $<
@@ -89,7 +89,7 @@ $(OUT)/lib/crtend_so.o: $(BC)/arch-common/bionic/crtend_so.S
 $(OUT)/lib/crtend_android.o: $(BC)/arch-common/bionic/crtend.S
 	@mkdir -p $(@D)
 	$(CC) $(CRTF) -c $< -o $@
-$(OUT)/lib/crtbegin_dynamic.o $(OUT)/lib/crtbegin_static.o: $(BC)/arch-arm64/bionic/crtbegin.c $(OUT)/lib/crtbrand.o
+$(OUT)/lib/crtbegin_dynamic.o $(OUT)/lib/crtbegin_static.o: $(BC)/$(if $(filter arm64,$(ARCH)),arch-arm64,arch-common)/bionic/crtbegin.c $(OUT)/lib/crtbrand.o
 	@mkdir -p $(@D)
 	$(CC) $(CRTF) -c $< -o $@.1
 	$(TC)ld -r -o $@ $@.1 $(OUT)/lib/crtbrand.o

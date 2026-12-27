@@ -1,0 +1,151 @@
+From 9c8f40308206650739713321564d1dea5bbddbf7 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 17:11:42 +0300
+Subject: [PATCH] AC247: MediaCodec.setOutputSurface, symbolic link checks,
+ size checks for buffers from other processes
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ia39fe85a2c26ca7912a58a5c071992d80410625f
+---
+ media/java/android/media/MediaCodec.java |  7 ++--
+ media/jni/android_media_MediaCodec.cpp   | 52 +++++++++++++++++++++++-
+ media/jni/android_media_MediaCodec.h     |  2 +
+ 3 files changed, 56 insertions(+), 5 deletions(-)
+
+diff --git a/media/java/android/media/MediaCodec.java b/media/java/android/media/MediaCodec.java
+index 9ff61720..ebd17e15 100644
+--- a/media/java/android/media/MediaCodec.java
++++ b/media/java/android/media/MediaCodec.java
+@@ -1164,15 +1164,14 @@ final public class MediaCodec {
+         });
+     }
+     /**
+-     * jbr [AC213]: not supported. The 4.2 BufferQueue cannot move buffers to another surface, and the decoder's output buffers
+-     * belong to the surface given to configure(). Apps must reconfigure the codec, as before API 23.
++     * jbr [AC247]: the decoder's buffers move to the new surface (as Android 6); the codec goes on without a restart.
+      * @hide
+      */
+     public void setOutputSurface(android.view.Surface p0) {
+         if (p0 == null) throw new IllegalArgumentException("null surface");
+-        // lenient (D-028): an exception would end the playback; the codec keeps drawing on the old surface
+-        android.util.Log.w("MediaCodec", "setOutputSurface is not supported, keeping the old surface");
++        native_setOutputSurface(p0);
+     }
++    private native final void native_setOutputSurface(android.view.Surface surface);
+     /**
+      * jbr [compat API 19]: "video-bitrate" and "request-sync" for encoders; other keys are ignored.
+      * @hide
+diff --git a/media/jni/android_media_MediaCodec.cpp b/media/jni/android_media_MediaCodec.cpp
+index 2c1ea90d..9cb03ca2 100644
+--- a/media/jni/android_media_MediaCodec.cpp
++++ b/media/jni/android_media_MediaCodec.cpp
+@@ -69,7 +69,8 @@ JMediaCodec::JMediaCodec(
+         JNIEnv *env, jobject thiz,
+         const char *name, bool nameIsType, bool encoder)
+     : mClass(NULL),
+-      mObject(NULL) {
++      mObject(NULL),
++      mScalingMode(0) {
+     jclass clazz = env->GetObjectClass(thiz);
+     CHECK(clazz != NULL);
+ 
+@@ -109,6 +110,25 @@ JMediaCodec::~JMediaCodec() {
+     mClass = NULL;
+ }
+ 
++// jbr [AC247]
++status_t JMediaCodec::setOutputSurface(const sp<ISurfaceTexture> &surfaceTexture) {
++    if (mSurfaceTextureClient == NULL) {
++        return INVALID_OPERATION;
++    }
++    if (mSurfaceTextureClient->getISurfaceTexture()->asBinder() == surfaceTexture->asBinder()) {
++        return OK;
++    }
++    sp<SurfaceTextureClient> client = new SurfaceTextureClient(surfaceTexture);
++    status_t err = mCodec->setSurface(client);
++    if (err == OK) {
++        mSurfaceTextureClient = client;
++        if (mScalingMode != 0) {
++            native_window_set_scaling_mode(client.get(), mScalingMode);
++        }
++    }
++    return err;
++}
++
+ status_t JMediaCodec::configure(
+         const sp<AMessage> &format,
+         const sp<ISurfaceTexture> &surfaceTexture,
+@@ -285,6 +305,7 @@ status_t JMediaCodec::getBuffers(
+ }
+ 
+ void JMediaCodec::setVideoScalingMode(int mode) {
++    mScalingMode = mode;
+     if (mSurfaceTextureClient != NULL) {
+         native_window_set_scaling_mode(mSurfaceTextureClient.get(), mode);
+     }
+@@ -420,6 +441,32 @@ static void android_media_MediaCodec_native_configure(
+     throwExceptionAsNecessary(env, err);
+ }
+ 
++// jbr [AC247]
++static void android_media_MediaCodec_native_setOutputSurface(
++        JNIEnv *env, jobject thiz, jobject jsurface) {
++    sp<JMediaCodec> codec = getMediaCodec(env, thiz);
++
++    if (codec == NULL) {
++        jniThrowException(env, "java/lang/IllegalStateException", NULL);
++        return;
++    }
++
++    sp<Surface> surface(android_view_Surface_getSurface(env, jsurface));
++    if (surface == NULL || surface->getSurfaceTexture() == NULL) {
++        jniThrowException(env, "java/lang/IllegalArgumentException", "The surface has been released");
++        return;
++    }
++
++    status_t err = codec->setOutputSurface(surface->getSurfaceTexture());
++
++    if (err == INVALID_OPERATION) {
++        jniThrowException(env, "java/lang/IllegalStateException",
++                "codec was not configured with a surface, or is in the wrong state");
++    } else if (err != OK) {
++        jniThrowException(env, "java/lang/IllegalArgumentException", "cannot use this surface");
++    }
++}
++
+ static void android_media_MediaCodec_start(JNIEnv *env, jobject thiz) {
+     ALOGV("android_media_MediaCodec_start");
+ 
+@@ -862,6 +909,9 @@ static JNINativeMethod gMethods[] = {
+       "Landroid/media/MediaCrypto;I)V",
+       (void *)android_media_MediaCodec_native_configure },
+ 
++    { "native_setOutputSurface", "(Landroid/view/Surface;)V",
++      (void *)android_media_MediaCodec_native_setOutputSurface },
++
+     { "native_start", "()V", (void *)android_media_MediaCodec_start },
+     { "native_stop", "()V", (void *)android_media_MediaCodec_stop },
+     { "native_flush", "()V", (void *)android_media_MediaCodec_flush },
+diff --git a/media/jni/android_media_MediaCodec.h b/media/jni/android_media_MediaCodec.h
+index c9bc6e42..20667d76 100644
+--- a/media/jni/android_media_MediaCodec.h
++++ b/media/jni/android_media_MediaCodec.h
+@@ -49,6 +49,7 @@ struct JMediaCodec : public RefBase {
+ 
+     status_t start();
+     status_t stop();
++    status_t setOutputSurface(const sp<ISurfaceTexture> &surfaceTexture);   // jbr [AC247]
+ 
+     status_t flush();
+ 
+@@ -98,6 +99,7 @@ private:
+ 
+     sp<ALooper> mLooper;
+     sp<MediaCodec> mCodec;
++    int mScalingMode;   // jbr [AC247]: 0 = never set; a new surface gets it too
+ 
+     DISALLOW_EVIL_CONSTRUCTORS(JMediaCodec);
+ };
+-- 
+2.56.1
+

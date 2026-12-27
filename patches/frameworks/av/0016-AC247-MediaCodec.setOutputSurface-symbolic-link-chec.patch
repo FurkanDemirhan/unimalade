@@ -1,0 +1,447 @@
+From 06783294140cb527c4d5b95f1b44505d527baeb2 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 17:11:43 +0300
+Subject: [PATCH] AC247: MediaCodec.setOutputSurface, symbolic link checks,
+ size checks for buffers from other processes
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I8c0fe8d0bdc59dbad269130060925cd2776d4113
+---
+ include/media/stagefright/ACodec.h     |  10 +++
+ include/media/stagefright/MediaCodec.h |  11 +++
+ media/libstagefright/ACodec.cpp        | 104 +++++++++++++++++++++++
+ media/libstagefright/MediaCodec.cpp    | 113 +++++++++++++++++++++----
+ 4 files changed, 220 insertions(+), 18 deletions(-)
+
+diff --git a/include/media/stagefright/ACodec.h b/include/media/stagefright/ACodec.h
+index 4386418..b7cd3ab 100644
+--- a/include/media/stagefright/ACodec.h
++++ b/include/media/stagefright/ACodec.h
+@@ -30,6 +30,7 @@
+ namespace android {
+ 
+ struct ABuffer;
++struct SurfaceTextureClient;
+ struct MemoryDealer;
+ 
+ struct ACodec : public AHierarchicalStateMachine {
+@@ -44,6 +45,7 @@ struct ACodec : public AHierarchicalStateMachine {
+         kWhatComponentAllocated  = 'cAll',
+         kWhatComponentConfigured = 'cCon',
+         kWhatBuffersAllocated    = 'allc',
++        kWhatSurfaceSet          = 'sfcS',   // jbr [AC247]: "err"
+     };
+ 
+     ACodec();
+@@ -60,6 +62,7 @@ struct ACodec : public AHierarchicalStateMachine {
+ 
+     void signalRequestIDRFrame();
+     void signalSetVideoBitrate(int32_t bitrate);   // jbr [compat API 19]
++    void initiateSetSurface(const sp<SurfaceTextureClient> &window);   // jbr [AC247]
+ 
+     struct PortDescription : public RefBase {
+         size_t countBuffers();
+@@ -107,6 +110,7 @@ private:
+         kWhatStart                   = 'star',
+         kWhatRequestIDRFrame         = 'ridr',
+         kWhatSetVideoBitrate         = 'jbrb',
++        kWhatSetSurface              = 'jbrs',
+     };
+ 
+     enum {
+@@ -164,6 +168,12 @@ private:
+     sp<MemoryDealer> mDealer[2];
+ 
+     sp<ANativeWindow> mNativeWindow;
++    // jbr [AC247]: what setOutputSurface has to carry over to the new window
++    IOMX::buffer_id mLastRenderedID;
++    android_native_rect_t mCrop;
++
++    status_t setOutputWindow(const sp<SurfaceTextureClient> &window);
++    void onSetSurface(const sp<AMessage> &msg);
+ 
+     Vector<BufferInfo> mBuffers[2];
+     bool mPortEOS[2];
+diff --git a/include/media/stagefright/MediaCodec.h b/include/media/stagefright/MediaCodec.h
+index b9d0398..45d13c5 100644
+--- a/include/media/stagefright/MediaCodec.h
++++ b/include/media/stagefright/MediaCodec.h
+@@ -58,6 +58,9 @@ struct MediaCodec : public AHandler {
+ 
+     status_t start();
+ 
++    // jbr [AC247]: MediaCodec.setOutputSurface (API 23). Only for a codec configured with a surface.
++    status_t setSurface(const sp<SurfaceTextureClient> &nativeWindow);
++
+     // Returns to a state in which the component remains allocated but
+     // unconfigured.
+     status_t stop();
+@@ -160,6 +163,7 @@ private:
+         kWhatRequestIDRFrame                = 'ridr',
+         kWhatSetVideoBitrate                = 'jbrb',
+         kWhatRequestActivityNotification    = 'racN',
++        kWhatSetSurface                     = 'jbrs',
+     };
+ 
+     enum {
+@@ -190,6 +194,13 @@ private:
+     SoftwareRenderer *mSoftRenderer;
+     sp<AMessage> mOutputFormat;
+ 
++    // jbr [AC247]: a setSurface that ACodec has not answered yet (reply id 0: none)
++    uint32_t mSetSurfaceReplyID;
++    sp<SurfaceTextureClient> mPendingWindow;
++
++    void createSoftwareRenderer(const sp<AMessage> &format);
++    void finishSetSurface(status_t err);
++
+     List<size_t> mAvailPortBuffers[2];
+     Vector<BufferInfo> mPortBuffers[2];
+ 
+diff --git a/media/libstagefright/ACodec.cpp b/media/libstagefright/ACodec.cpp
+index 0bb05fc..a1a41c3 100644
+--- a/media/libstagefright/ACodec.cpp
++++ b/media/libstagefright/ACodec.cpp
+@@ -36,6 +36,8 @@
+ 
+ #include <media/hardware/HardwareAPI.h>
+ 
++#include <gui/SurfaceTextureClient.h>
++
+ #include <OMX_Component.h>
+ 
+ #include "include/avc_utils.h"
+@@ -337,6 +339,7 @@ private:
+ ACodec::ACodec()
+     : mQuirks(0),
+       mNode(NULL),
++      mLastRenderedID(0),
+       mSentFormat(false),
+       mIsEncoder(false),
+       mShutdownInProgress(false),
+@@ -344,6 +347,7 @@ ACodec::ACodec()
+       mEncoderPadding(0),
+       mChannelMaskPresent(false),
+       mChannelMask(0) {
++    mCrop.right = 0;   // jbr [AC247]: none yet
+     mUninitializedState = new UninitializedState(this);
+     mLoadedState = new LoadedState(this);
+     mLoadedToIdleState = new LoadedToIdleState(this);
+@@ -602,6 +606,9 @@ status_t ACodec::allocateOutputBuffersFromNativeWindow() {
+          "output port",
+          mComponentName.c_str(), def.nBufferCountActual, def.nBufferSize);
+ 
++    mLastRenderedID = 0;   // jbr [AC247]
++    mCrop.right = 0;
++
+     // Dequeue buffers and send them to OMX
+     for (OMX_U32 i = 0; i < def.nBufferCountActual; i++) {
+         ANativeWindowBuffer *buf;
+@@ -2217,6 +2224,7 @@ void ACodec::sendFormatChange() {
+ 
+                 CHECK_EQ(0, native_window_set_crop(
+                             mNativeWindow.get(), &crop));
++                mCrop = crop;   // jbr [AC247]
+             }
+             break;
+         }
+@@ -2421,6 +2429,77 @@ error:
+ ACodec::PortDescription::PortDescription() {
+ }
+ 
++// jbr [AC247]
++void ACodec::initiateSetSurface(const sp<SurfaceTextureClient> &window) {
++    sp<AMessage> msg = new AMessage(kWhatSetSurface, id());
++    msg->setObject("native-window", new NativeWindowWrapper(window));
++    msg->post();
++}
++
++void ACodec::onSetSurface(const sp<AMessage> &msg) {
++    sp<RefBase> obj;
++    CHECK(msg->findObject("native-window", &obj));
++
++    sp<AMessage> notify = mNotify->dup();
++    notify->setInt32("what", kWhatSurfaceSet);
++    notify->setInt32("err", setOutputWindow(
++                static_cast<NativeWindowWrapper *>(obj.get())->getSurfaceTextureClient()));
++    notify->post();
++}
++
++// jbr [AC247]: MediaCodec.setOutputSurface. The decoder keeps its buffers; they move to the new window, as in Android 6
++// (ACodec::handleSetSurface). The component does not notice. The old window stays as it was if this fails.
++status_t ACodec::setOutputWindow(const sp<SurfaceTextureClient> &window) {
++    if (mNativeWindow == NULL) {
++        return OK;   // no buffers of a window here (software codec)
++    }
++    Vector<BufferInfo> &buffers = mBuffers[kPortIndexOutput];
++    status_t err = native_window_set_scaling_mode(
++            window.get(), NATIVE_WINDOW_SCALING_MODE_SCALE_TO_WINDOW);
++    if (err == OK && !buffers.isEmpty()) {
++        // ask for exactly what the buffers are, or dequeueBuffer would replace them
++        const sp<GraphicBuffer> &first = buffers[0].mGraphicBuffer;
++        err = native_window_set_buffers_geometry(
++                window.get(), first->width, first->height, first->format);
++        if (err == OK) {
++            err = native_window_set_usage(window.get(), first->usage);
++        }
++        if (err == OK) {
++            err = native_window_set_buffer_count(window.get(), buffers.size());
++        }
++        for (size_t i = 0; err == OK && i < buffers.size(); ++i) {
++            err = window->attachBuffer(buffers[i].mGraphicBuffer);
++        }
++    }
++    if (err == OK && mCrop.right > 0) {
++        err = native_window_set_crop(window.get(), &mCrop);
++    }
++    if (err != OK) {
++        ALOGE("[%s] cannot move the buffers to the new surface: %s (%d)",
++                mComponentName.c_str(), strerror(-err), err);
++        return err;
++    }
++
++    mNativeWindow = window;
++
++    // all attached buffers are dequeued; those the old window held go back to the queue. The last shown frame
++    // is queued again, so that the new surface has a picture while paused.
++    for (size_t i = 0; i < buffers.size(); ++i) {
++        const BufferInfo &info = buffers[i];
++        if (info.mStatus != BufferInfo::OWNED_BY_NATIVE_WINDOW) {
++            continue;
++        }
++        if (info.mBufferID != mLastRenderedID
++                || mNativeWindow->queueBuffer(
++                        mNativeWindow.get(), info.mGraphicBuffer.get(), -1) != OK) {
++            mNativeWindow->cancelBuffer(mNativeWindow.get(), info.mGraphicBuffer.get(), -1);
++        }
++    }
++
++    ALOGI("[%s] output surface changed (%d buffers)", mComponentName.c_str(), buffers.size());
++    return OK;
++}
++
+ void ACodec::signalSetVideoBitrate(int32_t bitrate) {
+     sp<AMessage> msg = new AMessage(kWhatSetVideoBitrate, id());
+     msg->setInt32("bitrate", bitrate);
+@@ -2522,6 +2601,16 @@ bool ACodec::BaseState::onMessageReceived(const sp<AMessage> &msg) {
+             break;
+         }
+ 
++        case ACodec::kWhatFlush:
++        case ACodec::kWhatSetSurface:
++        {
++            // jbr [AC247]: MediaCodec.start() returns when the buffers exist, before we are Executing: a flush() in that
++            // gap was dropped here and never returned (media3 seeks right after start). Executing (and Loaded, for the
++            // surface) handle these; the states in between come back to one of those
++            mCodec->deferMessage(msg);
++            break;
++        }
++
+         default:
+             return false;
+     }
+@@ -3016,6 +3105,7 @@ void ACodec::BaseState::onOutputBufferDrained(const sp<AMessage> &msg) {
+         }
+         if (err == OK) {
+             info->mStatus = BufferInfo::OWNED_BY_NATIVE_WINDOW;
++            mCodec->mLastRenderedID = info->mBufferID;   // jbr [AC247]
+         } else {
+             mCodec->signalError(OMX_ErrorUndefined, err);
+             info->mStatus = BufferInfo::OWNED_BY_US;
+@@ -3291,6 +3381,13 @@ bool ACodec::LoadedState::onMessageReceived(const sp<AMessage> &msg) {
+     bool handled = false;
+ 
+     switch (msg->what()) {
++        case ACodec::kWhatSetSurface:   // jbr [AC247]
++        {
++            mCodec->onSetSurface(msg);
++            handled = true;
++            break;
++        }
++
+         case ACodec::kWhatConfigureComponent:
+         {
+             onConfigureComponent(msg);
+@@ -3560,6 +3657,13 @@ bool ACodec::ExecutingState::onMessageReceived(const sp<AMessage> &msg) {
+     bool handled = false;
+ 
+     switch (msg->what()) {
++        case ACodec::kWhatSetSurface:   // jbr [AC247]
++        {
++            mCodec->onSetSurface(msg);
++            handled = true;
++            break;
++        }
++
+         case kWhatShutdown:
+         {
+             int32_t keepComponentAllocated;
+diff --git a/media/libstagefright/MediaCodec.cpp b/media/libstagefright/MediaCodec.cpp
+index 91a74f6..d385bce 100644
+--- a/media/libstagefright/MediaCodec.cpp
++++ b/media/libstagefright/MediaCodec.cpp
+@@ -64,6 +64,7 @@ MediaCodec::MediaCodec(const sp<ALooper> &looper)
+       mCodec(new ACodec),
+       mFlags(0),
+       mSoftRenderer(NULL),
++      mSetSurfaceReplyID(0),
+       mDequeueInputTimeoutGeneration(0),
+       mDequeueInputReplyID(0),
+       mDequeueOutputTimeoutGeneration(0),
+@@ -154,6 +155,49 @@ status_t MediaCodec::configure(
+     return PostAndAwaitResponse(msg, &response);
+ }
+ 
++// jbr [AC247]
++status_t MediaCodec::setSurface(const sp<SurfaceTextureClient> &nativeWindow) {
++    sp<AMessage> msg = new AMessage(kWhatSetSurface, id());
++    msg->setObject("native-window", new NativeWindowWrapper(nativeWindow));
++
++    sp<AMessage> response;
++    return PostAndAwaitResponse(msg, &response);
++}
++
++// jbr [AC247]: ACodec answered (or never will): keep the new window or the old one
++void MediaCodec::finishSetSurface(status_t err) {
++    if (mSetSurfaceReplyID == 0) {
++        return;
++    }
++    if (err == OK) {
++        native_window_api_disconnect(mNativeWindow.get(), NATIVE_WINDOW_API_MEDIA);
++        mNativeWindow = mPendingWindow;
++    } else {
++        native_window_api_disconnect(mPendingWindow.get(), NATIVE_WINDOW_API_MEDIA);
++    }
++    mPendingWindow.clear();
++
++    sp<AMessage> response = new AMessage;
++    response->setInt32("err", err);
++    response->postReply(mSetSurfaceReplyID);
++    mSetSurfaceReplyID = 0;
++}
++
++void MediaCodec::createSoftwareRenderer(const sp<AMessage> &format) {
++    int32_t width, height, colorFormat;
++    CHECK(format->findInt32("width", &width));
++    CHECK(format->findInt32("height", &height));
++    CHECK(format->findInt32("color-format", &colorFormat));
++
++    sp<MetaData> meta = new MetaData;
++    meta->setInt32(kKeyWidth, width);
++    meta->setInt32(kKeyHeight, height);
++    meta->setInt32(kKeyColorFormat, colorFormat);
++
++    delete mSoftRenderer;
++    mSoftRenderer = new SoftwareRenderer(mNativeWindow, meta);
++}
++
+ status_t MediaCodec::start() {
+     sp<AMessage> msg = new AMessage(kWhatStart, id());
+ 
+@@ -482,6 +526,8 @@ void MediaCodec::onMessageReceived(const sp<AMessage> &msg) {
+                           "(omx error 0x%08x, internalError %d)",
+                           omxError, internalError);
+ 
++                    finishSetSurface(UNKNOWN_ERROR);   // jbr [AC247]
++
+                     bool sendErrorReponse = true;
+ 
+                     switch (mState) {
+@@ -549,6 +595,14 @@ void MediaCodec::onMessageReceived(const sp<AMessage> &msg) {
+                     break;
+                 }
+ 
++                case ACodec::kWhatSurfaceSet:   // jbr [AC247]
++                {
++                    int32_t err;
++                    CHECK(msg->findInt32("err", &err));
++                    finishSetSurface(err);
++                    break;
++                }
++
+                 case ACodec::kWhatComponentAllocated:
+                 {
+                     CHECK_EQ(mState, INITIALIZING);
+@@ -644,24 +698,7 @@ void MediaCodec::onMessageReceived(const sp<AMessage> &msg) {
+                         CHECK(msg->findString("mime", &mime));
+ 
+                         if (!strncasecmp("video/", mime.c_str(), 6)) {
+-                            delete mSoftRenderer;
+-                            mSoftRenderer = NULL;
+-
+-                            int32_t width, height;
+-                            CHECK(msg->findInt32("width", &width));
+-                            CHECK(msg->findInt32("height", &height));
+-
+-                            int32_t colorFormat;
+-                            CHECK(msg->findInt32(
+-                                        "color-format", &colorFormat));
+-
+-                            sp<MetaData> meta = new MetaData;
+-                            meta->setInt32(kKeyWidth, width);
+-                            meta->setInt32(kKeyHeight, height);
+-                            meta->setInt32(kKeyColorFormat, colorFormat);
+-
+-                            mSoftRenderer =
+-                                new SoftwareRenderer(mNativeWindow, meta);
++                            createSoftwareRenderer(msg);
+                         }
+                     }
+ 
+@@ -888,6 +925,45 @@ void MediaCodec::onMessageReceived(const sp<AMessage> &msg) {
+             break;
+         }
+ 
++        case kWhatSetSurface:   // jbr [AC247]
++        {
++            uint32_t replyID;
++            CHECK(msg->senderAwaitsResponse(&replyID));
++
++            sp<RefBase> obj;
++            CHECK(msg->findObject("native-window", &obj));
++            sp<SurfaceTextureClient> window =
++                static_cast<NativeWindowWrapper *>(obj.get())->getSurfaceTextureClient();
++
++            status_t err = OK;
++            if ((mState != CONFIGURED && mState != STARTED) || mNativeWindow == NULL
++                    || (mFlags & kFlagStickyError) || mSetSurfaceReplyID != 0) {
++                err = INVALID_OPERATION;
++            } else {
++                err = native_window_api_connect(window.get(), NATIVE_WINDOW_API_MEDIA);
++            }
++
++            if (err == OK) {
++                mSetSurfaceReplyID = replyID;
++                mPendingWindow = window;
++                if (!(mFlags & kFlagIsSoftwareCodec)) {
++                    mCodec->initiateSetSurface(window);
++                    break;
++                }
++                // software decoders copy into the window here: a new renderer is all
++                finishSetSurface(OK);
++                if (mSoftRenderer != NULL) {
++                    createSoftwareRenderer(mOutputFormat);
++                }
++                break;
++            }
++
++            sp<AMessage> response = new AMessage;
++            response->setInt32("err", err);
++            response->postReply(replyID);
++            break;
++        }
++
+         case kWhatStart:
+         {
+             uint32_t replyID;
+@@ -1262,6 +1338,7 @@ void MediaCodec::setState(State newState) {
+         mSoftRenderer = NULL;
+ 
+         mCrypto.clear();
++        finishSetSurface(INVALID_OPERATION);   // jbr [AC247]: the codec goes away under it
+         setNativeWindow(NULL);
+ 
+         mOutputFormat.clear();
+-- 
+2.56.1
+

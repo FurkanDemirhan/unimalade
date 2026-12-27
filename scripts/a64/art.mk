@@ -45,10 +45,25 @@ LOCAL_SHARED_LIBRARIES := liblog libcutils libc++
 LOCAL_SYSTEM_SHARED_LIBRARIES := $(ART_SYS)
 include $(BUILD_SHARED_LIBRARY)
 
+# x86_64 runs on 7.4 only, which has no ashmem: the 4.2.2 ashmem-dev.c with its memfd fallback (build-art.sh writes it)
+ifeq ($(TARGET_ARCH),x86_64)
+include $(CLEAR_VARS)
+LOCAL_PATH := /work/artsrc
+LOCAL_MODULE := libart_ashmem
+LOCAL_SRC_FILES := ashmem-dev.c
+include $(BUILD_STATIC_LIBRARY)
+ASHMEM_SRC :=
+ASHMEM_LIB := libart_ashmem
+else
+ASHMEM_SRC := ashmem-dev.c
+ASHMEM_LIB :=
+endif
+
 include $(CLEAR_VARS)
 LOCAL_PATH := $(R51)/system/core/libcutils
 LOCAL_MODULE := libcutils
-LOCAL_SRC_FILES := ashmem-dev.c atomic.c open_memstream.c properties.c sched_policy.c sockets.c trace.c
+LOCAL_WHOLE_STATIC_LIBRARIES := $(ASHMEM_LIB)
+LOCAL_SRC_FILES := $(ASHMEM_SRC) atomic.c open_memstream.c properties.c sched_policy.c sockets.c trace.c
 LOCAL_SHARED_LIBRARIES := liblog
 LOCAL_CFLAGS := -DANDROID_SMP=1
 # trace.c and atomic.c both emit the atomic-inline functions

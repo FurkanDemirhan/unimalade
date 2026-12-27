@@ -4,7 +4,7 @@
  # This allows us to use the superset of functionality that compiler-rt
  # provides to Clang (for supporting features like -ftrapv).
  COMPILER_RT_CONFIG_EXTRA_STATIC_LIBRARIES := libcompiler-rt-extras
-+ifeq ($(TARGET_ARCH),arm64)
++ifneq ($(filter arm64 x86_64,$(TARGET_ARCH)),)
 +COMPILER_RT_CONFIG_EXTRA_STATIC_LIBRARIES :=
 +endif
 --- a/external/libpng/Android.mk
@@ -13,7 +13,7 @@
  # =====================================================
  
  include $(CLEAR_VARS)
-+ifneq ($(TARGET_ARCH),arm64)
++ifeq ($(filter arm64 x86_64,$(TARGET_ARCH)),)
  LOCAL_CLANG := true
 +endif
  LOCAL_SRC_FILES := $(common_SRC_FILES)
@@ -27,7 +27,7 @@
  
 -LOCAL_SHARED_LIBRARIES += libcutils libutils libGLES_trace
 +LOCAL_SHARED_LIBRARIES += libcutils libutils
-+ifneq ($(TARGET_ARCH),arm64)
++ifeq ($(filter arm64 x86_64,$(TARGET_ARCH)),)
 +LOCAL_SHARED_LIBRARIES += libGLES_trace
 +endif
  LOCAL_LDLIBS := -lpthread -ldl
@@ -37,7 +37,7 @@
  LOCAL_CFLAGS += -DLOG_TAG=\"libEGL\"
  LOCAL_CFLAGS += -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES
  LOCAL_CFLAGS += -fvisibility=hidden
-+ifneq ($(TARGET_ARCH),arm64)
++ifeq ($(filter arm64 x86_64,$(TARGET_ARCH)),)
  LOCAL_CFLAGS += -DEGL_TRACE=1
 +endif
  
@@ -163,7 +163,7 @@
  include $(CLEAR_VARS)
  
  LOCAL_SRC_FILES := $(generic_src_files)
-+ifeq ($(TARGET_ARCH),arm64)
++ifneq ($(filter arm64 x86_64,$(TARGET_ARCH)),)
 +LOCAL_SRC_FILES += arch-none/stub.c
 +LOCAL_CFLAGS += -Wno-error
 +endif
@@ -212,7 +212,7 @@
  TOOLS += r
  endif
  
-+ifeq ($(TARGET_ARCH),arm64)
++ifneq ($(filter arm64 x86_64,$(TARGET_ARCH)),)
 +# these need headers the 5.1 bionic dropped or truncate pointers; a corpus run uses none of them
 +TOOLS := $(filter-out watchprops nandread md5 r setconsole date,$(TOOLS))
 +endif

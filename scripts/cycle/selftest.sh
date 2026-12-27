@@ -17,6 +17,9 @@ t = open('/Volumes/Android-Source/artifacts/selftest/run-r%s.txt' % n).read()
 p = f = e = 0
 for m in re.finditer(r'JBRTEST CLASS \S+ pass=(\d+) fail=(\d+) error=(\d+)', t): p += int(m.group(1)); f += int(m.group(2)); e += int(m.group(3))
 print('selftest r%s: pass' % n, p, 'fail', f, 'error', e, 'crash', t.count('JBRTEST CRASH'))
+want = {l.split('/')[-1].strip()[:-5] for l in open('/Volumes/Android-Source/artifacts/selftest/tests.txt') if l.strip()}
+lost = sorted(want - set(re.findall(r'JBRTEST CLASS (?:[\w.]*\.)?(\w+) pass', t)))
+if lost: print('NOT COMPLETE: %d of %d test classes gave no result: %s' % (len(lost), len(want), ' '.join(lost)[:400]))
 for l in t.splitlines():
     if l.startswith('JBRTEST FAIL') or l.startswith('JBRTEST ERROR'): print(l[:200])
 P

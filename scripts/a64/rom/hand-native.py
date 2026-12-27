@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Target-only source fixes on the overlay tree (setup.sh runs it; a fix already there is skipped). usage: hand-native.py TREE"""
+"""Target-only source fixes on the overlay tree (setup.sh runs it; a fix already there is skipped). usage: hand-native.py TREE [ARCH]"""
 import re
 import sys
 
@@ -58,10 +58,11 @@ for path, old, new in FIXES:
     assert old in s, (path, old)
     open(p, "w").write(s.replace(old, new))
 
+arch = sys.argv[2] if len(sys.argv) > 2 else "arm64"
 # installd hardcodes the phone's instruction set for ART's cache and dex2oat
-for path, old, new in (("frameworks/base/cmds/installd/installd.h", "/data/dalvik-cache/arm/", "/data/dalvik-cache/arm64/"),
-                       ("frameworks/base/cmds/installd/commands.c", "--instruction-set=arm\"", "--instruction-set=arm64\""),
-                       ("frameworks/base/cmds/installd/commands.c", "/data/dalvik-cache/arm/.jbr", "/data/dalvik-cache/arm64/.jbr")):
+for path, old, new in (("frameworks/base/cmds/installd/installd.h", "/data/dalvik-cache/arm/", "/data/dalvik-cache/%s/" % arch),
+                       ("frameworks/base/cmds/installd/commands.c", "--instruction-set=arm\"", "--instruction-set=%s\"" % arch),
+                       ("frameworks/base/cmds/installd/commands.c", "/data/dalvik-cache/arm/.jbr", "/data/dalvik-cache/%s/.jbr" % arch)):
     p = sys.argv[1] + "/" + path
     s = open(p).read()
     assert old in s or new in s, (path, old)

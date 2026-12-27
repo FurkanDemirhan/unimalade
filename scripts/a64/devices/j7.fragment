@@ -1,0 +1,28 @@
+# J7 2016 on top of kernel74.fragment + kernel74-phones.fragment: as small as needed, the boot partitions are 32 and 38 MB.
+# (j7-kernel.sh also turns every other SoC family off.) 4 KB pages: Cortex-A53 has no 16 KB pages.
+CONFIG_LOCALVERSION="-unimalade-j7"
+# CONFIG_FB_VIRTUAL is not set
+CONFIG_DRM_FBDEV_EMULATION=y
+CONFIG_FRAMEBUFFER_CONSOLE=y
+# CONFIG_PCI is not set
+# CONFIG_ACPI is not set
+# CONFIG_WLAN is not set
+# CONFIG_WIRELESS is not set
+# CONFIG_BT is not set
+# CONFIG_CAN is not set
+# CONFIG_NFC is not set
+# CONFIG_SCSI is not set
+# CONFIG_ATA is not set
+# CONFIG_MD is not set
+# CONFIG_MTD is not set
+# CONFIG_ETHERNET is not set
+# CONFIG_USB_NET_DRIVERS is not set
+# CONFIG_USB_HOST is not set
+# CONFIG_MEDIA_SUPPORT is not set
+# CONFIG_SOUND is not set
+# CONFIG_NETWORK_FILESYSTEMS is not set
+# CONFIG_BTRFS_FS is not set
+# CONFIG_XFS_FS is not set
+# CONFIG_DEBUG_INFO_BTF is not set
+CONFIG_DEBUG_INFO_NONE=y
+CONFIG_CC_OPTIMIZE_FOR_SIZE=y

@@ -1,0 +1,284 @@
+# Devices: everything prepared before the first start (2026-12-27)
+
+Nothing here ran on hardware: no board or phone was touched. Order (owner, 2026-12-27): **Galaxy J7 2016 first**, then Redmi Note 8, then
+Raspberry Pi 5 (not found at the moment).
+
+## 0. Common parts
+
+- One userspace: the arm64 ROM with 16 KB page support (one image runs on 4 and 16 KB kernels) and Mesa 26.3.3 (llvmpipe software
+  drawing; v3d and panfrost built, never run). It lives in RAM only. No script or init file mounts or writes a storage device;
+  `/data` is a tmpfs, so everything on it is gone after a restart.
+- Start script on each board (`scripts/a64/devices/rootfs/`): picks the DRM card that has a display (`devsetup.sh`), uses the GPU
+  driver if one came up and else software drawing and says so, sets up adb over USB (`gadget.sh`: configfs + FunctionFS, or Samsung's
+  old `android_usb`), never suspends.
+- Phones whose boot partition is too small for the whole system start in **two stages**: a 0.8 MB ramdisk (busybox + adbd) comes up,
+  the Mac pushes the system (86 MB) over USB into RAM, stage 1 hands over to it.
+- adb serials are our own (`unimalade-j7`, `unimalade-ginkgo`, `unimalade-pi5`): every command names its device.
+
+Rebuild (containers only):
+```
+VM=-pi A64_SUB=p16 A64_PAGE16=1 A64_GFX=1 A=/work/gfx/rom OUT_DIR=/work/gfx/rom-out sh scripts/a64/rom/build.sh
+VM=-pi BASE=/work/p16/gfx/rom-out OUT=/work/p16/gfx/out GFX_DRIVER=llvmpipe scripts/a64/gfx/image.sh
+docker build -t jbr-a64-devtools scripts/a64/devices
+scripts/a64/devices/mkimage.sh j7 ginkgo pi5           # artifacts/devices/<dev>/{rootfs,stage1}.cpio.gz
+scripts/a64/devices/j7-kernel.sh && scripts/a64/devices/j7-boot.sh
+scripts/a64/devices/ginkgo-boot.sh
+scripts/a64/devices/pi-kernel.sh && scripts/a64/devices/pi5-boot.sh
+```
+`j7-boot.sh`, `ginkgo-boot.sh` and `pi5-boot.sh` need the clones listed under "Sources" in `artifacts/devices/src/`.
+
+## 1. Galaxy J7 2016 (SM-J710FQ, `j7xelte`)
+
+Owner's facts: TWRP is the recovery, a custom ROM is installed, nothing on the phone matters, SYSTEM, DATA, CACHE and BOOT may be wiped.
+
+### 1.1 Plan
+- **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.
+- **Our kernel goes into BOOT** (32 MB). Nothing else is written. The system stays in RAM (later SYSTEM/DATA).
+- **Never written:** EFS, modem and NVRAM partitions, PARAM, bootloader, partition table. The community repartitioner is **not** used
+  (it rewrites the partition table).
+
+### 1.2 Two kernels, two images
+
+| | A: 3.18 (start with this) | B: mainline 7.4 |
+|---|---|---|
+| image | `artifacts/devices/j7/unimalade-j7-318.img`, 20.1 MB | `artifacts/devices/j7/unimalade-j7.img`, 23.3 MB |
+| what is in it | the community ZephyrKernel 3.18.140 and its device-tree table, **unchanged**, with our stage-1 ramdisk | uniLoader + our 7.4 kernel + `exynos7870-j7xelte.dtb` + stage 1 |
+| proven before | kernel: released for this exact phone; 3.18.140 runs our arm64 userspace in QEMU | QEMU only; S-Boot + uniLoader: upstream board for the sibling J7 Prime |
+| picture | Samsung's DECON framebuffer (`/dev/graphics/fb0`), software drawing | boot loader's framebuffer (`simpledrm`), software drawing |
+| touch | Melfas MMS438 driver in the kernel | mainline `melfas,mip4_ts`, never run by us |
+| adb | legacy `android_usb` gadget (adbd 4.2.2's native transport) | DWC3 + FunctionFS |
+| kernel messages on screen | **no** (no framebuffer console) | **yes** |
+| risk for picture, touch, adb | lower | higher: loader, device tree, USB PHY, touch are all unproven on this unit |
+
+**Recommendation: A first.** It answers "does our userspace run on this phone" with the least unknowns. Then B, which needs no vendor
+files at all and can use Panfrost later. Variant of A with even less risk: keep the kernel of the ROM that is on the phone now
+(`python3 -I scripts/a64/devices/j7-repack.py artifacts/device/backup-j7/boot.img artifacts/devices/j7/stage1.cpio.gz artifacts/devices/j7/unimalade-j7-own.img`, after the backup; write it with `j7-write-boot.sh`).
+
+### 1.3 Which drivers need Samsung files
+
+| part | A: 3.18 | B: mainline 7.4 |
+|---|---|---|
+| picture (software drawing), touch, adb, storage | none | none |
+| GPU speed | Mali userspace blob (`libGLES_mali.so` + gralloc; `J7G-graphics-audit.md`) | none: Panfrost (built in) |
+| Wi-Fi, Bluetooth | Broadcom firmware files from the ROM | Broadcom firmware from linux-firmware and the board's NVRAM text from the ROM; `brcmfmac` is **not built** yet |
+| sound | audio HAL blob (or the community's open HAL) | no driver |
+| camera, modem/RIL, GPS, sensors | Samsung blobs (RIL also needs the modem partition) | no drivers |
+
+### 1.4 What S-Boot accepts
+Read from the community boot image for this phone (`j7-repack.py --info`), matching U-Boot's Exynos 7870 page and the device tree of
+LineageOS 19.1 (`universal7870-common/BoardConfigCommon.mk`):
+- Android boot image, header version 0, page 2048, base 0x10000000 (kernel 0x10008000, ramdisk 0x11000000, tags 0x10000100),
+  `dt_size` at header offset 40, `SEANDROIDENFORCE` at the end. U-Boot's page says S-Boot ignores the addresses.
+- After the ramdisk a Samsung `DTBH` table (version 2). Entries: chip 7870, platform 0x50a6, subtype 0x217584da, board revision range.
+  The community image has five: **hw_rev 0, 1, 2, 3 and 4-255** (kernel files `exynos7870-j7xelte_eur_open_00..04.dts`). No file is
+  named for the FQ; it uses whichever revision S-Boot reports. Image A keeps all five; image B has one entry for 0-255.
+- Image B's kernel field is uniLoader, which carries no arm64 `Image` header (U-Boot's `u-boot-nodtb.bin` in the same place has none
+  either). Not tried on this phone.
+
+### 1.5 Backup (before anything is written)
+Phone in TWRP, then:
+```
+sh scripts/device/j7-backup.sh          # or: sh scripts/a64/devices/start.sh j7 backup
+```
+If TWRP has no `sha256sum` or `blockdev`, the scripts stop without writing. It identifies the phone by `ro.product.device` (and a bootloader version starting `J710`), **reads only**, copies every partition in
+`/dev/block/platform/13540000.dwmmc0/by-name` except SYSTEM, USERDATA and CACHE, plus the first 4 MiB of the eMMC (partition table) and
+the two eMMC boot areas, compares sha256 computed on the phone with sha256 of the copy, reads the partition a second time to see that it
+did not change, and writes `artifacts/device/backup-j7/SHA256SUMS`. The folder is git-ignored. It holds the IMEI data: copy it to a
+second place, publish nothing from it.
+
+By hand, per partition (the same commands the script runs; `P=EFS`, then BOOT, RECOVERY, PARAM, RADIO, CPEFS ...):
+```
+B=/dev/block/platform/13540000.dwmmc0/by-name
+adb -s SERIAL shell ls -l $B
+adb -s SERIAL shell "dd if=$B/$P 2>/dev/null | sha256sum"
+adb -s SERIAL exec-out "dd if=$B/$P 2>/dev/null" > $P.img
+shasum -a 256 $P.img                     # must print the same sum
+adb -s SERIAL exec-out "dd if=/dev/block/mmcblk0 bs=1048576 count=4 2>/dev/null" > gpt-head.img
+```
+From a rooted running ROM instead: wrap the phone side in `su -c '...'` (the script does this by itself; EFS can change while mounted,
+so TWRP is better). Also copy the ROM's zip file to the Mac if you ever want that ROM back: SYSTEM is not in the backup.
+
+### 1.6 Steps
+1. Charge the phone. Keep the Mac's Heimdall working (the fallback). Connect with a data cable.
+2. Boot TWRP (Volume Up + Home + Power). Run the backup (1.5) until it says `BACKUP COMPLETE`.
+3. `sh scripts/a64/devices/start.sh j7 flash 318` (kernel A) or `... j7 flash` (kernel B). It refuses without a verified backup, writes
+   **BOOT only**, reads it back, reboots, waits for adb serial `unimalade-j7` and sends the system.
+4. If it does not come up: section 1.8.
+
+### 1.7 What you should see
+
+| stage | A: 3.18 | B: mainline 7.4 | means |
+|---|---|---|---|
+| power on | Samsung logo, maybe "custom binary" warning | the same | S-Boot |
+| loader | - | uniLoader's banner text ("welcome to uniLoader ... samsung-j7xelte") | S-Boot accepted the image |
+| kernel | logo stays | kernel messages scroll on the screen | the device tree was accepted |
+| stage 1 | `adb devices` shows `unimalade-j7`; should also paint a **band of coloured noise** at the top (only if DECON shows `fb0` as written: no noise does not mean no start) | `UNIMALADE stage 1 ...`; same adb device | ramdisk runs |
+| after the push | (nothing for a while) | `UNIMALADE unpacking`, `compiling the boot image` | minutes on a Cortex-A53, at every start |
+| Android | home screen with a navigation bar | the same | done |
+
+Status lines of the system go to `adb shell dmesg | grep UNIMALADE`.
+
+### 1.8 When it fails: how to see
+
+| symptom | likely meaning | what to do |
+|---|---|---|
+| stays on the Samsung logo, no adb, or restarts at once | S-Boot rejected the image or the kernel died early | TWRP (keys below), then `adb shell ls /sys/fs/pstore /proc/last_kmsg` and copy what is there |
+| B: uniLoader banner, then frozen | wrong load address or device tree | photo of the screen; try kernel A |
+| B: kernel messages, then stop | the last lines name the driver | photo of the screen |
+| no `unimalade-j7` in `adb devices` but the screen changed | USB gadget or PHY | B: read the screen. A: try another cable or port; then TWRP and last_kmsg |
+| adb there, screen black or garbled | display path | `adb shell logcat -d \| grep -E "gralloc|SurfaceFlinger|MESA"`, `adb shell screencap -p /data/s.png` and pull it: if the picture is right there, only the panel path is wrong |
+| colours red/blue swapped (A) | DECON reports another channel order than gralloc assumes (it swaps only for red at bit 16) | cosmetic, one line in gralloc |
+| touch dead | B: the mainline driver or interrupt | `adb shell getevent -l` |
+
+- Crash logs: kernel A has Samsung's `/proc/last_kmsg` and pstore. Whether the installed TWRP can show kernel B's messages is unknown:
+  B writes ramoops at 0x46e00000, Samsung's kernels keep their log elsewhere. Look, but do not count on it. A warm restart keeps RAM, removing
+  power does not.
+- Serial console: Samsung phones put UART on the **micro-USB** connector when a resistor is between the ID pin and ground (S-Boot and the
+  kernel print there; `CONFIG_UART_SEL=y` in the J7's defconfig). The Replicant wiki lists 619 kOhm for several Samsung phones
+  (<https://redmine.replicant.us/projects/replicant/wiki/UART>); the value and voltage for the J7 2016 are **not verified**. Not the audio
+  jack. Needs a breakout board; only worth it if the screen shows nothing.
+
+### 1.9 The way back, from every state
+
+| state | way back |
+|---|---|
+| our system running | hold Volume Down + Power until dark, then at once Volume Up + Home + Power: TWRP. `sh scripts/a64/devices/start.sh j7 restore` |
+| black screen, bootloop, hang | the same keys; or remove the battery, then Volume Up + Home + Power |
+| TWRP starts but adb does not | restore from TWRP's own menu (Install > Image > BOOT, `boot.img` on an SD card or USB stick) |
+| TWRP does not start (we never write it) | Download mode: Volume Down + Home + Power, then Volume Up. `heimdall flash --RECOVERY artifacts/device/backup-j7/recovery.img`, or `heimdall flash --BOOT artifacts/device/backup-j7/boot.img` |
+| Download mode, heimdall fails | other cable/port; `heimdall detect`; Samsung's Odin on a Windows PC with the stock firmware for the FQ |
+| write script said `BOOT does not read back` | do not reboot; `j7-write-boot.sh restore` while still in TWRP |
+| battery empty | charge; the keys work again |
+
+Download mode is in the bootloader, which nothing here writes.
+
+### 1.10 Risks
+- **Writes:** only BOOT, by `j7-write-boot.sh` or by you with Heimdall. The kernels then run from BOOT and probe the eMMC, but no filesystem
+  is mounted and nothing in our image writes a block device. Kernel A is a community build of Samsung's source: it was made for a normal
+  ROM, and what its drivers do on their own (for example to Samsung's debug partitions) was not audited.
+- **Charging:** kernel B has no charger or fuel-gauge handling of ours; assume the battery may not charge while our system runs. Do not
+  leave it running unattended.
+- **Heat:** no thermal policy was checked. Software drawing keeps cores busy.
+- adb is open (root, no key) to whoever holds the cable.
+
+## 2. Redmi Note 8 (`ginkgo`, SM6125), faulty panel
+
+| image in `artifacts/devices/ginkgo/` | size | what |
+|---|---|---|
+| `unimalade-ginkgo.img` | 16.9 MB | mainline 7.4 (`Image-7.4-multi`, gzip) with `sm6125-xiaomi-ginkgo.dtb` appended, header v0, stage 1 |
+| `unimalade-ginkgo-v2.img` | 16.9 MB | the same with the device tree in header v2's own field |
+| `unimalade-ginkgo-full.img` | 106 MB | v0 with the whole system as ramdisk (no push) |
+
+The device tree was changed in two places: USB fixed to peripheral (no Type-C driver needed), our command line.
+
+- **Is the bootloader unlocked?** Unknown. `fastboot getvar unlocked`. A locked one refuses `fastboot boot`; unlocking erases the phone.
+- **Steps:** phone off, Volume Down + Power (FASTBOOT screen; with a dead panel, `fastboot devices` shows it). Then
+  `sh scripts/a64/devices/start.sh ginkgo SERIAL` (then `SERIAL v2` if that fails). `fastboot boot` writes nothing.
+- **Picture through adb:** `adb -s unimalade-ginkgo shell screencap -p /data/s.png`, then `adb -s unimalade-ginkgo pull /data/s.png`.
+  Drawing is software at 1080x2340: slow.
+- **Likely first failure: the `dtbo` partition.** The boot loader lays the stock overlays over the device tree it is given. postmarketOS
+  erases `dtbo` for this reason (<https://wiki.postmarketos.org/wiki/Xiaomi_Redmi_Note_8_(xiaomi-ginkgo)>, read through a search summary).
+  Erasing is a **write** and was not prepared: if `fastboot boot` returns to fastboot or restarts, that is a decision for you, after a
+  copy of `dtbo` (needs root or a custom recovery).
+- **See a failure:** the DT reserves ramoops at 0x61600000 "matching with recovery values": after a failed start boot a custom recovery and
+  read `/sys/fs/pstore/`.
+- **Way back:** hold Power about 10 s: the installed system starts again. Nothing was written.
+- No GPU (none in the 7.4 device tree), no touch (no node), no Wi-Fi, sound or modem.
+- Drivers that are modules in this kernel (so missing): display clocks, Type-C, pon, RTC, thermal; none is needed for a picture and adb
+  (`dtcheck.py`). `clk_ignore_unused pd_ignore_unused` keeps the boot loader's picture alive.
+
+## 3. Raspberry Pi 5 (8 GB), on hold: the board is missing
+
+**State:** built, tested in QEMU with the Pi's own kernel, never run on the board. When it turns up, nothing needs to be rebuilt first.
+
+| in `artifacts/devices/pi5/` | what |
+|---|---|
+| `rpiboot/` | `bootfiles.bin` (1.5 MB), `config.txt`, `boot.img` (160 MB FAT32 image, about 119 MB used; the limit is 180 MB) |
+| `rpiboot-soft/` | the same, software drawing |
+| `rpiboot-safe/` | without the vc4/v3d overlay: the firmware's own framebuffer (`bcm2708_fb`), software drawing |
+| `kernel/` | `Image` (28.5 MB, 6.18.70-unimalade, 16 KB pages), device trees, overlays, config |
+
+- **How it fits:** `rpiboot` sends `bootfiles.bin`'s second stage, `config.txt` with `boot_ramdisk=1`, then `boot.img`, all into RAM
+  (documented maximum 180 MB on a Pi 4 and later). Kernel 28.5 MB + initramfs 86 MB fit, so no two-stage start is needed. Unsigned
+  images work on a Pi without secure boot (usbboot `mass-storage-gadget64/README.md`). The only firmware file is Raspberry Pi's
+  `bootfiles.bin`; the Pi 5 needs no `start.elf` (its firmware is in the EEPROM).
+- **Why Raspberry Pi's kernel and not mainline 7.4:** 7.4 has Pi 5 SD, V3D, vc4/HDMI and the USB-C controller (dwc2), but its RP1
+  description has **no UART**, so there would be no console on pins 8/10, where your adapter is. The Pi kernel also is what HDMI is
+  tested with. 7.4 stays a later experiment (its console is the three-pin debug connector).
+- **Steps:** once on the Mac: `brew install libusb pkg-config && make -C artifacts/devices/src/usbboot INSTALL_PREFIX=/usr/local`.
+  Card slot empty. Serial adapter: Pi pin 8 (TX) to the ESP32's TX0 pad as in your bench notes, pin 10 (RX), GND; 115200.
+  Hold the power button, plug USB-C into the Mac, release, `sh scripts/a64/devices/start.sh pi5` (then `pi5 soft`, `pi5 safe`).
+- **HDMI and the capture card:** the kernel command line forces 640x480 at 60 Hz on both ports (`MODE=720x480 pi5-boot.sh` for the
+  other), and SurfaceFlinger takes the same mode. The **firmware** may show the display's preferred mode (perhaps 1080p) for the seconds
+  before Linux loads its driver: plug the capture card in late, or into a monitor first.
+- **Power:** the Mac's port gives much less than the Pi's 27 W supply. `arm_freq=1500`. A weak port shows as resets under load.
+
+| stage | serial (pins 8/10) | HDMI | if it stops here |
+|---|---|---|---|
+| `rpiboot` on the Mac | prints the files it sends | - | no device: button not held, cable without data, or USB power too weak |
+| firmware | `MESS:` / boot log (`uart_2ndstage`, `enable_rp1_uart`) | maybe a diagnostics screen | the log names the file it cannot read |
+| kernel | Linux messages | the same text once vc4 is up | **first likely failure:** vc4/HDMI in 640x480; use `safe` |
+| start script | `UNIMALADE ... GPU driver v3d` or `software drawing` | the same lines | - |
+| adb | `adb over USB ready` | - | no gadget: `dmesg | grep dwc2` on serial |
+| Android | `HOME reached` | home screen | graphics broken with V3D: `pi5 soft` |
+
+**Risks.** Nothing is written: `boot.img` is loaded into RAM, no `recovery.bin` or `pieeprom` file is in these folders (those are what
+`rpiboot -d recovery5` uses to flash the EEPROM; do not point at that folder), the card slot is empty and nothing mounts storage. An NVMe
+or USB drive left connected would be probed by the kernel but not mounted: unplug it anyway.
+
+**Not proven:** V3D (never ran anywhere), vc4 mode setting, RP1, USB-C gadget on the real controller, `bcm2708_fb` in the safe folder.
+
+
+## 4. What QEMU proved
+
+`scripts/a64/devices/test-qemu.sh` (HVF on the Mac, its own VM and port). All passed with the images of this state.
+
+| test | what ran | proven |
+|---|---|---|
+| `simplefb j7 <J7 kernel>` | J7 kernel 7.4, J7 stage 1 and system, only a `simple-framebuffer` in RAM, 720x1280 | two-stage start over adb, hand-over, fallback to `simpledrm` with software drawing, home screen with navigation bar, 21 s from stage 1 to home |
+| `simplefb ginkgo <Image-7.4-multi>` | the Redmi Note 8's kernel and system, 1080x2340 | the same two-stage fallback at that size (not the ginkgo boot image itself: it needs the phone) |
+| `fbdev j7 <3.18 Image>` | Linux 3.18.140 (our QEMU build, not Samsung's), virtual framebuffer, 720x1280 | the old-kernel path: no DRM, `/dev/graphics/fb0` through the shadow buffer, home screen |
+| `cards` | **Pi 5 kernel (16 KB pages)** and Pi 5 image; `vgem` as card0, virtio-gpu as card1; `dummy_hcd` | the card without a display is skipped; adb over configfs + FunctionFS with our adbd; adbd stopped: gadget unbinds, and binds again when it returns |
+| `usb2stage` | the same kernel; stage 1 and the hand-over **over the dummy USB cable** | 96 MB pushed over USB, `switch_root`, the new adbd answers over USB |
+| `rom/run-rom.sh` with the graphics image (Zink, shared buffers, GKI 6.18, virtio-gpu) | the VM setup that existed before, with the new gralloc | window test, Java, home, no crash (the 375-app corpus was not repeated) |
+| `scripts/device/test-j7.sh` | backup and write scripts against a fake adb over files | refuses without a J7, without a backup, with a damaged copy or outside TWRP; writes BOOT only; restore; no serial printed |
+| `check-elf.py` on the system image | 92 ELF files | all can live on 16 KB pages |
+
+Also: all 76 enabled J7 device-tree nodes but three have a built-in driver (IOMMU, vibrator, Wi-Fi): `dtcheck.py`.
+
+**Faults the tests found (fixed):** picture skewed at widths that are not a multiple of 32 (720: would have hit the J7); crash loop
+on a framebuffer device (Mesa cannot import `fb0`, and an 8-bit one); "home reached" never reported; no Back key on the J7 with
+mainline; stage 1's USB watcher surviving the hand-over; `adb shell` without `devpts`.
+
+**Not tested:** anything on hardware; S-Boot, uniLoader and the Samsung `dt` table; the legacy `android_usb` path (our 3.18 QEMU kernel
+has no such gadget); DECON; any GPU; vc4 and the Pi's USB controller; touch and keys; the ginkgo images themselves (`fastboot boot`);
+suspend, charging, heat; long runs.
+
+
+## 5. Sources and downloads
+
+Clones in `artifacts/devices/src/` (git-ignored):
+
+| source | commit | used for | licence |
+|---|---|---|---|
+| <https://github.com/raspberrypi/usbboot> | `7def881b7caa` | source read; `firmware/bootfiles.bin` shipped in `rpiboot*/` | Apache-2.0; firmware: LICENSE.firmware (only for Raspberry Pi devices) |
+| <https://github.com/raspberrypi/documentation> | `691dd2728542` | boot, UART, config.txt | CC BY-SA 4.0 |
+| <https://github.com/ivoszbg/uniLoader> | `ebfce2a040b1` | J7 loader; our board file in `scripts/a64/devices/j7-uniloader/` | GPL-2.0 |
+| <https://github.com/u-boot/u-boot> | `af98660d5964` | `doc/board/samsung/exynos-mobile/`, S-Boot's DT properties | GPL-2.0 |
+| <https://github.com/dsankouski/dtbtool-exynos> | `ccfd4c628818` | builds the DTBH table | see repository |
+| <https://github.com/osm0sis/mkbootimg> | `17cea80bd5af` | boot images | Apache-2.0 |
+| <https://github.com/Exynos7870-Revived-Beta/android_device_samsung_universal7870-common> | `3ce6db72695a` | partition sizes, image layout | Apache-2.0 |
+| <https://github.com/Exynos7870-Revived-Beta/android_device_samsung_j7xelte> | `3f6b32c22ce9` | read | Apache-2.0 |
+| <https://github.com/Exynos7870-Revived-Beta/android_kernel_samsung_exynos7870> | `1445628cbd09` | branch lineage-24.0, a few files read: defconfig, device trees, USB and display driver | GPL-2.0 |
+| <https://github.com/Exynos7870-Revived-Beta/Exynos7870-Repartitioner> | `474f5bbbb8ed` | read only, **not used** | see repository |
+| <https://github.com/TeamWin/android_device_xiaomi_ginkgo> | `362c5581fb55` | image offsets | see repository |
+
+Files:
+
+- `bootfiles.bin` (usbboot `firmware/`): 1,536,000 bytes, sha256 `77bb80cbd6b11909c32cf8ca7d890a02052c6681e01e3380dbc48997429c3b06`.
+- ZephyrKernel v1.1 `j7xelte` VANILLA (community build of Samsung's GPL kernel), <https://github.com/Exynos7870-Revived-Beta/android_kernel_samsung_exynos7870/releases/tag/v1.1>: 20,770,832 bytes, sha256 `94b413f3d60d418bd8ef3f30597d1724cb5fe1bfa761f13a7f19bec8767492ad`. Its kernel is inside `unimalade-j7-318.img`; never committed.
+- Raspberry Pi kernel: <https://github.com/raspberrypi/linux> branch `rpi-6.18.y`, commit `ba32401d1a42`, cloned into volume `jbr-a64` `/work/rpi/linux` (2.0 GB).
+- Mainline 7.4 and Mesa 26.3.3: as recorded in `scripts/a64/build-kernel74.sh` and `A64-mesa.md`.
+- Web: <https://docs.u-boot.org/en/latest/board/samsung/exynos-mobile/exynos7870.html>, <https://redmine.replicant.us/projects/replicant/wiki/UART>, postmarketOS wiki pages (only through search summaries: the site blocks automated readers).
+
+No Samsung or Xiaomi firmware file was downloaded.

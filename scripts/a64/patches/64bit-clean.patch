@@ -141,7 +141,7 @@
  
  
 -#if defined(HAVE_ANDROID_OS) && !USE_SLOW_BINDING && __OPTIMIZE__
-+#if defined(HAVE_ANDROID_OS) && !USE_SLOW_BINDING && __OPTIMIZE__ && !defined(__aarch64__)
++#if defined(HAVE_ANDROID_OS) && !USE_SLOW_BINDING && __OPTIMIZE__ && defined(__arm__)
  #define USE_FAST_TLS_KEY            1
  #else
  #define USE_FAST_TLS_KEY            0
@@ -152,7 +152,7 @@
  
  #include <stdint.h>
 -#ifdef HAVE_ANDROID_OS      // just want PAGE_SIZE define
-+#if defined(HAVE_ANDROID_OS) && !defined(__aarch64__)      // just want PAGE_SIZE define
++#if defined(HAVE_ANDROID_OS) && !defined(__LP64__)      // just want PAGE_SIZE define
  # include <asm/page.h>
  #else
  # include <sys/user.h>

@@ -2,7 +2,7 @@
 # Inside the builder (privileged): overlay copy of aosp-art at /aosp with the arm64 target added. aosp-art is the read-only lower layer,
 # changes land in jbr-a64 /work/rom/up. bionic/ is hidden by mounting a copy of the 5.1 headers over it. For a fresh tree use another $A.
 set -e
-W=/w/scripts/a64; A=${A:-/work/rom}
+W=/w/scripts/a64; A=${A:-/work/rom}; ARCH=${ARCH:-arm64}; D=a64; [ $ARCH = arm64 ] || D=x64
 mkdir -p $A/up $A/wd $A/bionic /aosp
 mountpoint -q /aosp || mount -t overlay overlay -o lowerdir=/w/aosp-art,upperdir=$A/up,workdir=$A/wd /aosp
 if [ ! -f $A/done ]; then
@@ -20,13 +20,13 @@ mountpoint -q /aosp/system/core/include/private/pixelflinger || mount --bind $A/
 mountpoint -q /aosp/external/openssl/include || mount --bind /work/openssl/include /aosp/external/openssl/include
 cp -a $W/rom/tree/. /aosp/
 cp /w/scripts/art/shim/jbrnet_*.cpp /aosp/jbr-a64/jbrnet/
-mkdir -p /aosp/build/core/combo/include/arch/linux-arm64
-sed 's/#define ARCH_ARM\b.*/\/* arm64 *\//; s/android-arm"/android-arm64"/' /aosp/build/core/combo/include/arch/linux-arm/AndroidConfig.h > /aosp/build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+mkdir -p /aosp/build/core/combo/include/arch/linux-$ARCH
+sed "s/#define ARCH_ARM\b.*/\/* $ARCH *\//; s/android-arm\"/android-$ARCH\"/" /aosp/build/core/combo/include/arch/linux-arm/AndroidConfig.h > /aosp/build/core/combo/include/arch/linux-$ARCH/AndroidConfig.h
 L=/aosp/jbr-a64/lib; mkdir -p $L
 O=/work/out
 for f in $O/lib/libc.so $O/lib/libm.so $O/lib/libdl.so $O/lib/libstdc++.so $O/lib/libc++.so $O/lib/libnativehelper.so $O/lib/libcrypto.so $O/lib/libssl.so $O/lib/libc.a $O/lib/crtbegin_so.o $O/lib/crtend_so.o \
   $O/lib/crtbegin_static.o $O/lib/crtbegin_dynamic.o $O/lib/crtend_android.o $O/bin/linker64; do cp -p $f $L/; done
-[ -f $L/libm.a ] || /work/gcc/bin/aarch64-linux-android-ar crsP $L/libm.a $(find $O/obj/shared/libm $O/obj/static/libm -name '*.o' 2>/dev/null)
+[ -f $L/libm.a ] || /work/gcc/bin/*-linux-android-ar crsP $L/libm.a $(find $O/obj/shared/libm $O/obj/static/libm -name '*.o' 2>/dev/null)
 if [ ! -f $A/done ]; then
   for p in $W/patches/64bit-clean.patch $W/rom/arm64.patch; do [ ! -s $p ] || patch -d /aosp -p1 --no-backup-if-mismatch -s < $p; done
   touch $A/done
@@ -39,7 +39,7 @@ for p in binder-both servicemanager-wait net-permission drm-framebuffer; do
   [ -f $A/done-$p ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
 # opt-in graphics (scripts/a64/gfx, docs/spikes/A64-mesa.md): gralloc that Mesa and GPU drivers can use
-for p in gfx-gralloc hwui-pointers; do
+for p in gfx-gralloc gfx-kms-card hwui-pointers; do
   [ -z "$A64_GFX" ] || [ -f $A/done-$p ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
 # host libcutils compiles bionic's dlmalloc stubs against glibc: keep the 4.2.2 private header
@@ -48,7 +48,7 @@ cp /w/aosp-art/bionic/libc/bionic/dlmalloc.h /aosp/bionic/libc/bionic/dlmalloc.h
 mkdir -p /aosp/jbr-a64/kheaders && cp -a /w/aosp-art/bionic/libc/kernel/common/. /aosp/jbr-a64/kheaders/
 # the converted C++ (scripts/a64/rom/java.sh), as a diff so that the patches above survive
 cp $W/jbr_jlong.h /aosp/jbr-a64/kheaders/
-C=/w/artifacts/scratch/a64/m4/copy
+C=/w/artifacts/scratch/a64/m4/copy   # the converted sources are the same for every CPU
 if [ -s $C/converted-cxx.txt ]; then
   # every C++ source the converter or hand-all.py changed; $A/converted lists what this tree already has
   touch $A/converted
@@ -59,4 +59,4 @@ if [ -s $C/converted-cxx.txt ]; then
     echo "$f" >> $A/converted
   done
 fi
-python3 $W/rom/hand-native.py /aosp
+python3 $W/rom/hand-native.py /aosp $ARCH

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- jbr [AC239]: one WebView page that reports what worked to logcat (tag WVTEST) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jbr.webviewtest">
+    <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
+    <application android:label="WebView test">
+        <activity android:name=".Main" android:configChanges="orientation|screenSize|keyboardHidden"
+                android:theme="@android:style/Theme.Holo.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".Cases" android:exported="true" android:theme="@android:style/Theme.Holo.Light.NoActionBar" />
+    </application>
+</manifest>

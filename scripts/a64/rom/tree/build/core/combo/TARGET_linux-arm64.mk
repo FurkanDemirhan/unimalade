@@ -1,4 +1,8 @@
-# arm64 target for the 4.2.2 build system (test target only). bionic (5.1) comes as prebuilts, see jbr-a64/Android.mk.
+# The 64-bit targets of the 4.2.2 build system (test targets only): arm64, and x86_64 through TARGET_linux-x86_64.mk, which sets the
+# jbr_* variables below first. bionic (5.1) comes as prebuilts, see jbr-a64/Android.mk.
+jbr_emulation ?= aarch64linux
+jbr_uapi_asm ?= asm-arm64
+jbr_libm ?= arm64
 TARGET_ARCH_SPECIFIC_MAKEFILE := $(BUILD_COMBOS)/arch/$(TARGET_ARCH)/$(TARGET_ARCH_VARIANT).mk
 include $(TARGET_ARCH_SPECIFIC_MAKEFILE)
 
@@ -20,11 +24,11 @@ TARGET_GLOBAL_CFLAGS += \
 	-fno-short-enums -fno-strict-volatile-bitfields -no-canonical-prefixes -fno-canonical-system-headers -fno-builtin-sin \
 	$(arch_variant_cflags)
 
-android_config_h := $(call select-android-config-h,linux-arm64)
+android_config_h := $(call select-android-config-h,linux-$(TARGET_ARCH))
 TARGET_ANDROID_CONFIG_CFLAGS := -include $(android_config_h) -I $(dir $(android_config_h))
 TARGET_GLOBAL_CFLAGS += $(TARGET_ANDROID_CONFIG_CFLAGS)
 
-TARGET_GLOBAL_LDFLAGS += -Wl,-z,noexecstack -Wl,-z,relro -Wl,-z,now -Wl,-maarch64linux $(arch_variant_ldflags)
+TARGET_GLOBAL_LDFLAGS += -Wl,-z,noexecstack -Wl,-z,relro -Wl,-z,now -Wl,-m$(jbr_emulation) $(arch_variant_ldflags)
 # 16 KB pages (A64_PAGE16=1): the RELRO end follows common-page-size
 ifneq ($(A64_PAGE16),)
 TARGET_GLOBAL_LDFLAGS += -Wl,-z,common-page-size=16384
@@ -46,11 +50,11 @@ TARGET_FDO_CFLAGS :=
 TARGET_FDO_LIB :=
 
 KERNEL_HEADERS_COMMON := $(libc_root)/kernel/uapi
-KERNEL_HEADERS_ARCH := $(libc_root)/kernel/uapi/asm-arm64
+KERNEL_HEADERS_ARCH := $(libc_root)/kernel/uapi/$(jbr_uapi_asm)
 KERNEL_HEADERS := $(KERNEL_HEADERS_COMMON) $(KERNEL_HEADERS_ARCH)
 
-TARGET_C_INCLUDES := $(libc_root)/arch-arm64/include $(libc_root)/include $(libstdc++_root)/include $(KERNEL_HEADERS) \
-	$(libm_root)/include $(libm_root)/include/arm64 jbr-a64/kheaders
+TARGET_C_INCLUDES := $(libc_root)/arch-$(TARGET_ARCH)/include $(libc_root)/include $(libstdc++_root)/include $(KERNEL_HEADERS) \
+	$(libm_root)/include $(libm_root)/include/$(jbr_libm) jbr-a64/kheaders
 
 TARGET_CRTBEGIN_STATIC_O := $(TARGET_OUT_INTERMEDIATE_LIBRARIES)/crtbegin_static.o
 TARGET_CRTBEGIN_DYNAMIC_O := $(TARGET_OUT_INTERMEDIATE_LIBRARIES)/crtbegin_dynamic.o

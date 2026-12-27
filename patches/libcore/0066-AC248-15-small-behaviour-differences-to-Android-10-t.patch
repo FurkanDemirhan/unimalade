@@ -1,0 +1,43 @@
+From b5239b50c6c5f2cd4d88c388309b8af63c897cd9 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 18:51:14 +0300
+Subject: [PATCH] AC248: 15 small behaviour differences to Android 10 that
+ crash apps
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I5a173f067a9e6a3430e76f496a8ad319111919f8
+---
+ luni/src/main/java/java/security/MessageDigest.java   | 2 ++
+ luni/src/main/java/java/util/zip/ZipOutputStream.java | 3 ---
+ 2 files changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/luni/src/main/java/java/security/MessageDigest.java b/luni/src/main/java/java/security/MessageDigest.java
+index 6f1bf21..b6a9a5f 100644
+--- a/luni/src/main/java/java/security/MessageDigest.java
++++ b/luni/src/main/java/java/security/MessageDigest.java
+@@ -299,6 +299,8 @@ public abstract class MessageDigest extends MessageDigestSpi {
+      * @return {@code true} if the two hashes are equal, {@code false} otherwise
+      */
+     public static boolean isEqual(byte[] digesta, byte[] digestb) {
++        if (digesta == digestb) return true;   // sAC248: null is "not equal", as Android 10
++        if (digesta == null || digestb == null) return false;
+         if (digesta.length != digestb.length) {
+             return false;
+         }
+diff --git a/luni/src/main/java/java/util/zip/ZipOutputStream.java b/luni/src/main/java/java/util/zip/ZipOutputStream.java
+index 47db8f6..bc61617 100644
+--- a/luni/src/main/java/java/util/zip/ZipOutputStream.java
++++ b/luni/src/main/java/java/util/zip/ZipOutputStream.java
+@@ -227,9 +227,6 @@ public class ZipOutputStream extends DeflaterOutputStream implements ZipConstant
+         if (cDir == null) {
+             return;
+         }
+-        if (entries.isEmpty()) {
+-            throw new ZipException("No entries");
+-        }
+         if (currentEntry != null) {
+             closeEntry();
+         }
+-- 
+2.56.1
+

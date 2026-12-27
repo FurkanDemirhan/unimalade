@@ -57,7 +57,10 @@ try:
     q.send("svc power stayon true", 6); time.sleep(15)
     q.send("input keyevent 224", 8); q.send("input keyevent 82", 10)
     if os.environ.get("CORPUS_SETUP"): print("setup:", q.sh(os.environ["CORPUS_SETUP"], 8))   # e.g. "setprop persist.sys.jbr_sdk_auto 1"
-    n = q.send("ls /mnt/corpus", 6).count(".apk"); print("apks visible in guest:", n); assert n, "corpus disk not mounted"
+    for _ in range(20):   # on a busy host the disk is mounted late (art163, art164 lost a shard)
+        n = q.send("ls /mnt/corpus", 6).count(".apk")
+        if n: break
+    print("apks visible in guest:", n); assert n, "corpus disk not mounted"
     for app in corpus:
         if app["pkg"] in carry:
             results.append(carry[app["pkg"]]); save(); continue

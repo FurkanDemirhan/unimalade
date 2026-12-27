@@ -1,0 +1,286 @@
+gralloc on real boards: the DRM card that drives a display (render-only GPUs are a card of their own), a CRTC its
+encoder reaches, ro.jbr.drm.mode=WxH, DRM before an emulated fbdev, a framebuffer stride that matches its rows, and for
+fbdev a 32 bit shadow buffer that is copied to the screen (Mesa cannot import fb0). On top of gfx-gralloc.patch.
+
+--- a/hardware/libhardware/modules/gralloc/framebuffer.cpp
++++ b/hardware/libhardware/modules/gralloc/framebuffer.cpp
+@@ -64,7 +64,7 @@
+ /* jbr: kernels without fbdev (Google's GKI) have only DRM/KMS. SurfaceFlinger keeps rendering RGB565 into a two-screen
+  * buffer as it does with fbdev; post converts the shown screen into one XRGB8888 dumb buffer (the only format virtio-gpu
+  * takes). shortcut: a copy per frame, no page flip and no vsync wait; a GPU stack (Mesa) brings its own gralloc. */
+-static struct { int fd; uint32_t fb, pitch; uint8_t* map; } drm = { -1, 0, 0, 0 };
++static struct { int fd; uint32_t fb, pitch; uint8_t* map; int fbdev, swap; struct fb_var_screeninfo var; } drm = { -1, 0, 0, 0 };
+ 
+ static void drmShow(private_module_t* m, size_t offset)
+ {
+@@ -73,6 +73,10 @@
+         uint32_t* dst = reinterpret_cast<uint32_t*>(drm.map + y * drm.pitch);
+         if (m->info.bits_per_pixel == 32) {   // RGBX (Mesa): swap red and blue
+             const uint32_t* s32 = reinterpret_cast<const uint32_t*>(m->framebuffer->base + offset + y * m->finfo.line_length);
++            if (drm.fbdev && !drm.swap) {
++                memcpy(dst, s32, m->info.xres * 4);
++                continue;
++            }
+             for (uint32_t x = 0; x < m->info.xres; x++) {
+                 uint32_t c = s32[x];
+                 dst[x] = (c & 0x00ff00) | ((c & 0xff) << 16) | ((c >> 16) & 0xff);
+@@ -84,13 +88,17 @@
+             dst[x] = ((r << 3 | r >> 2) << 16) | ((g << 2 | g >> 4) << 8) | (b << 3 | b >> 2);
+         }
+     }
++    if (drm.fbdev) {
++        ioctl(drm.fd, FBIOPAN_DISPLAY, &drm.var);   // some panels refresh only when told
++        return;
++    }
+     struct drm_mode_fb_dirty_cmd dirty;
+     memset(&dirty, 0, sizeof(dirty));
+     dirty.fb_id = drm.fb;
+     ioctl(drm.fd, DRM_IOCTL_MODE_DIRTYFB, &dirty);
+ }
+ 
+-/* First connected connector, its preferred mode, the first CRTC. */
++/* First connected connector, its preferred mode (ro.jbr.drm.mode=WxH: that one), a CRTC its encoder can use. */
+ static int drmSetup(int fd, struct drm_mode_modeinfo* mode, struct drm_mode_get_connector* conn)
+ {
+     uint32_t crtcs[8], connectors[8];
+@@ -104,6 +112,7 @@
+         return -ENODEV;
+ 
+     static struct drm_mode_modeinfo modes[128];
++    uint32_t encoders[8];
+     uint32_t id = 0;
+     for (uint32_t i = 0; i < res.count_connectors && !id; i++) {
+         memset(conn, 0, sizeof(*conn));
+@@ -117,12 +126,41 @@
+         conn->connector_id = connectors[i];
+         conn->modes_ptr = uintptr_t(modes);
+         conn->count_modes = n;
++        conn->encoders_ptr = uintptr_t(encoders);
++        conn->count_encoders = 8;
+         if (!ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, conn))
+             id = connectors[i];
+     }
+     if (!id)
+         return -ENODEV;
+     *mode = modes[0];
++    char want[PROPERTY_VALUE_MAX];
++    unsigned w = 0, h = 0;
++    property_get("ro.jbr.drm.mode", want, "");
++    if (sscanf(want, "%ux%u", &w, &h) == 2) {
++        for (uint32_t i = 0; i < conn->count_modes; i++)
++            if (modes[i].hdisplay == w && modes[i].vdisplay == h) {
++                *mode = modes[i];
++                if (modes[i].vrefresh == 60)
++                    break;
++            }
++    }
++    /* vc4 and others have several CRTCs and not every one reaches every connector */
++    uint32_t crtc_id = crtcs[0];
++    for (uint32_t i = 0; i < conn->count_encoders && i < 8; i++) {
++        struct drm_mode_get_encoder enc;
++        memset(&enc, 0, sizeof(enc));
++        enc.encoder_id = encoders[i];
++        if (ioctl(fd, DRM_IOCTL_MODE_GETENCODER, &enc))
++            continue;
++        uint32_t c = 0;
++        while (c < res.count_crtcs && !(enc.possible_crtcs & (1u << c)))
++            c++;
++        if (c < res.count_crtcs) {
++            crtc_id = crtcs[c];
++            break;
++        }
++    }
+ 
+     struct drm_mode_create_dumb dumb;
+     memset(&dumb, 0, sizeof(dumb));
+@@ -151,7 +189,7 @@
+ 
+     struct drm_mode_crtc crtc;
+     memset(&crtc, 0, sizeof(crtc));
+-    crtc.crtc_id = crtcs[0];
++    crtc.crtc_id = crtc_id;
+     crtc.fb_id = cmd.fb_id;
+     crtc.set_connectors_ptr = uintptr_t(&id);
+     crtc.count_connectors = 1;
+@@ -168,15 +206,14 @@
+ 
+ static int mapDrmLocked(private_module_t* module)
+ {
+-    int fd = open("/dev/dri/card0", O_RDWR, 0);
++    int fd = jbr_kms_fd();
+     if (fd < 0)
+-        return -errno;
++        return -ENODEV;
+     struct drm_mode_modeinfo mode;
+     struct drm_mode_get_connector conn;
+     int err = drmSetup(fd, &mode, &conn);
+     if (err) {
+         ALOGE("DRM display not set up (%s)", strerror(-err));
+-        close(fd);
+         return err;
+     }
+ 
+@@ -192,7 +229,7 @@
+     info.bits_per_pixel = atoi(gfx) ? 32 : 16;
+     info.width = conn.mm_width ? conn.mm_width : ((info.xres * 25.4f)/160.0f + 0.5f);
+     info.height = conn.mm_height ? conn.mm_height : ((info.yres * 25.4f)/160.0f + 0.5f);
+-    module->finfo.line_length = info.xres * info.bits_per_pixel / 8;
++    module->finfo.line_length = (atoi(gfx) ? (info.xres + 31) & ~31 : info.xres) * info.bits_per_pixel / 8;
+     module->xdpi = (info.xres * 25.4f) / info.width;
+     module->ydpi = (info.yres * 25.4f) / info.height;
+     module->fps = mode.vrefresh ? mode.vrefresh : 60;
+@@ -214,6 +251,40 @@
+     return 0;
+ }
+ 
++static int mapShadowLocked(private_module_t* module, int fd)
++{
++    struct fb_var_screeninfo& info = module->info;
++    const size_t screen = module->finfo.line_length * info.yres;
++    void* fbmem = mmap(0, screen, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
++    if (fbmem == MAP_FAILED)
++        return -errno;
++    memset(fbmem, 0, screen);
++    drm.map = reinterpret_cast<uint8_t*>(fbmem);
++    drm.pitch = module->finfo.line_length;
++    drm.fbdev = 1;
++    drm.swap = info.red.offset == 16;
++    drm.var = info;
++    drm.var.yoffset = 0;
++    drm.var.activate = FB_ACTIVATE_VBL;
++
++    info.xres_virtual = info.xres;
++    info.yres_virtual = info.yres * NUM_BUFFERS;
++    module->finfo.line_length = ((info.xres + 31) & ~31) * 4;
++    module->flags = PAGE_FLIP;
++    module->numBuffers = NUM_BUFFERS;
++    module->bufferMask = 0;
++    size_t fbSize = roundUpToPageSize(module->finfo.line_length * info.yres_virtual);
++    int shadow = ashmem_create_region("gralloc-fb", fbSize);
++    void* vaddr = shadow < 0 ? MAP_FAILED : mmap(0, fbSize, PROT_READ|PROT_WRITE, MAP_SHARED, shadow, 0);
++    if (vaddr == MAP_FAILED)
++        return -errno;
++    drm.fd = dup(fd);
++    module->framebuffer = new private_handle_t(shadow, fbSize, 0);
++    module->framebuffer->base = intptr_t(vaddr);
++    ALOGI("fbdev behind a shadow buffer, %s", drm.swap ? "BGRX" : "RGBX");
++    return 0;
++}
++
+ static int fb_setSwapInterval(struct framebuffer_device_t* dev,
+             int interval)
+ {
+@@ -303,6 +374,11 @@
+         return 0;
+     }
+         
++    char gfx[PROPERTY_VALUE_MAX];
++    property_get("ro.jbr.gfx", gfx, "0");
++    if (atoi(gfx) && mapDrmLocked(module) == 0)
++        return 0;
++
+     char const * const device_template[] = {
+             "/dev/graphics/fb%u",
+             "/dev/fb%u",
+@@ -339,6 +415,8 @@
+      * Request NUM_BUFFERS screens (at lest 2 for page flipping)
+      */
+     info.yres_virtual = info.yres * NUM_BUFFERS;
++    if (atoi(gfx))
++        info.bits_per_pixel = 32;
+ 
+ 
+     uint32_t flags = PAGE_FLIP;
+@@ -431,6 +509,9 @@
+     module->ydpi = ydpi;
+     module->fps = fps;
+ 
++    if (atoi(gfx) && info.bits_per_pixel == 32)
++        return mapShadowLocked(module, fd);
++
+     /*
+      * map the framebuffer
+      */
+--- a/hardware/libhardware/modules/gralloc/gralloc.cpp
++++ b/hardware/libhardware/modules/gralloc/gralloc.cpp
+@@ -170,12 +170,53 @@
+     return err;
+ }
+ 
+-/* returns an mmap-able dma-buf of at least size bytes, or -errno. Only the allocating process (SurfaceFlinger) opens card0. */
+-int jbr_dmabuf_alloc(size_t size)
++/* A card with CRTCs and connectors, a connected one preferred. A GPU without a display (Pi 5: v3d, Mali: panfrost) is a
++ * card of its own with neither. */
++int jbr_kms_fd()
+ {
+     static int card = -1;
+-    if (card < 0 && (card = open("/dev/dri/card0", O_RDWR)) < 0)
+-        return -errno;
++    if (card >= 0)
++        return card;
++    int spare = -1;
++    for (int n = 0; n < 8; n++) {
++        char path[32];
++        snprintf(path, sizeof(path), "/dev/dri/card%d", n);
++        int fd = open(path, O_RDWR);
++        if (fd < 0)
++            continue;
++        uint32_t connectors[8];
++        struct drm_mode_card_res res;
++        memset(&res, 0, sizeof(res));
++        res.connector_id_ptr = uintptr_t(connectors);
++        res.count_connectors = 8;
++        if (!ioctl(fd, DRM_IOCTL_MODE_GETRESOURCES, &res) && res.count_crtcs && res.count_connectors && res.count_connectors <= 8) {
++            for (uint32_t i = 0; i < res.count_connectors; i++) {
++                struct drm_mode_get_connector conn;
++                memset(&conn, 0, sizeof(conn));
++                conn.connector_id = connectors[i];
++                if (!ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, &conn) && conn.connection == 1) {
++                    ALOGI("display card: %s", path);
++                    if (spare >= 0)
++                        close(spare);
++                    return card = fd;
++                }
++            }
++            if (spare < 0) {
++                spare = fd;
++                continue;
++            }
++        }
++        close(fd);
++    }
++    return card = spare;
++}
++
++/* returns an mmap-able dma-buf of at least size bytes, or -errno. */
++int jbr_dmabuf_alloc(size_t size)
++{
++    int card = jbr_kms_fd();
++    if (card < 0)
++        return -ENODEV;
+     struct drm_mode_create_dumb dumb;
+     memset(&dumb, 0, sizeof(dumb));
+     dumb.width = 1024;
+@@ -288,6 +329,11 @@
+         return err;
+     }
+ 
++    if ((usage & GRALLOC_USAGE_HW_FB) && jbr_prop("ro.jbr.gfx")) {
++        private_module_t* m = reinterpret_cast<private_module_t*>(dev->common.module);
++        stride = m->finfo.line_length / bpp;
++    }
++
+     *pStride = stride;
+     return 0;
+ }
+--- a/hardware/libhardware/modules/gralloc/gr.h
++++ b/hardware/libhardware/modules/gralloc/gr.h
+@@ -44,6 +44,8 @@
+ int terminateBuffer(gralloc_module_t const* module, private_handle_t* hnd);
+ /* jbr: ro.jbr.gralloc.dmabuf=1: buffers are DRM dumb buffers exported as dma-buf, which GPU drivers can import */
+ int jbr_dmabuf_alloc(size_t size);
++/* jbr: the one DRM card that can show a picture (opened once and shared: it has one master), or -1 */
++int jbr_kms_fd();
+ 
+ int mapBuffer(gralloc_module_t const* module, private_handle_t* hnd);
+ 

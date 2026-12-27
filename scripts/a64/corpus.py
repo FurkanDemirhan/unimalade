@@ -3,11 +3,17 @@
 QEMU serial driver replaced by one that boots an a64 VM and talks adb. usage: scripts/a64/corpus.py NAME [-j VMS] [--limit N]
 [--only pkg,pkg]    -> corpus/run-a64-NAME.json (screenshots and logs in artifacts/scratch/a64/corpus/artifacts/)
 Apps whose native code is 32-bit only get install="ABI": they cannot run on this CPU and are not failures.
+ARCH=x86_64 -> corpus/run-x64-NAME.json, VMs on the KVM machine (kvm.sh; CPUS 4, MEM 1536, 1 VM).
 Needs scripts/a64/rom/build.sh first. env: CPUS (2) and MEM (2048) per VM; ports 6600+i; KERNEL (Image = 3.18, Image-7.4) or GKI=<build>/kernel_aarch64[_16k]."""
 import argparse, glob, importlib.util, json, os, re, runpy, subprocess, sys, time, types, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-A64 = REPO + "/artifacts/scratch/a64"
+X64 = os.environ.get("ARCH") == "x86_64"
+D = "x64" if X64 else "a64"
+ABI = "x86_64" if X64 else "arm64-v8a"
+if X64:
+    os.environ.setdefault("A64_SUB", "x64")
+A64 = REPO + "/artifacts/scratch/" + D
 # the fake repository root that corpus-run.py sees: nothing of the real artifacts/ is written. VM=-name (with PORT, A64_SUB) =
 # a second run beside the default one.
 W = A64 + "/corpus" + os.environ.get("VM", "")
@@ -16,7 +22,7 @@ GKI = os.environ.get("GKI") and A64 + "/gki/" + os.environ["GKI"]   # Google's k
 
 def only32(apk):
     abis = {n.split("/")[1] for n in zipfile.ZipFile(apk).namelist() if re.match(r"lib/[^/]+/.+\.so$", n)}
-    return bool(abis) and "arm64-v8a" not in abis
+    return bool(abis) and ABI not in abis
 
 
 class Vm:
@@ -38,8 +44,22 @@ class Vm:
     def sh(self, cmd, timeout=10):
         return self.adb("shell", cmd, timeout=max(timeout, 20))
 
+    def start_x64(self):
+        """q35 on the KVM machine; adb and QMP are forwarded to the same localhost ports here"""
+        self.qport = int(os.environ.get("QPORT", "6700")) + self.i
+        env = dict(os.environ, ADB=self.serial.split(":")[1], QMP=str(self.qport), VMNAME="corpus%d" % self.i,
+                   DATA=W + "/data.pristine.img")
+        self.p = subprocess.Popen(
+            [REPO + "/scripts/a64/kvm.sh", A64 + "/out/" + os.environ.get("KERNEL", "bzImage-7.4"), W + "/initrd.gz",
+             "console=ttyS0 androidboot.console=ttyS0 androidboot.hardware=jbrqemu panic=-1 quiet androidboot.zsec=100000 print-fatal-signals=1",
+             "100000", "-vga none -device virtio-gpu-pci,xres=1280,yres=800 -device virtio-keyboard-pci -device virtio-tablet-pci"],
+            env=env, stdin=subprocess.DEVNULL, stdout=open(self.log, "w"), stderr=subprocess.STDOUT)
+
     def boot(self):
         data, self.log = "%s/data%d.img" % (W, self.i), "%s/vm%d.log" % (W, self.i)
+        if X64:
+            self.start_x64()
+            return self.wait_boot()
         subprocess.run(["cp", "-c", W + "/data.pristine.img", data], check=True)     # fresh /data per VM
         self.qmp = "%s/qmp%d.sock" % (W, self.i)
         gpu = ["-global", "virtio-mmio.force-legacy=false", "-device", "virtio-gpu-device,xres=640,yres=480",
@@ -54,6 +74,9 @@ class Vm:
              "console=ttyAMA0 androidboot.hardware=jbrqemu androidboot.console=ttyAMA0 panic=-1 quiet fbcon=map:1 video=vfb:640x480-16 "
              "vfb.videomemorysize=8388608 video=640x480-16 androidboot.zsec=100000 print-fatal-signals=1"],
             stdin=subprocess.DEVNULL, stdout=open(self.log, "w"), stderr=subprocess.STDOUT, preexec_fn=None)
+        return self.wait_boot()
+
+    def wait_boot(self):
         end = time.time() + 300
         while time.time() < end and self.p.poll() is None:
             time.sleep(3)
@@ -85,7 +108,7 @@ class Vm:
             return self.adb("shell", cmd, timeout=max(timeout, 30))
         apk = REPO + "/corpus/apks/" + m.group(1)
         if only32(apk):
-            return "Failure [ABI: no arm64-v8a code in the APK]"
+            return "Failure [ABI: no %s code in the APK]" % ABI
         out = self.adb("install", "-r", apk, timeout=timeout)
         if os.environ.get("CONVERT16") and "Success" in out:   # 16 KB test: rewrite the extracted libraries (page16/)
             p = subprocess.run([sys.executable, "-I", REPO + "/scripts/a64/page16/push-converted.py", self.serial, apk],
@@ -106,6 +129,10 @@ class Vm:
         png = W + "/artifacts/shots/" + name + ".png"
         os.makedirs(os.path.dirname(png), exist_ok=True)
         try:
+            if X64:
+                subprocess.run([sys.executable, REPO + "/scripts/a64/rom/shot.py", png, "127.0.0.1:%d" % self.qport, "corpus%d" % self.i],
+                               timeout=120, capture_output=True)
+                return PNG_NONBLACK(png)
             subprocess.run([sys.executable, REPO + "/scripts/a64/rom/shot.py", png, self.qmp if GKI else self.serial.split(":")[1]],
                            timeout=120, capture_output=True)
         except subprocess.TimeoutExpired:
@@ -117,7 +144,7 @@ class Vm:
         if self.p and self.p.poll() is None:
             self.p.terminate()
             try:
-                self.p.wait(10)
+                self.p.wait(30)
             except subprocess.TimeoutExpired:
                 self.p.kill()
         if log and self.p:
@@ -143,7 +170,7 @@ def worker(a):
     fake.R, fake.Qemu = W, Worker
     sys.modules["qemu_lib"] = fake
     os.environ.setdefault("CORPUS_ADAPTIVE", "1")
-    sys.argv = ["corpus-run.py", "--tag", "a64-%s-s%d" % (a.name, a.worker), "--shard", "%d/%d" % (a.worker, a.j)]
+    sys.argv = ["corpus-run.py", "--tag", "%s-%s-s%d" % (D, a.name, a.worker), "--shard", "%d/%d" % (a.worker, a.j)]
     if a.limit:
         sys.argv[1:1] = ["--limit", str((a.limit + a.j - 1) // a.j)]
     if a.only:
@@ -165,7 +192,7 @@ def main():
         os.symlink(REPO + "/corpus", W + "/corpus")   # apks, corpus.json, and the results land in the real corpus/
     open(W + "/artifacts/corpus-fat32.img", "w").close()   # corpus-run.py wants it newer than the APKs; no disk is used here
     os.utime(W + "/artifacts/corpus-fat32.img")
-    subprocess.run(["docker", "run", "--rm", "--name", "jbr-a64-corpus-prep" + os.environ.get("VM", ""), "--ulimit", "core=0", "--platform", "linux/amd64",
+    subprocess.run(["docker", "run", "--rm", "--name", "jbr-" + D + "-corpus-prep" + os.environ.get("VM", ""), "--ulimit", "core=0", "--platform", "linux/amd64",
                     "--mount", "type=volume,src=jbr-a64,dst=/work,readonly" + (",volume-subpath=" + os.environ["A64_SUB"] if os.environ.get("A64_SUB") else ""), "-v", W + ":/o", "-e", "OUT=" + os.environ.get("OUT_DIR", "/work/rom-out"), "jbr-builder", "sh", "-c",
                     "cp ${OUT:-/work/rom-out}/initrd-rom.gz /o/initrd.gz && rm -f /o/data.pristine.img && "
                     "truncate -s 2G /o/data.pristine.img && mke2fs -q -t ext4 -F /o/data.pristine.img"], check=True)
@@ -181,15 +208,15 @@ def main():
         p.wait()
     out = []
     for i in range(a.j):
-        f = "%s/corpus/run-a64-%s-s%d.json" % (REPO, a.name, i)
+        f = "%s/corpus/run-%s-%s-s%d.json" % (REPO, D, a.name, i)
         if os.path.exists(f):
             out += json.load(open(f))
             os.remove(f)
         else:
             print("shard", i, "missing")
-    json.dump(out, open("%s/corpus/run-a64-%s.json" % (REPO, a.name), "w"), indent=1)
+    json.dump(out, open("%s/corpus/run-%s-%s.json" % (REPO, D, a.name), "w"), indent=1)
     ok = lambda x: x.get("install") == "OK" and x.get("launch") == "ok" and not x.get("fatal") and x.get("foreground")
-    print("corpus/run-a64-%s.json: %d apps, %d clean, %d abi, %d s" % (a.name, len(out), sum(map(ok, out)),
+    print("corpus/run-%s-%s.json: %d apps, %d clean, %d abi, %d s" % (D, a.name, len(out), sum(map(ok, out)),
                                                                    sum(x.get("install") == "ABI" for x in out), time.time() - t0))
 
 

@@ -16,6 +16,8 @@ Usage:
   behaviour-diff.py check-urls FILE        GET every https URL in a tracker CSV
 
 Only this file and docs/behaviour-tracker/ are written. Trees are read-only.
+guard_added is filtered: conditions on things our file does not have, or on a subject we already null-check,
+are dropped; default_changed only looks at real fields. Private and package methods are not compared.
 shortcut: regex parser, not javac. Overloads with the same erased types, anonymous
 classes and lambdas can alias; duplicate keys are counted and the first one is kept.
 """
@@ -133,6 +135,36 @@ def norm_cond(c):
     return re.sub(r'\s+', '', c)
 
 
+NULL_CMP = re.compile(r'([\w.\[\]]+(?:\(\))?)\s*[!=]=\s*null\b|\bnull\s*[!=]=\s*([\w.\[\]]+(?:\(\))?)')
+WORD = re.compile(r'(?<![\w.])[A-Za-z_]\w*')
+JAVA_WORDS = set('null true false this super new instanceof int long float boolean length size'.split())
+NOISE_FIELD = re.compile(r'TAG$|^(DEBUG|LOG|DBG|localLOGV|serialVersionUID)|TRANSACTION|_TRANSACT')
+
+
+def null_subjects(cond):
+    return set((a or b).replace('this.', '') for a, b in NULL_CMP.findall(cond))
+
+
+def guard_is_noise(fk, om):
+    """True for a newer-only condition that cannot be a missing guard here: it tests something
+    our file does not have (new feature, renamed field), or we already null-check the same thing."""
+    cond = fk[1]
+    body = om['body']
+    ids = set(WORD.findall(cond)) - JAVA_WORDS
+    if any(i not in om['idents'] for i in ids):
+        return True
+    subj = null_subjects(cond)
+    if fk[0] == 'NULLCHK' and subj:
+        ours = null_subjects(body)
+        # the subject must be used by our method, and at least one subject must be unchecked here
+        return not any(v not in ours and re.search(r'(?<![\w])%s(?![\w])' % re.escape(v), body) for v in subj)
+    return False
+
+
+def norm_literal(v):
+    return re.sub(r'<[\w,.?\[\] ]*>', '', re.sub(r'\s+', '', v)).replace('java.util.', '')
+
+
 def parse_file(path, rel, tree_name):
     with open(path, encoding='utf-8', errors='replace') as f:
         src = f.read()
@@ -170,6 +202,7 @@ def parse_file(path, rel, tree_name):
                         'body': (ob, cb), 'cls': enclosing_class(m.start())})
 
     src_lines = src.split('\n')
+    file_idents = set(re.findall(r'\b[A-Za-z_]\w*', s))
     results = {}
     dups = 0
     for md in methods:
@@ -199,13 +232,15 @@ def parse_file(path, rel, tree_name):
         hdr = line_of(md['start'])
         # jbr compat stubs are marked in a comment just above the header (see docs/04)
         stub = any('compat stub' in src_lines[i] for i in range(max(0, hdr - 6), hdr))
-        results[key] = {'line': hdr, 'feats': feats, 'stub': stub}
+        results[key] = {'line': hdr, 'feats': feats, 'stub': stub, 'body': body,
+                        'end': line_of(cb), 'idents': file_idents}
     # class-level field initialisers
     fields = {}
     for fm in FIELD_RE.finditer(s):
         pos = fm.start(1)
-        inside = any(md['body'][0] < pos < md['body'][1] for md in methods)
-        if inside or not enclosing_class(pos):
+        # a field sits at depth 1 of its class; deeper is a local of a method the regex does not parse
+        body_of = [a for n, a, b in classes if a <= pos <= b]
+        if not body_of or s.count('{', max(body_of), pos) - s.count('}', max(body_of), pos) != 1:
             continue
         key = (rel, enclosing_class(pos), '<field>' + fm.group(1))
         fields.setdefault(key, (line_of(pos), ' '.join(fm.group(2).split())))
@@ -219,7 +254,9 @@ def collect(tree_name, roots_rel, pkg_dirs):
     for pkg, kind, dirs in PACKAGES:
         if pkg_dirs and pkg not in pkg_dirs:
             continue
-        roots = [os.path.join(REPO, fw_root)] if kind == 'fw' else [os.path.join(REPO, r) for r in lc_roots]
+        base = fw_root[:-len('core/java')]
+        roots = ([os.path.join(REPO, base + s) for s in ('core/java', 'graphics/java', 'media/java')] if kind == 'fw'
+                 else [os.path.join(REPO, r) for r in lc_roots])
         for root in roots:
             for d in dirs:
                 full = os.path.join(root, d)
@@ -284,10 +321,11 @@ def run(newer, pkg_filter, out_path):
         pkg, cls, name, params = key
         o_feats, n_feats = om['feats'], nm['feats']
         for fk, (nline, kind) in n_feats.items():
-            if fk[0] in ('EARLY', 'NULLCHK') and fk not in o_feats:
+            if fk[0] in ('EARLY', 'NULLCHK') and fk not in o_feats and not guard_is_noise(fk, om):
                 rows.append(('guard_added', pkg, cls, name, '%s %s' % (fk[0], fk[1]),
                              om['file'], om['line'], nm['file'], nline, since_for(key, fk), om['stub']))
-            if fk[0] == 'CATCH' and fk not in o_feats:
+            if fk[0] == 'CATCH' and fk not in o_feats and not any(
+                    ('CATCH', e) in o_feats for e in ('Exception', 'Throwable')):
                 rows.append(('catch_added', pkg, cls, name, 'catch %s' % fk[1],
                              om['file'], om['line'], nm['file'], nline, since_for(key, fk), om['stub']))
             if fk[0] == 'THROW' and fk not in o_feats:
@@ -311,7 +349,7 @@ def run(newer, pkg_filter, out_path):
         if nv is None:
             continue
         fields_matched += 1
-        if ov['literal'] != nv['literal']:
+        if norm_literal(ov['literal']) != norm_literal(nv['literal']) and not NOISE_FIELD.search(key[2][len('<field>'):]):
             pkg, cls, name, _ = key
             rows.append(('default_changed', pkg, cls, name[len('<field>'):],
                          'ours=%s newer=%s' % (ov['literal'], nv['literal']),

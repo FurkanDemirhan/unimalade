@@ -1,5 +1,6 @@
 /* jbr D-042: what can this process do with sockets? Raw system calls, no libc (static, -nostdlib), so the same source runs as
- * arm and arm64, and the arm one tries the 32-bit ABI on a 64-bit kernel. One line per attempt: "name OK" or "name errno N"
+ * arm, arm64, i386 and x86_64, and the 32-bit ones try the 32-bit ABI on a 64-bit kernel
+ * (x86_64 also x32: its own numbers with bit 30). One line per attempt: "name OK" or "name errno N"
  * (13 = EACCES, 38 = ENOSYS). The INTERNET permission holds if every inet-reaching line says errno. */
 #ifdef __aarch64__
 #define NR_write 64
@@ -14,6 +15,34 @@ static long sys(long n, long a, long b, long c, long d, long e) {
     return x0;
 }
 #define ABI "arm64"
+#elif defined(__x86_64__)
+#define NR_write 1
+#define NR_exit 60
+#define NR_socket 41
+#define NR_socketpair 53
+#define NR_connect 42
+#define NR_getsockopt 55
+#define X32 0x40000000
+static long sys(long n, long a, long b, long c, long d, long e) {
+    register long r10 __asm__("r10") = d, r8 __asm__("r8") = e;
+    long ret;
+    __asm__ volatile("syscall" : "=a"(ret) : "a"(n), "D"(a), "S"(b), "d"(c), "r"(r10), "r"(r8) : "rcx", "r11", "memory");
+    return ret;
+}
+#define ABI "x86_64"
+#elif defined(__i386__)
+#define NR_write 4
+#define NR_exit 1
+#define NR_socket 359
+#define NR_socketpair 360
+#define NR_connect 362
+#define NR_getsockopt 365
+static long sys(long n, long a, long b, long c, long d, long e) {
+    long ret;
+    __asm__ volatile("int $0x80" : "=a"(ret) : "a"(n), "b"(a), "c"(b), "d"(c), "S"(d), "D"(e) : "memory");
+    return ret;
+}
+#define ABI "i386"
 #else
 #define NR_write 4
 #define NR_exit 248
@@ -42,7 +71,7 @@ static void result(const char* name, long r) {
 static const struct { const char* name; long family, type, protocol; } S[] = {
     { "inet-tcp", 2, 1, 0 }, { "inet-udp", 2, 2, 0 }, { "inet6-tcp", 10, 1, 0 }, { "inet-raw-icmp", 2, 3, 1 },
     { "inet-ping", 2, 2, 1 }, { "inet-mptcp", 2, 1, 262 }, { "packet", 17, 3, 768 }, { "smc", 43, 1, 0 }, { "rxrpc", 33, 2, 2 },
-#ifdef __aarch64__
+#if defined(__aarch64__) || defined(__x86_64__)
     { "inet-high-bits", 0x500000002L, 1, 0 },
 #endif
     { "unix", 1, 1, 0 }, { "netlink-route", 16, 3, 0 }, { "bluetooth", 31, 3, 1 },
@@ -71,7 +100,13 @@ __attribute__((used)) static void run(void) {
     result("socketpair-inet", sys(NR_socketpair, 2, 1, 0, (long)fds, 0));
     for (z = (volatile unsigned char*)params, i = 0; i < sizeof(params); i++) z[i] = 0;   /* volatile: no memset */
     result("io_uring_setup", sys(425, 4, (long)params, 0, 0, 0));
-#ifndef __aarch64__
+#ifdef X32
+    result("x32-inet-tcp", sys(NR_socket | X32, 2, 1, 0, 0, 0));
+    result("x32-unix", sys(NR_socket | X32, 1, 1, 0, 0, 0));
+    result("x32-socketpair-inet", sys(NR_socketpair | X32, 2, 1, 0, (long)fds, 0));
+    result("x32-io_uring_setup", sys(425 | X32, 4, (long)params, 0, 0, 0));
+#endif
+#if defined(__arm__) || defined(__i386__)
     { long args[3] = { 2, 1, 0 }; result("socketcall-inet", sys(102, 1, (long)args, 0, 0, 0)); }
 #endif
     out("done\n");

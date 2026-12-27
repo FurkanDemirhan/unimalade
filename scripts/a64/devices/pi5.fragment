@@ -1,0 +1,41 @@
+# On top of Raspberry Pi's bcm2712_defconfig (16 KB pages, C binder): everything the first start needs built in, since the
+# initramfs carries no modules. CONFIG_X=m at the end: built only for the QEMU test (test-qemu.sh), never put on the Pi.
+CONFIG_LOCALVERSION="-unimalade"
+CONFIG_DRM=y
+CONFIG_DRM_VC4=y
+CONFIG_DRM_V3D=y
+CONFIG_DRM_SIMPLEDRM=y
+CONFIG_DRM_FBDEV_EMULATION=y
+CONFIG_FRAMEBUFFER_CONSOLE=y
+# (FB_SIMPLE would take the boot loader framebuffer from simpledrm)
+# the firmware framebuffer: only when the vc4 overlay is left out (start-pi5.sh safe), the fallback picture
+CONFIG_FB_BCM2708=y
+# CONFIG_FB_SIMPLE is not set
+# vc4 has the HDMI audio and needs these built in
+CONFIG_SOUND=y
+CONFIG_SND=y
+CONFIG_SND_SOC=y
+CONFIG_I2C=y
+CONFIG_I2C_BRCMSTB=y
+# adb over the USB-C port
+CONFIG_USB_GADGET=y
+CONFIG_USB_DWC2=y
+CONFIG_USB_CONFIGFS=y
+CONFIG_USB_CONFIGFS_F_FS=y
+CONFIG_CONFIGFS_FS=y
+# Android userspace
+CONFIG_ANDROID_BINDER_IPC=y
+CONFIG_ANDROID_BINDERFS=y
+CONFIG_MEMFD_CREATE=y
+CONFIG_PM_WAKELOCKS=y
+CONFIG_SECCOMP=y
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+# QEMU virt: disk, network
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_MMIO=y
+CONFIG_VIRTIO_BLK=y
+CONFIG_VIRTIO_NET=y
+CONFIG_DRM_VIRTIO_GPU=m
+CONFIG_DRM_VGEM=m
+CONFIG_USB_DUMMY_HCD=m

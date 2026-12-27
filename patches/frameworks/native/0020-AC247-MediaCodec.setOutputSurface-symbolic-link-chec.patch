@@ -1,0 +1,264 @@
+From 59d6612ebb954c64ba477bae9eceba1d538037f0 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 17:11:43 +0300
+Subject: [PATCH] AC247: MediaCodec.setOutputSurface, symbolic link checks,
+ size checks for buffers from other processes
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Icc2cc38d915c86b2997d6e769d85cedb3d831ca4
+---
+ include/gui/BufferQueue.h          |  3 +++
+ include/gui/ISurfaceTexture.h      |  4 ++++
+ include/gui/SurfaceTextureClient.h |  3 +++
+ libs/binder/Parcel.cpp             |  9 +++++++--
+ libs/gui/BufferQueue.cpp           | 31 ++++++++++++++++++++++++++++++
+ libs/gui/ISurfaceTexture.cpp       | 31 ++++++++++++++++++++++++++++++
+ libs/gui/SurfaceTextureClient.cpp  | 14 ++++++++++++++
+ libs/ui/GraphicBuffer.cpp          | 17 +++++++++++-----
+ 8 files changed, 105 insertions(+), 7 deletions(-)
+
+diff --git a/include/gui/BufferQueue.h b/include/gui/BufferQueue.h
+index 9e265ba..8735b93 100644
+--- a/include/gui/BufferQueue.h
++++ b/include/gui/BufferQueue.h
+@@ -166,6 +166,9 @@ public:
+     // connected to the specified client API.
+     virtual status_t disconnect(int api);
+ 
++    // jbr [AC247]: see ISurfaceTexture::attachBuffer. Takes mMutex itself. Not virtual.
++    status_t attachToSlot(int* outSlot, const sp<GraphicBuffer>& buffer);
++
+     // dump our state in a String
+     virtual void dump(String8& result) const;
+     virtual void dump(String8& result, const char* prefix, char* buffer, size_t SIZE) const;
+diff --git a/include/gui/ISurfaceTexture.h b/include/gui/ISurfaceTexture.h
+index ae7c5c2..2e8c45e 100644
+--- a/include/gui/ISurfaceTexture.h
++++ b/include/gui/ISurfaceTexture.h
+@@ -185,6 +185,10 @@ public:
+     // This method will fail if the the SurfaceTexture is not currently
+     // connected to the specified client API.
+     virtual status_t disconnect(int api) = 0;
++
++    // jbr [AC247]: attachBuffer of Android 5, for MediaCodec.setOutputSurface. Puts a buffer of another queue into a free slot,
++    // owned by the client. Not virtual (BufferQueue is the only implementation), so no vtable changes.
++    status_t attachBuffer(int* outSlot, const sp<GraphicBuffer>& buffer);
+ };
+ 
+ // ----------------------------------------------------------------------------
+diff --git a/include/gui/SurfaceTextureClient.h b/include/gui/SurfaceTextureClient.h
+index 50fd1ba..4b01e17 100644
+--- a/include/gui/SurfaceTextureClient.h
++++ b/include/gui/SurfaceTextureClient.h
+@@ -49,6 +49,9 @@ public:
+ 
+     sp<ISurfaceTexture> getISurfaceTexture() const;
+ 
++    // jbr [AC247]: the buffer (of another window) joins this window, dequeued. Not virtual.
++    status_t attachBuffer(const sp<GraphicBuffer>& buffer);
++
+ protected:
+     SurfaceTextureClient();
+     virtual ~SurfaceTextureClient();
+diff --git a/libs/binder/Parcel.cpp b/libs/binder/Parcel.cpp
+index ff861e3..069b9be 100644
+--- a/libs/binder/Parcel.cpp
++++ b/libs/binder/Parcel.cpp
+@@ -1080,6 +1080,7 @@ native_handle* Parcel::readNativeHandle() const
+     if (err != NO_ERROR) return 0;
+ 
+     native_handle* h = native_handle_create(numFds, numInts);
++    if (h == NULL) return 0;   // jbr [AC247]
+     for (int i=0 ; err==NO_ERROR && i<numFds ; i++) {
+         h->data[i] = dup(readFileDescriptor());
+         if (h->data[i] < 0) err = BAD_VALUE;
+@@ -1141,7 +1142,7 @@ status_t Parcel::read(Flattenable& val) const
+ 
+     // payload
+     void const* buf = this->readInplace(PAD_SIZE(len));
+-    if (buf == NULL)
++    if (buf == NULL || fd_count > 1024)   // jbr [AC247]: more than a process can have
+         return BAD_VALUE;
+ 
+     int* fds = NULL;
+@@ -1152,7 +1153,11 @@ status_t Parcel::read(Flattenable& val) const
+     status_t err = NO_ERROR;
+     for (size_t i=0 ; i<fd_count && err==NO_ERROR ; i++) {
+         fds[i] = dup(this->readFileDescriptor());
+-        if (fds[i] < 0) err = BAD_VALUE;
++        if (fds[i] < 0) {
++            err = BAD_VALUE;
++            while (i-- > 0) close(fds[i]);   // jbr [AC247]: an app must not fill our descriptor table
++            break;
++        }
+     }
+ 
+     if (err == NO_ERROR) {
+diff --git a/libs/gui/BufferQueue.cpp b/libs/gui/BufferQueue.cpp
+index 086e298..1fc1b14 100644
+--- a/libs/gui/BufferQueue.cpp
++++ b/libs/gui/BufferQueue.cpp
+@@ -702,6 +702,37 @@ status_t BufferQueue::disconnect(int api) {
+     return err;
+ }
+ 
++// jbr [AC247]
++status_t BufferQueue::attachToSlot(int* outSlot, const sp<GraphicBuffer>& buffer) {
++    Mutex::Autolock lock(mMutex);
++    if (mAbandoned || mConnectedApi == NO_CONNECTED_API || buffer == NULL) {
++        ST_LOGE("attachBuffer: not connected or abandoned");
++        return NO_INIT;
++    }
++    const int maxBufferCount = getMaxBufferCountLocked();
++    for (int i = 0; i < maxBufferCount; i++) {
++        BufferSlot& slot(mSlots[i]);
++        if (slot.mBufferState != BufferSlot::FREE || slot.mGraphicBuffer != NULL) {
++            continue;
++        }
++        // the producer (a video decoder) cannot take a new buffer later: dequeueBuffer must not replace this one
++        // because this consumer asks for usage bits the buffer was not allocated with
++        buffer->usage |= mConsumerUsageBits;
++        slot.mGraphicBuffer = buffer;
++        slot.mBufferState = BufferSlot::DEQUEUED;
++        slot.mRequestBufferCalled = true;
++        slot.mAcquireCalled = false;
++        slot.mFrameNumber = 0;
++        slot.mEglDisplay = EGL_NO_DISPLAY;
++        slot.mEglFence = EGL_NO_SYNC_KHR;
++        slot.mFence.clear();
++        *outSlot = i;
++        return NO_ERROR;
++    }
++    ST_LOGE("attachBuffer: no free slot (%d)", maxBufferCount);
++    return -EBUSY;
++}
++
+ void BufferQueue::dump(String8& result) const
+ {
+     char buffer[1024];
+diff --git a/libs/gui/ISurfaceTexture.cpp b/libs/gui/ISurfaceTexture.cpp
+index a0b1e74..cc74027 100644
+--- a/libs/gui/ISurfaceTexture.cpp
++++ b/libs/gui/ISurfaceTexture.cpp
+@@ -25,6 +25,7 @@
+ #include <binder/Parcel.h>
+ #include <binder/IInterface.h>
+ 
++#include <gui/BufferQueue.h>
+ #include <gui/ISurfaceTexture.h>
+ 
+ namespace android {
+@@ -40,6 +41,7 @@ enum {
+     SET_SYNCHRONOUS_MODE,
+     CONNECT,
+     DISCONNECT,
++    ATTACH_BUFFER,   // jbr [AC247]
+ };
+ 
+ 
+@@ -184,6 +186,23 @@ public:
+ 
+ IMPLEMENT_META_INTERFACE(SurfaceTexture, "android.gui.SurfaceTexture");
+ 
++// jbr [AC247]
++status_t ISurfaceTexture::attachBuffer(int* outSlot, const sp<GraphicBuffer>& buffer) {
++    sp<IBinder> binder = asBinder();
++    if (binder->localBinder() != NULL) {
++        return static_cast<BufferQueue*>(this)->BufferQueue::attachToSlot(outSlot, buffer);
++    }
++    Parcel data, reply;
++    data.writeInterfaceToken(ISurfaceTexture::getInterfaceDescriptor());
++    data.write(*buffer);
++    status_t result = binder->transact(ATTACH_BUFFER, data, &reply);
++    if (result != NO_ERROR) {
++        return result;
++    }
++    *outSlot = reply.readInt32();
++    return reply.readInt32();
++}
++
+ // ----------------------------------------------------------------------
+ 
+ status_t BnSurfaceTexture::onTransact(
+@@ -283,6 +302,18 @@ status_t BnSurfaceTexture::onTransact(
+             reply->writeInt32(res);
+             return NO_ERROR;
+         } break;
++        case ATTACH_BUFFER: {   // jbr [AC247]
++            CHECK_INTERFACE(ISurfaceTexture, data, reply);
++            sp<GraphicBuffer> buffer(new GraphicBuffer());
++            status_t res = data.read(*buffer);
++            int slot = -1;
++            if (res == NO_ERROR) {
++                res = static_cast<BufferQueue*>(this)->attachToSlot(&slot, buffer);
++            }
++            reply->writeInt32(slot);
++            reply->writeInt32(res);
++            return NO_ERROR;
++        } break;
+     }
+     return BBinder::onTransact(code, data, reply, flags);
+ }
+diff --git a/libs/gui/SurfaceTextureClient.cpp b/libs/gui/SurfaceTextureClient.cpp
+index afdbf04..fddd056 100644
+--- a/libs/gui/SurfaceTextureClient.cpp
++++ b/libs/gui/SurfaceTextureClient.cpp
+@@ -667,6 +667,20 @@ int SurfaceTextureClient::setBuffersTimestamp(int64_t timestamp)
+     return NO_ERROR;
+ }
+ 
++// jbr [AC247]
++status_t SurfaceTextureClient::attachBuffer(const sp<GraphicBuffer>& buffer) {
++    Mutex::Autolock lock(mMutex);
++    int slot = -1;
++    status_t err = mSurfaceTexture->attachBuffer(&slot, buffer);
++    if (err == OK) {
++        if (slot < 0 || slot >= NUM_BUFFER_SLOTS) {
++            return BAD_VALUE;
++        }
++        mSlots[slot].buffer = buffer;
++    }
++    return err;
++}
++
+ void SurfaceTextureClient::freeAllBuffers() {
+     for (int i = 0; i < NUM_BUFFER_SLOTS; i++) {
+         mSlots[i].buffer = 0;
+diff --git a/libs/ui/GraphicBuffer.cpp b/libs/ui/GraphicBuffer.cpp
+index b9cab85..eb0b4e4 100644
+--- a/libs/ui/GraphicBuffer.cpp
++++ b/libs/ui/GraphicBuffer.cpp
+@@ -229,11 +229,14 @@ status_t GraphicBuffer::unflatten(void const* buffer, size_t size,
+     const size_t numFds  = buf[6];
+     const size_t numInts = buf[7];
+ 
+-    const size_t sizeNeeded = (8 + numInts) * sizeof(int);
+-    if (size < sizeNeeded) return NO_MEMORY;
+-
+-    size_t fdCountNeeded = 0;
+-    if (count < fdCountNeeded) return NO_MEMORY;
++    // jbr [AC247]: the sizes come from another process (CVE-2015-1474); since attachBuffer that can be any app
++    const size_t maxNumber = 4096;
++    if (numFds >= maxNumber || numInts >= maxNumber
++            || size < (8 + numInts) * sizeof(int) || count < numFds) {
++        ALOGE("unflatten: bad sizes: %zu fds of %zu, %zu ints in %zu bytes", numFds, count, numInts, size);
++        for (size_t i = 0; i < count; i++) close(fds[i]);
++        return BAD_VALUE;
++    }
+ 
+     if (handle) {
+         // free previous handle if any
+@@ -247,6 +250,10 @@ status_t GraphicBuffer::unflatten(void const* buffer, size_t size,
+         format = buf[4];
+         usage  = buf[5];
+         native_handle* h = native_handle_create(numFds, numInts);
++        if (!h) {
++            for (size_t i = 0; i < count; i++) close(fds[i]);
++            return NO_MEMORY;
++        }
+         memcpy(h->data,          fds,     numFds*sizeof(int));
+         memcpy(h->data + numFds, &buf[8], numInts*sizeof(int));
+         handle = h;
+-- 
+2.56.1
+

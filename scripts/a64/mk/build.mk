@@ -1,6 +1,7 @@
-# Minimal Android build system for arm64: includes the real 5.1 Android.mk files and turns their LOCAL_* variables into rules.
+# Minimal Android build system for arm64 and x86_64 (ARCH=): includes the real 5.1 Android.mk files and turns their LOCAL_* variables into rules.
 # cwd = ref/android-5.1 (read-only), outputs in $(OUT). Usage: make -f build.mk MK=<this dir> MKFILES="bionic/libc/Android.mk ..." <targets>
-TARGET_ARCH := arm64
+ARCH ?= arm64
+TARGET_ARCH := $(ARCH)
 TARGET_CPU_VARIANT := generic
 TARGET_CPU_SMP := true
 TARGET_BUILD_VARIANT := user
@@ -12,7 +13,19 @@ MALLOC_IMPL := dlmalloc
 PLATFORM_SDK_VERSION := 22
 HOST_OS := linux
 OUT ?= /work/out
+ifeq ($(ARCH),x86_64)
+TC := /work/gcc/bin/x86_64-linux-android-
+UAPI_ASM := asm-x86
+LIBM_INC := amd64
+LD_EMU := elf_x86_64
+CFG := /work/cfg
+else
 TC := /work/gcc/bin/aarch64-linux-android-
+UAPI_ASM := asm-arm64
+LIBM_INC := arm64
+LD_EMU := aarch64linux
+CFG := build/core/combo/include/arch/linux-arm64
+endif
 CC := $(TC)gcc
 CXX := $(TC)g++
 AR := $(TC)ar
@@ -40,12 +53,11 @@ all-makefiles-under =
 first-makefiles-under =
 all-subdir-makefiles =
 
-GLOBAL_INC := $(BC)/arch-arm64/include $(BC)/include bionic/libstdc++/include $(BC)/kernel/uapi $(BC)/kernel/uapi/asm-arm64 \
-  bionic/libm/include bionic/libm/include/arm64 system/core/include libnativehelper/include
-CFG := build/core/combo/include/arch/linux-arm64
+GLOBAL_INC := $(BC)/arch-$(ARCH)/include $(BC)/include bionic/libstdc++/include $(BC)/kernel/uapi $(BC)/kernel/uapi/$(UAPI_ASM) \
+  bionic/libm/include bionic/libm/include/$(LIBM_INC) system/core/include libnativehelper/include
 GLOBAL_CFLAGS := -DANDROID -DNDEBUG -O2 -g0 -w -fPIC -fno-strict-aliasing -fstack-protector -ffunction-sections -fdata-sections -funwind-tables \
   -Wa,--noexecstack -fno-short-enums -no-canonical-prefixes -fno-canonical-system-headers -fno-strict-volatile-bitfields -include $(CFG)/AndroidConfig.h -I$(CFG)
-GLOBAL_LDFLAGS := -Wl,-z,noexecstack -Wl,-z,relro -Wl,-z,now -Wl,-maarch64linux
+GLOBAL_LDFLAGS := -Wl,-z,noexecstack -Wl,-z,relro -Wl,-z,now -Wl,-m$(LD_EMU)
 # 16 KB pages: segments are 64 KB aligned already, but the RELRO end follows common-page-size (4 KB by default)
 ifneq ($(A64_PAGE16),)
 GLOBAL_LDFLAGS += -Wl,-z,common-page-size=16384

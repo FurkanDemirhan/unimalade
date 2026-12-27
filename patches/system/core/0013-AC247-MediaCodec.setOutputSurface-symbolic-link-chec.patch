@@ -1,0 +1,33 @@
+From f14b79ab3147763f260da2f0c80ebc419316617d Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 17:11:43 +0300
+Subject: [PATCH] AC247: MediaCodec.setOutputSurface, symbolic link checks,
+ size checks for buffers from other processes
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Id899115736aa2868f1c685b509de60281c633029
+---
+ libcutils/native_handle.c | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/libcutils/native_handle.c b/libcutils/native_handle.c
+index 4089968..87abac5 100644
+--- a/libcutils/native_handle.c
++++ b/libcutils/native_handle.c
+@@ -27,8 +27,11 @@
+ 
+ native_handle_t* native_handle_create(int numFds, int numInts)
+ {
+-    native_handle_t* h = malloc(
+-            sizeof(native_handle_t) + sizeof(int)*(numFds+numInts));
++    native_handle_t* h;
++    // jbr [AC247]: sizes may come from another process (CVE-2015-1474, 1528)
++    if (numFds < 0 || numInts < 0 || numFds > 1024 || numInts > 4096) return NULL;
++    h = malloc(sizeof(native_handle_t) + sizeof(int)*(numFds+numInts));
++    if (h == NULL) return NULL;
+ 
+     h->version = sizeof(native_handle_t);
+     h->numFds = numFds;
+-- 
+2.56.1
+

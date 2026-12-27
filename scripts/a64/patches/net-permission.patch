@@ -2,8 +2,8 @@ jbr D-042: enforce the INTERNET permission where the kernel has no paranoid netw
 docs/spikes/A64-kernel74.md. Apply to aosp-art with patch -p1 (also after 64bit-clean.patch and mainline-kernel.patch).
 
 diff -ruN a/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp b/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp
---- a/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp	2026-12-26 13:14:26
-+++ b/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp	2026-12-26 13:37:57
+--- a/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp	2026-12-27 17:03:04
++++ b/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp	2026-12-27 17:03:04
 @@ -44,6 +44,9 @@
  #include <private/android_filesystem_config.h>
  #include <utils/String8.h>
@@ -14,17 +14,46 @@ diff -ruN a/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp b/framew
  #include <inttypes.h>
  
  #include "android_runtime/AndroidRuntime.h"
-@@ -457,6 +460,75 @@
+@@ -457,6 +460,105 @@
    }
  }
  
 +// jbr (D-042): the INTERNET permission on kernels without Android's paranoid network patch (mainline). The permission is
 +// membership of group inet; Android kernels refuse internet sockets to everyone else, mainline lets everyone open them.
 +// struct seccomp_data: int nr; u32 arch; u64 ip; u64 args[6]. Numbers are spelled out: the 4.2.2 headers lack most of them,
-+// and the filter needs both ARM architectures whatever this library is built for (an app may exec the other kind).
++// and the filter needs every ABI the CPU can run, whatever this library is built for (an app may exec another kind):
++// ARM and ARM64, or x86_64 (with x32, whose numbers carry 0x40000000) and i386.
 +#define JBR_AID_INET 3003
 +#define JBR_AT(at, k, to) BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, (k), (to) - (at) - 1, 0)
 +static bool InstallSocketFilter() {
++#if defined(__x86_64__) || defined(__i386__)
++  enum { X64 = 4, I386 = 10, FAMILY = 16, ALLOW = 20, DENY = 21, NOSYS = 22 };
++  struct sock_filter filter[] = {
++    /*  0 */ BPF_STMT(BPF_LD | BPF_W | BPF_ABS, 4),                   // arch
++    /*  1 */ JBR_AT(1, 0xC000003E, X64),                             // AUDIT_ARCH_X86_64 (x32 too)
++    /*  2 */ JBR_AT(2, 0x40000003, I386),                            // AUDIT_ARCH_I386: int 0x80 of any process
++    /*  3 */ BPF_STMT(BPF_RET | BPF_K, 0),                           // any other ABI: kill
++    /*  4 */ BPF_STMT(BPF_LD | BPF_W | BPF_ABS, 0),                   // nr
++    /*  5 */ BPF_STMT(BPF_ALU | BPF_AND | BPF_K, ~0x40000000u),       // x32: these three share the numbers
++    /*  6 */ JBR_AT(6, 41, FAMILY),                                  // socket
++    /*  7 */ JBR_AT(7, 53, FAMILY),                                  // socketpair
++    /*  8 */ JBR_AT(8, 425, NOSYS),                                  // io_uring_setup: a ring can open sockets
++    /*  9 */ BPF_STMT(BPF_RET | BPF_K, 0x7fff0000),
++    /* 10 */ BPF_STMT(BPF_LD | BPF_W | BPF_ABS, 0),
++    /* 11 */ JBR_AT(11, 359, FAMILY),                                // socket
++    /* 12 */ JBR_AT(12, 360, FAMILY),                                // socketpair
++    /* 13 */ JBR_AT(13, 102, DENY),                                  // socketcall: family is behind a pointer
++    /* 14 */ JBR_AT(14, 425, NOSYS),
++    /* 15 */ BPF_STMT(BPF_RET | BPF_K, 0x7fff0000),
++    /* 16 */ BPF_STMT(BPF_LD | BPF_W | BPF_ABS, 16),                  // args[0], low word: the address family
++    /* 17 */ JBR_AT(17, 1, ALLOW),                                   // AF_UNIX. Allow list, as below
++    /* 18 */ JBR_AT(18, 16, ALLOW),                                  // AF_NETLINK
++    /* 19 */ BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 31, 0, DENY - 20),  // AF_BLUETOOTH
++    /* 20 */ BPF_STMT(BPF_RET | BPF_K, 0x7fff0000),
++    /* 21 */ BPF_STMT(BPF_RET | BPF_K, 0x00050000 | EACCES),
++    /* 22 */ BPF_STMT(BPF_RET | BPF_K, 0x00050000 | ENOSYS),
++  };
++#else
 +  enum { ARM = 4, ARM64 = 10, FAMILY = 15, ALLOW = 19, DENY = 20, NOSYS = 21 };
 +  struct sock_filter filter[] = {
 +    /*  0 */ BPF_STMT(BPF_LD | BPF_W | BPF_ABS, 4),                   // arch
@@ -50,6 +79,7 @@ diff -ruN a/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp b/framew
 +    /* 20 */ BPF_STMT(BPF_RET | BPF_K, 0x00050000 | EACCES),
 +    /* 21 */ BPF_STMT(BPF_RET | BPF_K, 0x00050000 | ENOSYS),
 +  };
++#endif
 +  struct sock_fprog prog = { sizeof(filter) / sizeof(filter[0]), filter };
 +  // still root: no PR_SET_NO_NEW_PRIVS needed, so su keeps working
 +  return prctl(PR_SET_SECCOMP, 2 /* SECCOMP_MODE_FILTER */, &prog) == 0;
@@ -90,7 +120,7 @@ diff -ruN a/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp b/framew
  // Utility routine to fork zygote and specialize the child process.
  static pid_t ForkAndSpecializeCommon(JNIEnv* env, uid_t uid, gid_t gid, jintArray javaGids,
                                       jint debug_flags, jobjectArray javaRlimits,
-@@ -514,6 +586,8 @@
+@@ -514,6 +616,8 @@
        ALOGE("setresgid(%d) failed", gid);
        RuntimeAbort(env);
      }

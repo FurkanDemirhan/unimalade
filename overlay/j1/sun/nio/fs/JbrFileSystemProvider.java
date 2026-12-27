@@ -201,7 +201,8 @@ public final class JbrFileSystemProvider extends FileSystemProvider {
     // jbr [AC196]: delete() removes a link itself, not the directory behind it
     private static boolean isLink(File f) throws IOException {
         File parent = f.getAbsoluteFile().getParentFile();
-        if (parent == null) return false;
+        // jbr [AC247]: "dir/." is the directory, never a link
+        if (parent == null || f.getName().equals(".") || f.getName().equals("..")) return false;
         File c = new File(parent.getCanonicalFile(), f.getName());
         return !c.getCanonicalPath().equals(c.getAbsolutePath());
     }
@@ -283,7 +284,8 @@ public final class JbrFileSystemProvider extends FileSystemProvider {
         final File f = file(path);
         if (!f.exists()) throw new NoSuchFileException(path.toString());
         final boolean dir = f.isDirectory(), reg = f.isFile();
-        final boolean link = !f.getAbsolutePath().equals(canonical(f)) && Arrays.asList(LinkOption.values()).size() > 0 && options.length > 0;
+        // jbr [AC247]: only the last name may be the link; /data/user/0 above every app's files is one itself
+        final boolean link = options.length > 0 && isLink(f);
         final long size = f.length(), mtime = f.lastModified();
         final Object key = canonical(f);
         return (A) new BasicFileAttributes() {

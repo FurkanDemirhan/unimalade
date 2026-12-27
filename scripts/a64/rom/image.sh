@@ -2,13 +2,14 @@
 # Inside the container: initramfs from the built system -> $O/initrd-rom.gz
 set -e
 ulimit -c 0
-O=${OUT_DIR:-/work/rom-out}; P=$O/target/product/qemu_arm64; W=/w/scripts/a64/rom/image
+ARCH=${ARCH:-arm64}; D=a64; ABI=arm64-v8a; [ $ARCH = arm64 ] || { D=x64; ABI=$ARCH; }
+O=${OUT_DIR:-/work/rom-out}; P=$O/target/product/qemu_$ARCH; W=/w/scripts/a64/rom/image
 T=$(mktemp -d /tmp/rom.XXXXXX); chmod 755 $T; mkdir -p $T/sbin $T/proc $T/sys $T/dev $T/data $T/etc $T/system $T/storage/sdcard0 $T/mnt/asec $T/mnt/obb; ln -s storage/sdcard0 $T/sdcard
 cp -a $P/system/bin $P/system/lib $T/system/
 ln -s lib $T/system/lib64
 mkdir -p $T/system/etc $T/system/lib/egl; cp /aosp/device/jbr/qemu_arm/egl.cfg $T/system/lib/egl/
 cp $P/root/init $T/init; ln -s ../init $T/sbin/ueventd
-cp /w/artifacts/scratch/a64/dl/busybox/busybox $T/sbin/busybox; ln -s busybox $T/sbin/sh
+cp /w/artifacts/scratch/$D/dl/busybox/busybox $T/sbin/busybox; ln -s busybox $T/sbin/sh
 cp $W/init.rc $W/test.sh $T/
 cp /aosp/system/core/rootdir/ueventd.rc $T/
 printf 'ro.sf.lcd_density=160\ndebug.sf.nobootanimation=1\nro.secure=0\nro.debuggable=1\nservice.adb.tcp.port=5555\n' > $T/default.prop
@@ -25,7 +26,7 @@ for t in $(sed -n 's/^TOOL(\(.*\))$/\1/p' $P/obj/EXECUTABLES/toolbox_intermediat
 A=/work/out; S=/o/target/product/qemu_arm/system
 for l in libart libart-compiler libjavacore libicuuc-jbr libicui18n-jbr libnativehelper libc++ libcrypto libexpat; do [ -f $T/system/lib/$l.so ] || cp $A/lib/$l.so $T/system/lib/; done
 cp $A/bin/dex2oat $T/system/bin/; cp $A/bin/dalvikvm64 $T/system/bin/dalvikvm
-F=$T/system/framework; mkdir -p $F/arm64 $T/system/usr/icu $T/system/usr/share/zoneinfo $T/data/dalvik-cache/arm64
+F=$T/system/framework; mkdir -p $F/$ARCH $T/system/usr/icu $T/system/usr/share/zoneinfo $T/data/dalvik-cache/$ARCH
 cp $S/usr/icu/icudt*.dat $T/system/usr/icu/; cp $S/usr/share/zoneinfo/* $T/system/usr/share/zoneinfo/
 # converted jars (scripts/a64/rom/java.sh): with them the whole boot class path and the framework start, else only the three libcore jars
 JARS=/w/artifacts/scratch/a64/m4/jars
@@ -41,11 +42,11 @@ if [ -f $JARS/framework.jar ]; then
   mkdir -p $T/system/app; for a in SettingsProvider SystemUI Launcher2 Settings DefaultContainerService FusedLocation InputDevices \
     ContactsProvider MediaProvider CalendarProvider DownloadProvider UserDictionaryProvider TelephonyProvider ApplicationsProvider \
     KeyChain CertInstaller PackageInstaller Contacts Calendar DeskClock Calculator HTMLViewer; do cp $S/app/$a.apk $T/system/app/; done
-  sed 's/^ro.product.cpu.abi=.*/ro.product.cpu.abi=arm64-v8a/; /^ro.product.cpu.abi2=/d; s/^dalvik.vm.heapsize=.*/dalvik.vm.heapsize=256m/' $S/build.prop > $T/system/build.prop
+  sed 's/^ro.product.cpu.abi=.*/ro.product.cpu.abi='$ABI'/; /^ro.product.cpu.abi2=/d; s/^dalvik.vm.heapsize=.*/dalvik.vm.heapsize=256m/' $S/build.prop > $T/system/build.prop
   # (startsurfaceflinger: init starts it, or system_server runs a second one; DRM has one master)
   # what this image does not have: bluetooth (qemu), netd, vold, audioflinger (hand-native.py stubs it out), conscrypt, keyguard
   printf 'ro.kernel.qemu=1\nsystem_init.startnetd=0\nsystem_init.startsurfaceflinger=0\nro.lockscreen.disable.default=true\npersist.sys.jbr.tls=legacy\n' >> $T/system/build.prop
-  cp $W/zygote.sh $T/; cat $W/framework.rc >> $T/init.rc
+  cp $W/zygote.sh $T/; sed "s/arm64/$ARCH/g" $W/framework.rc >> $T/init.rc
   # the command line tools (pm, am, input ...) and, for adb shell and adb install, the class path in init's environment
   # (no shebang line in them, and busybox looks for /bin/sh then)
   for c in pm am input settings monkey svc; do (echo '#!/system/bin/sh'; cat $S/bin/$c) > $T/system/bin/$c; done; mkdir -p $T/cache
@@ -57,7 +58,7 @@ fi
 echo "export BOOTCLASSPATH=$BCP" > $T/bcp.sh
 mkdir $T.java; javac -nowarn -source 1.7 -target 1.7 -bootclasspath /o/target/common/obj/JAVA_LIBRARIES/core_intermediates/classes.jar -d $T.java $W/../java/Hello.java
 /o/host/linux-x86/bin/dx --dex --output=$T/hello.jar $T.java
-cp $W/art.sh $T/
+sed "s/arm64/$ARCH/g" $W/art.sh > $T/art.sh
 chmod 755 $T/init $T/sbin/busybox $T/system/bin/*
 (cd $T && find . | cpio -o -H newc -R 0:0 2>/dev/null | gzip -1) > $O/initrd-rom.gz
 ls -l $O/initrd-rom.gz

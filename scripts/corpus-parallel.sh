@@ -20,7 +20,7 @@ while [ $i -lt $N ]; do
 done
 wait
 python3 - "$R" "$TAG" "$N" <<'PY'
-import json, sys
+import json, os, sys
 R, tag, n = sys.argv[1], sys.argv[2], int(sys.argv[3]); out = []
 for i in range(n):
     try: out += json.load(open("%s/corpus/run-%s-s%d.json" % (R, tag, i)))
@@ -28,5 +28,7 @@ for i in range(n):
 json.dump(out, open("%s/corpus/run-%s.json" % (R, tag), "w"), indent=1)
 ok = lambda x: x.get("install") == "OK" and x.get("launch") == "ok" and not x.get("fatal") and x.get("foreground")
 print("merged corpus/run-%s.json: %d apps, %d clean" % (tag, len(out), sum(ok(x) for x in out)))
+for i in range(n):
+    if not os.path.exists("%s/corpus/run-%s-s%d.json" % (R, tag, i)): print("SHARD %d DID NOT RUN: the result is not complete, see /tmp/corpus-%s-s%d.log" % (i, tag, i))
 PY
 echo corpus-finished

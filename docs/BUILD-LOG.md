@@ -916,3 +916,13 @@ Real regression: `com.eblan.launcher` crashed because `UserManager.isUserRunning
 
 ### 2026-12-27 — a source file changed during a build (r159)
 `ProcessList.java` was edited while the image was building: `services.jar` had the new value, `boot.oat` (made earlier in the same run) the old one, and the phone runs `boot.oat`. Never touch `aosp-art` between `apistubs` and `chain end`. When a change seems to have no effect, compare the time of `boot.oat` with the file.
+
+### 2026-12-27 — device images (arm64, `docs/spikes/DEVICES-MAINLINE.md`)
+- Picture skewed at 720 px width: gralloc pads the stride to 32 pixels with `ro.jbr.gfx`, the framebuffer rows were not padded
+  (640 hid it). `patches/gfx-kms-card.patch`.
+- llvmpipe SIGSEGV on `/dev/graphics/fb0`: Mesa sizes an imported fd with `lseek`; fbdev has none. Also an 8-bit fbdev. Same patch:
+  32-bit shadow buffer copied to the screen.
+- `mkbootimg` (osm0sis) and `dtbtool-exynos` do not build with their Makefiles under gcc 14: compiled directly.
+- `adb shell` in a bare ramdisk: `ptmx` returns ENOENT until `devpts` is mounted.
+- A background loop started before `switch_root` keeps running in the deleted root: kill it first.
+- `zsh`/`set -e` trap: `diff` returns 1 and ends an `&&` chain that writes a patch.

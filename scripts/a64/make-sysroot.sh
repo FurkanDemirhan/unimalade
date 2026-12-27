@@ -2,7 +2,10 @@
 # Host script: boot class path jars, ICU data, tzdata and bench.jar -> jbr-a64 /work/sysroot (copied into the initramfs by run-vm.sh).
 # The boot jars come from the ROM build (jbr-out-art, read-only). Also leaves artifacts/scratch/a64/out/bench.jar for the 32-bit comparison. 
 R=$(cd "$(dirname "$0")/../.." && pwd)
-exec docker run --rm -i --name jbr-a64-sysroot -v jbr-a64:/work -v jbr-out-art:/out:ro -v "$R:/w:ro" -v "$R/artifacts/scratch/a64/out:/o" jbr-builder sh -es <<'IN'
+. "$R/scripts/a64/arch.sh"
+V="-v jbr-a64:/work"; [ -z "$A64_SUB" ] || V="--mount type=volume,src=jbr-a64,dst=/work,volume-subpath=$A64_SUB"
+mkdir -p "$R/artifacts/scratch/$D/out"
+exec docker run --rm -i --name jbr-$D-sysroot --platform linux/amd64 $V -v jbr-out-art:/out:ro -v "$R:/w:ro" -v "$R/artifacts/scratch/$D/out:/o" jbr-builder sh -es <<'IN'
 S=/work/sysroot; rm -rf $S; mkdir -p $S/system/framework $S/system/usr/icu $S/system/usr/share/zoneinfo $S/data/local
 # the ROM's own boot jars (core.jar with the Java 8 library, dex 037): patch-art.sh A36 hard-codes its String/Class vtable sizes
 for j in core jbr-legacy-net bouncycastle; do cp /out/target/product/qemu_arm/system/framework/$j.jar $S/system/framework/; done

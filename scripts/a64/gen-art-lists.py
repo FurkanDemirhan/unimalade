@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read the source lists from a (patched) ART 5.1 tree, write ART/lists.mk for art.mk and generate the operator<< sources.
-usage (in the build container): gen-art-lists.py /work/artsrc/art"""
+usage (in the build container): gen-art-lists.py /work/artsrc/art [ARCH]"""
 import os, re, subprocess, sys
 A = sys.argv[1]
 
@@ -23,7 +23,7 @@ def expand(var, d):
     return res
 
 rt, cp = lists(A + "/runtime/Android.mk"), lists(A + "/compiler/Android.mk")
-runtime = sum((expand(v, rt) for v in ("LIBART_COMMON_SRC_FILES", "LIBART_TARGET_SRC_FILES", "LIBART_TARGET_SRC_FILES_arm64", "LIBART_GCC_ONLY_SRC_FILES")), [])
+runtime = sum((expand(v, rt) for v in ("LIBART_COMMON_SRC_FILES", "LIBART_TARGET_SRC_FILES", "LIBART_TARGET_SRC_FILES_" + (sys.argv[2] if len(sys.argv) > 2 else "arm64"), "LIBART_GCC_ONLY_SRC_FILES")), [])
 compiler = sum((expand(k, cp) for k in cp if k.startswith("LIBART_COMPILER_SRC_FILES")), [])
 compiler = [x for x in compiler if not any(o in x for o in ("llvm/", "sea_ir/", "portable/", "mclinker"))]   # optional back ends, off in 5.1
 out = {"ART_RT_SRC": runtime, "ART_CP_SRC": compiler,

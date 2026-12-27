@@ -8,6 +8,10 @@ S=/w/scripts/a64/tests/net; H=/o/host/linux-x86; export PATH=$H/bin:$PATH LD_LIB
 F="-Os -static -nostdlib -ffreestanding -fno-stack-protector -fno-builtin"
 /w/aosp-4.2.2/prebuilts/gcc/linux-x86/arm/arm-eabi-4.6/bin/arm-eabi-gcc $F -march=armv7-a -marm -fomit-frame-pointer $S/net_test.c -o /d/net_test32
 /work/gcc/bin/aarch64-linux-android-gcc $F $S/net_test.c -o /d/net_test64
+# x86 pair, once scripts/a64/build-userspace.sh ran with ARCH=x86_64 (its toolchain)
+X=/work/x64/gcc/bin/x86_64-linux-android-gcc
+[ ! -x $X ] || { G="$F -fno-pie -fomit-frame-pointer -mstackrealign"   # _start has no return address on the stack
+  $X $G $S/net_test.c -o /d/net_test_x64; $X -m32 $G $S/net_test.c -o /d/net_test_x86; }
 J=/o/target/common/obj/JAVA_LIBRARIES
 for v in with without; do
   T=$(mktemp -d); mkdir $T/classes
