@@ -17,6 +17,16 @@ Running log of spikes, build failures and fixes. Newest first. Keep entries shor
 - Follow-up: <anything left>
 ```
 
+## 2026-12-27 AC250: Cromite WebView on the arm64 image
+| fault | fix |
+|---|---|
+| `Resource ID #0x20c0007` not found | app-id (0x7f) resources must become 0x02 as a library, also in the provider's own context |
+| `Chrome_InProcGp` SIGSEGV at 0 | arm64 `eglGetProcAddress` gave NULL for every unknown name (no forwarders): `egl-forwarders.patch` |
+| theme shadow painted with a squeezed page | 4.2.2 HWUI keeps what it believes is bound: restore texture unit and buffers after the functor |
+| CJK not wrapped, `Intl.Segmenter` and Wikipedia crash the renderer | signapk leaves the APK unaligned and ICU maps `icudtl.dat` out of it: `zipalign` |
+| converted jars wrong after sources changed | `scan.sh`'s `diags.json` holds line numbers: rescan changed units (`DIAGS=`) |
+| `setup.sh` re-copying a stage undid `arm64.patch` | the stage goes into a fresh tree only, before the patches |
+
 ## Spike results
 
 Environment: Colima 0.10.3, `--vm-type vz --vz-rosetta --mount-type virtiofs --cpu 9 --memory 40 --disk 200`, docker CLI (legacy builder; buildx plugin not wired).

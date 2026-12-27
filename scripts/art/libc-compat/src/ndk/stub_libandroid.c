@@ -20,18 +20,18 @@ void* AFont_getLocale() { return (void*) 0; }
 int AFont_getWeight() { return -1; }
 int AFont_isItalic() { return -1; }
 void* AHardwareBuffer_acquire() { return (void*) 0; }
-void* AHardwareBuffer_allocate() { return (void*) 0; }
+int AHardwareBuffer_allocate() { return -38; }   /* jbr [AC250]: -ENOSYS; "0" was success without a buffer */
 int AHardwareBuffer_describe() { return -1; }
-int AHardwareBuffer_fromHardwareBuffer() { return -1; }
+void* AHardwareBuffer_fromHardwareBuffer() { return (void*) 0; }
 int AHardwareBuffer_getNativeHandle() { return -1; }
-int AHardwareBuffer_isSupported() { return -1; }
+int AHardwareBuffer_isSupported() { return 0; }   /* jbr [AC250]: -1 read as true */
 int AHardwareBuffer_lock() { return -1; }
 int AHardwareBuffer_lockAndGetInfo() { return -1; }
 int AHardwareBuffer_lockPlanes() { return -1; }
 int AHardwareBuffer_recvHandleFromUnixSocket() { return -1; }
 int AHardwareBuffer_release() { return -1; }
 int AHardwareBuffer_sendHandleToUnixSocket() { return -1; }
-int AHardwareBuffer_toHardwareBuffer() { return -1; }
+void* AHardwareBuffer_toHardwareBuffer() { return (void*) 0; }
 int AHardwareBuffer_unlock() { return -1; }
 int AMotionEvent_getHistoricalOrientation() { return -1; }
 int AMotionEvent_getHistoricalRawX() { return -1; }
@@ -59,12 +59,12 @@ int ASensor_isDirectChannelTypeSupported() { return -1; }
 int ASensor_isWakeUpSensor() { return -1; }
 int ASharedMemory_dupFromJava() { return -1; }
 void* ASurfaceControl_create() { return (void*) 0; }
-int ASurfaceControl_createFromWindow() { return -1; }
+void* ASurfaceControl_createFromWindow() { return (void*) 0; }
 int ASurfaceControl_release() { return -1; }
 void* ASurfaceTexture_acquireANativeWindow() { return (void*) 0; }
 int ASurfaceTexture_attachToGLContext() { return -1; }
 int ASurfaceTexture_detachFromGLContext() { return -1; }
-int ASurfaceTexture_fromSurfaceTexture() { return -1; }
+void* ASurfaceTexture_fromSurfaceTexture() { return (void*) 0; }
 int ASurfaceTexture_getTimestamp() { return -1; }
 int ASurfaceTexture_getTransformMatrix() { return -1; }
 int ASurfaceTexture_release() { return -1; }

@@ -1,0 +1,35 @@
+/* arm64 libjbrdlext: only what Cromite 153 imports and the 5.1 bionic + ROM libraries lack (artifacts/cromite-webview/img/missing), so
+ * that the preload replaces nothing. */
+{ global:
+  AFont_close;
+  AFont_getAxisCount;
+  AFont_getAxisTag;
+  AFont_getAxisValue;
+  AFont_getCollectionIndex;
+  AFont_getFontFilePath;
+  AFont_getLocale;
+  AFont_getWeight;
+  AFont_isItalic;
+  AHardwareBuffer_fromHardwareBuffer;
+  AHardwareBuffer_recvHandleFromUnixSocket;
+  AHardwareBuffer_sendHandleToUnixSocket;
+  AMotionEvent_getHistoricalTouchMajor;
+  ANativeWindow_toSurface;
+  ASystemFontIterator_close;
+  ASystemFontIterator_next;
+  ASystemFontIterator_open;
+  __system_property_read_callback;
+  android_get_device_api_level;
+  android_res_nquery;
+  android_res_nresult;
+  futimes;
+  in6addr_any;
+  in6addr_loopback;
+  posix_madvise;
+  posix_spawn;
+  posix_spawnp;
+  getifaddrs; freeifaddrs; getrandom; pthread_mutexattr_setprotocol;
+  /* the stubs' AHardwareBuffer (the ROM libraries have none) */
+  AHardwareBuffer_acquire; AHardwareBuffer_allocate; AHardwareBuffer_describe; AHardwareBuffer_isSupported;
+  AHardwareBuffer_lock; AHardwareBuffer_lockPlanes; AHardwareBuffer_release; AHardwareBuffer_unlock;
+local: *; };

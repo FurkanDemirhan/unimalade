@@ -29,7 +29,7 @@ cp $A/bin/dex2oat $T/system/bin/; cp $A/bin/dalvikvm64 $T/system/bin/dalvikvm
 F=$T/system/framework; mkdir -p $F/$ARCH $T/system/usr/icu $T/system/usr/share/zoneinfo $T/data/dalvik-cache/$ARCH
 cp $S/usr/icu/icudt*.dat $T/system/usr/icu/; cp $S/usr/share/zoneinfo/* $T/system/usr/share/zoneinfo/
 # converted jars (scripts/a64/rom/java.sh): with them the whole boot class path and the framework start, else only the three libcore jars
-JARS=/w/artifacts/scratch/a64/m4/jars
+JARS=/w/artifacts/scratch/a64/${M4:-m4}/jars
 if [ -f $JARS/framework.jar ]; then
   BL=$(sed -n 's/^ *export BOOTCLASSPATH //p' /aosp/system/core/rootdir/init.rc | head -1 | tr : ' ')
   cp $S/framework/*.jar $S/framework/framework-res.apk $F/; cp $JARS/*.jar $F/

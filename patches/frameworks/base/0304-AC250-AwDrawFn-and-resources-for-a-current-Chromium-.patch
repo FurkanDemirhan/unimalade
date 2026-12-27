@@ -1,0 +1,707 @@
+From c014bb77cf4ecafb1f4a4ab2771b2ece261e1390 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 22:45:43 +0300
+Subject: [PATCH] AC250: AwDrawFn and resources for a current Chromium WebView,
+ off by default
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ic929e58371069f46ef251c2fcad378614e379ec4
+---
+ core/java/android/view/HardwareRenderer.java  |  18 ++
+ core/java/android/webkit/WebViewDelegate.java |  23 ++-
+ core/java/android/webkit/WebViewFactory.java  |   4 -
+ data/fonts/fonts.mk                           |   1 +
+ data/fonts/fonts.xml                          |  83 ++++++++
+ include/androidfw/AssetManager.h              |   3 +
+ include/androidfw/ResourceTypes.h             |  21 +-
+ libs/androidfw/AssetManager.cpp               |  25 ++-
+ libs/androidfw/ResourceTypes.cpp              |   8 +-
+ native/webview/plat_support/Android.mk        |   4 +-
+ native/webview/plat_support/draw_fn.h         |  68 +++++++
+ native/webview/plat_support/draw_functor.cpp  | 188 ++++++++++++++++++
+ native/webview/plat_support/plat_support.cpp  |   6 +-
+ 13 files changed, 434 insertions(+), 18 deletions(-)
+ create mode 100644 data/fonts/fonts.xml
+ create mode 100644 native/webview/plat_support/draw_fn.h
+ create mode 100644 native/webview/plat_support/draw_functor.cpp
+
+diff --git a/core/java/android/view/HardwareRenderer.java b/core/java/android/view/HardwareRenderer.java
+index b5143e15..23ce4b44 100644
+--- a/core/java/android/view/HardwareRenderer.java
++++ b/core/java/android/view/HardwareRenderer.java
+@@ -497,6 +497,15 @@ public abstract class HardwareRenderer {
+      */
+     abstract boolean attachFunctor(View.AttachInfo attachInfo, int functor);
+ 
++    /**
++     * jbr [AC250]: makes the UI thread's HWUI context current so that a WebView can free its GL objects. The next
++     * frame binds its window surface again. False if nothing was ever drawn with HWUI.
++     * @hide
++     */
++    public static boolean jbrMakeContextCurrent() {
++        return Gl20Renderer.jbrUseContext();
++    }
++
+     /** jbr [WebView]: runs the functor now in the window's GL context; 0 only asks whether it can. */
+     boolean jbrInvokeFunctor(int functor) {
+         return false;
+@@ -1660,6 +1669,15 @@ public abstract class HardwareRenderer {
+             return true;
+         }
+ 
++        /** jbr [AC250]: this thread's context, current on a pbuffer; false if it has none. */
++        static boolean jbrUseContext() {
++            if (sEgl == null || sEglDisplay == null) return false;
++            Gl20RendererEglContext context = (Gl20RendererEglContext) sEglContextStorage.get();
++            if (context == null) return false;
++            usePbufferSurface(context.getContext());
++            return context.getContext().equals(sEgl.eglGetCurrentContext());
++        }
++
+         private static void usePbufferSurface(EGLContext eglContext) {
+             synchronized (sPbufferLock) {
+                 // Create a temporary 1x1 pbuffer so we have a context
+diff --git a/core/java/android/webkit/WebViewDelegate.java b/core/java/android/webkit/WebViewDelegate.java
+index e5865950..5028005a 100644
+--- a/core/java/android/webkit/WebViewDelegate.java
++++ b/core/java/android/webkit/WebViewDelegate.java
+@@ -11,9 +11,12 @@ import android.content.Context;
+ import android.content.res.Resources;
+ import android.graphics.Canvas;
+ import android.net.http.ErrorStrings;
++import android.os.Handler;
++import android.os.Looper;
+ import android.os.SystemProperties;
+ import android.os.Trace;
+ import android.view.HardwareCanvas;
++import android.view.HardwareRenderer;
+ import android.view.View;
+ import android.view.ViewRootImpl;
+ 
+@@ -78,11 +81,27 @@ public final class WebViewDelegate {
+         callDrawGlFunction(canvas, nativeDrawGLFunctor);
+     }
+ 
++    // jbr [AC250]: Android 10's AwDrawFn draw path. The functor lives in libwebviewchromium_plat_support, which wraps it
++    // as a 4.2.2 HWUI functor and registers the two natives below when the provider loads it.
+     public void drawWebViewFunctor(Canvas canvas, int functor) {
+-        // AwDrawFn is the Android 10 render path; providers only select it when SDK_INT >= 29.
+-        throw new UnsupportedOperationException("No WebView draw functor on this platform");
++        final long nativeFunctor = nativeGetFunctor(functor);
++        if (nativeFunctor != 0) callDrawGlFunction(canvas, nativeFunctor);
+     }
+ 
++    /** Called by plat_support when the provider releases a functor, on any thread. */
++    private static void jbrReleaseFunctor(final int functor) {
++        new Handler(Looper.getMainLooper()).post(new Runnable() {
++            @Override
++            public void run() {
++                nativeDestroyFunctor(functor, HardwareRenderer.jbrMakeContextCurrent());
++            }
++        });
++    }
++
++    private static native long nativeGetFunctor(int functor);
++
++    private static native void nativeDestroyFunctor(int functor, boolean contextCurrent);
++
+     public void detachDrawGlFunctor(View containerView, long nativeDrawGLFunctor) {
+         ViewRootImpl root = containerView.getViewRootImpl();
+         if (nativeDrawGLFunctor != 0 && root != null) {
+diff --git a/core/java/android/webkit/WebViewFactory.java b/core/java/android/webkit/WebViewFactory.java
+index 55dc32c8..e9bc2b39 100644
+--- a/core/java/android/webkit/WebViewFactory.java
++++ b/core/java/android/webkit/WebViewFactory.java
+@@ -152,10 +152,6 @@ public final class WebViewFactory {
+         if (UserHandle.getAppId(Process.myUid()) < Process.FIRST_APPLICATION_UID) return null;
+         Application app = ActivityThread.currentApplication();
+         if (app == null) return null;
+-        // shortcut: an app that was told SDK_INT >= 29 would make the provider draw through
+-        // AwDrawFn, which 4.2.2 has not; add drawWebViewFunctor() when such an app needs it.
+-        if (Build.VERSION.SDK_INT >= 29) return null;
+-
+         StrictMode.ThreadPolicy oldPolicy = StrictMode.allowThreadDiskReads();
+         try {
+             PackageInfo info = app.getPackageManager().getPackageInfo(packageName,
+diff --git a/data/fonts/fonts.mk b/data/fonts/fonts.mk
+index 875795ac..ec7a84e7 100644
+--- a/data/fonts/fonts.mk
++++ b/data/fonts/fonts.mk
+@@ -16,6 +16,7 @@
+ 
+ PRODUCT_COPY_FILES := \
+     frameworks/base/data/fonts/system_fonts.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/system_fonts.xml \
++    frameworks/base/data/fonts/fonts.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/fonts.xml \
+     frameworks/base/data/fonts/fallback_fonts.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/fallback_fonts.xml
+ 
+ PRODUCT_PACKAGES := \
+diff --git a/data/fonts/fonts.xml b/data/fonts/fonts.xml
+new file mode 100644
+index 00000000..218b1ff4
+--- /dev/null
++++ b/data/fonts/fonts.xml
+@@ -0,0 +1,83 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- jbr [AC250]: the font list in Android 5+ form. Chromium of today reads only this one; system_fonts.xml and
++     fallback_fonts.xml stay for the platform. -->
++<familyset version="23">
++    <family name="sans-serif">
++        <font weight="300" style="normal">Roboto-Light.ttf</font>
++        <font weight="300" style="italic">Roboto-LightItalic.ttf</font>
++        <font weight="400" style="normal">Roboto-Regular.ttf</font>
++        <font weight="400" style="italic">Roboto-Italic.ttf</font>
++        <font weight="700" style="normal">Roboto-Bold.ttf</font>
++        <font weight="700" style="italic">Roboto-BoldItalic.ttf</font>
++    </family>
++    <alias name="arial" to="sans-serif" />
++    <alias name="helvetica" to="sans-serif" />
++    <alias name="verdana" to="sans-serif" />
++    <family name="sans-serif-condensed">
++        <font weight="400" style="normal">RobotoCondensed-Regular.ttf</font>
++        <font weight="400" style="italic">RobotoCondensed-Italic.ttf</font>
++        <font weight="700" style="normal">RobotoCondensed-Bold.ttf</font>
++        <font weight="700" style="italic">RobotoCondensed-BoldItalic.ttf</font>
++    </family>
++    <family name="serif">
++        <font weight="400" style="normal">DroidSerif-Regular.ttf</font>
++        <font weight="400" style="italic">DroidSerif-Italic.ttf</font>
++        <font weight="700" style="normal">DroidSerif-Bold.ttf</font>
++        <font weight="700" style="italic">DroidSerif-BoldItalic.ttf</font>
++    </family>
++    <alias name="times" to="serif" />
++    <alias name="times new roman" to="serif" />
++    <family name="monospace">
++        <font weight="400" style="normal">DroidSansMono.ttf</font>
++    </family>
++    <alias name="courier" to="monospace" />
++    <alias name="courier new" to="monospace" />
++    <family>
++        <font weight="400" style="normal">DroidNaskh-Regular.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">DroidSansEthiopic-Regular.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">DroidSansHebrew-Regular.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">DroidSansThai.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">DroidSansArmenian.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">DroidSansGeorgian.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">DroidSansDevanagari-Regular.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">Lohit-Bengali.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">DroidSansTamil-Regular.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">Lohit-Telugu.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">Lohit-Kannada.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">AnjaliNewLipi-light.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">NanumGothic.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">AndroidEmoji.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">DroidSansFallback.ttf</font>
++    </family>
++    <family>
++        <font weight="400" style="normal">MTLmr3m.ttf</font>
++    </family>
++</familyset>
+diff --git a/include/androidfw/AssetManager.h b/include/androidfw/AssetManager.h
+index a4eaf1ec..ec10722e 100644
+--- a/include/androidfw/AssetManager.h
++++ b/include/androidfw/AssetManager.h
+@@ -227,6 +227,9 @@ private:
+         String8 path;
+         FileType type;
+         String8 idmap;
++        bool jbrLibrary;   // jbr [AC250]: added with addAssetPathAsSharedLibrary()
++
++        asset_path() : jbrLibrary(false) { }
+     };
+ 
+     Asset* openInPathLocked(const char* fileName, AccessMode mode,
+diff --git a/include/androidfw/ResourceTypes.h b/include/androidfw/ResourceTypes.h
+index cceea375..6fa40716 100644
+--- a/include/androidfw/ResourceTypes.h
++++ b/include/androidfw/ResourceTypes.h
+@@ -615,21 +615,28 @@ struct ResXMLTree_attribute
+ };
+ 
+ // jbr [AC239]: shared-library resources (Android 10's DynamicRefTable, cut down to what one hosted
+-// WebView needs). A package built with id 0x00 is loaded as 0x02.
++// WebView needs). A package built with id 0x00 is loaded as 0x02, and [AC250] so is one built with
++// the application id 0x7f when it is added as a library (aapt2 --app-as-shared-lib, as Chromium's
++// WebView of today is).
+ // shortcut: one shared library per table, no RES_TABLE_LIBRARY_TYPE lookup between libraries; add
+ // per-library ids and Android's lookup table when a second one appears.
+ #define JBR_LIB_PACKAGE_ID 0x02
+ 
+-// Resource id of a reference inside the library itself (0x00TTEEEE, type not 0) -> 0x02TTEEEE.
++// Set once a library that was built as an application (0x7f) is loaded.
++extern bool gJbrLibraryBuiltAsApp;
++
++// Resource id of a reference inside the library itself (0x00TTEEEE or 0x7fTTEEEE, type not 0)
++// -> 0x02TTEEEE. Only used on the library's own tables and XML files.
+ inline uint32_t jbrLibId(uint32_t id) {
+-    return (id & 0xff000000) == 0 && (id & 0x00ff0000) != 0
+-            ? id | (JBR_LIB_PACKAGE_ID << 24) : id;
++    return ((id & 0xff000000) == 0 || (id & 0xff000000) == 0x7f000000) && (id & 0x00ff0000) != 0
++            ? (id & 0x00ffffff) | (JBR_LIB_PACKAGE_ID << 24) : id;
+ }
+ 
+ // aapt sorted attributes as 0x00 (library) before 0x01 (framework); every merge of attribute
+ // lists compares with this so that order still holds after the id became 0x02.
++// A library built as 0x7f was sorted after the framework, where 0x02 is too: nothing to undo.
+ inline uint32_t jbrAttrOrder(uint32_t id) {
+-    return (id >> 24) == JBR_LIB_PACKAGE_ID ? id & 0x00ffffff : id;
++    return (id >> 24) == JBR_LIB_PACKAGE_ID && !gJbrLibraryBuiltAsApp ? id & 0x00ffffff : id;
+ }
+ 
+ inline void jbrFixLibValue(Res_value* v) {   // host byte order
+@@ -1324,6 +1331,8 @@ public:
+ 
+     // jbr [AC239]: did the table added with this cookie hold a shared library?
+     bool jbrIsLibrary(void* cookie) const;
++    // jbr [AC250]: tables added while this is set belong to a shared library, whatever their id
++    void jbrSetAddingLibrary(bool adding) { mJbrAddingLibrary = adding; }
+ 
+     status_t getError() const;
+ 
+@@ -1611,6 +1620,8 @@ private:
+ 
+     struct bag_set;
+ 
++    bool mJbrAddingLibrary;
++
+     status_t add(const void* data, size_t size, void* cookie,
+                  Asset* asset, bool copyData, const Asset* idmap);
+ 
+diff --git a/libs/androidfw/AssetManager.cpp b/libs/androidfw/AssetManager.cpp
+index 491f1a19..5cbb115b 100644
+--- a/libs/androidfw/AssetManager.cpp
++++ b/libs/androidfw/AssetManager.cpp
+@@ -630,11 +630,28 @@ bool AssetManager::addAssetPathAsSharedLibrary(const String8& path, void** cooki
+     if (!addAssetPath(path, &added)) {
+         return false;
+     }
++
++    AutoMutex _l(mLock);
++    if ((size_t)added > before) {
++        mAssetPaths.editItemAt((size_t)added - 1).jbrLibrary = true;
++    } else if (!mAssetPaths.itemAt((size_t)added - 1).jbrLibrary) {
++        // jbr [AC250]: the package's own context has it as an application (0x7f). The provider's code was rewritten to
++        // the library's ids (0x02) and uses that context too, so it gets the APK a second time, as a library.
++        asset_path again = mAssetPaths.itemAt((size_t)added - 1);
++        again.jbrLibrary = true;
++        size_t i = 0;
++        while (i < mAssetPaths.size() && !(mAssetPaths.itemAt(i).jbrLibrary && mAssetPaths.itemAt(i).path == again.path)) i++;
++        if (i == mAssetPaths.size()) {
++            mAssetPaths.add(again);
++            added = (void*)(i + 1);
++        } else {
++            added = (void*)(i + 1);
++            before = mAssetPaths.size();
++        }
++    }
+     if (cookie) {
+         *cookie = added;
+     }
+-
+-    AutoMutex _l(mLock);
+     // Without a table yet getResTable() reads the new path with the others. A path we had already
+     // is in the table. Else append, keeping "table index == cookie - 1".
+     if (mResources == NULL || (size_t)added <= before) {
+@@ -649,11 +666,13 @@ bool AssetManager::addAssetPathAsSharedLibrary(const String8& path, void** cooki
+         }
+     }
+     mResources->lock();
++    mResources->jbrSetAddingLibrary(true);
+     if (ass != NULL && ass != kExcludedAsset) {
+         mResources->add(ass, added, false);
+     } else {
+         mResources->add(&kEmptyResTable, sizeof(kEmptyResTable), added);
+     }
++    mResources->jbrSetAddingLibrary(false);
+     mResources->unlock();
+     return true;
+ }
+@@ -740,7 +759,9 @@ const ResTable* AssetManager::getResTable(bool required) const
+                 rt->add(sharedRes);
+             } else {
+                 ALOGV("Parsing resources for %s", ap.path.string());
++                rt->jbrSetAddingLibrary(ap.jbrLibrary);   // jbr [AC250]
+                 rt->add(ass, (void*)(i+1), !shared, idmap);
++                rt->jbrSetAddingLibrary(false);
+             }
+ 
+             if (!shared) {
+diff --git a/libs/androidfw/ResourceTypes.cpp b/libs/androidfw/ResourceTypes.cpp
+index 47450e6e..8764a51d 100644
+--- a/libs/androidfw/ResourceTypes.cpp
++++ b/libs/androidfw/ResourceTypes.cpp
+@@ -2730,9 +2730,12 @@ void ResTable::Theme::dumpToLog() const
+     }
+ }
+ 
++bool gJbrLibraryBuiltAsApp = false;   // jbr [AC250]
++
+ ResTable::ResTable()
+     : mError(NO_INIT)
+ {
++    mJbrAddingLibrary = false;
+     memset(&mParams, 0, sizeof(mParams));
+     memset(mPackageMap, 0, sizeof(mPackageMap));
+     //ALOGI("Creating ResTable %p\n", this);
+@@ -2741,6 +2744,7 @@ ResTable::ResTable()
+ ResTable::ResTable(const void* data, size_t size, void* cookie, bool copyData)
+     : mError(NO_INIT)
+ {
++    mJbrAddingLibrary = false;
+     memset(&mParams, 0, sizeof(mParams));
+     memset(mPackageMap, 0, sizeof(mPackageMap));
+     add(data, size, cookie, copyData);
+@@ -5104,7 +5108,9 @@ status_t ResTable::parsePackage(const ResTable_package* const pkg,
+     Package* package = NULL;
+     PackageGroup* group = NULL;
+     uint32_t id = idmap_id != 0 ? idmap_id : dtohl(pkg->id);
+-    if (id == 0) {   // jbr [AC239]: a shared library
++    // jbr [AC239]: a shared library. [AC250]: or an application package added as one
++    if (id == 0 || (id == 0x7f && mJbrAddingLibrary)) {
++        if (id == 0x7f) gJbrLibraryBuiltAsApp = true;
+         const size_t idx = mPackageMap[JBR_LIB_PACKAGE_ID];
+         char16_t libName[sizeof(pkg->name)/sizeof(char16_t)];
+         strcpy16_dtoh(libName, pkg->name, sizeof(pkg->name)/sizeof(char16_t));
+diff --git a/native/webview/plat_support/Android.mk b/native/webview/plat_support/Android.mk
+index 552f08c9..2244b121 100644
+--- a/native/webview/plat_support/Android.mk
++++ b/native/webview/plat_support/Android.mk
+@@ -5,7 +5,7 @@ LOCAL_PATH := $(call my-dir)
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := libwebviewchromium_plat_support
+ LOCAL_MODULE_TAGS := optional
+-LOCAL_SRC_FILES := plat_support.cpp
++LOCAL_SRC_FILES := plat_support.cpp draw_functor.cpp
+ LOCAL_C_INCLUDES := $(JNI_H_INCLUDE) frameworks/base/include
+-LOCAL_SHARED_LIBRARIES := libcutils liblog libui libutils
++LOCAL_SHARED_LIBRARIES := libcutils libGLESv2 liblog libui libutils
+ include $(BUILD_SHARED_LIBRARY)
+diff --git a/native/webview/plat_support/draw_fn.h b/native/webview/plat_support/draw_fn.h
+new file mode 100644
+index 00000000..6fb6e114
+--- /dev/null
++++ b/native/webview/plat_support/draw_fn.h
+@@ -0,0 +1,68 @@
++// Copyright 2018 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++//
++// jbr [AC250]: android_webview/public/browser/draw_fn.h of Chromium 153.0.8010.37, cut down to what an OpenGL ES host
++// of version 2 uses: no Vulkan, no overlays (ASurfaceControl). The layouts of what is left are unchanged.
++#ifndef ANDROID_WEBVIEW_PUBLIC_BROWSER_DRAW_FN_H_
++#define ANDROID_WEBVIEW_PUBLIC_BROWSER_DRAW_FN_H_
++
++extern "C" {
++
++// 2 = sync, GL draw with colour space, context destroyed and destroyed. A provider asks for 3 and 4 only if it sees them.
++static const int kAwDrawFnVersion = 2;
++
++struct AwDrawFn_OnSyncParams {
++  int version;
++  bool apply_force_dark;
++};
++
++struct AwDrawFn_DrawGLParams {
++  int version;
++  int clip_left;
++  int clip_top;
++  int clip_right;
++  int clip_bottom;
++  int width;
++  int height;
++  bool deprecated_0;
++  float transform[16];   // column-based, surface pixels
++  float transfer_function_g;
++  float transfer_function_a;
++  float transfer_function_b;
++  float transfer_function_c;
++  float transfer_function_d;
++  float transfer_function_e;
++  float transfer_function_f;
++  float color_space_toXYZD50[9];
++  // Version 3 adds overlay fields here; a provider reads them only if version >= 3.
++};
++
++typedef void AwDrawFn_OnSync(int functor, void* data, AwDrawFn_OnSyncParams* params);
++typedef void AwDrawFn_OnContextDestroyed(int functor, void* data);
++typedef void AwDrawFn_OnDestroyed(int functor, void* data);
++typedef void AwDrawFn_DrawGL(int functor, void* data, AwDrawFn_DrawGLParams* params);
++
++// The callbacks used here are the first four of the provider's struct.
++struct AwDrawFnFunctorCallbacks {
++  AwDrawFn_OnSync* on_sync;
++  AwDrawFn_OnContextDestroyed* on_context_destroyed;
++  AwDrawFn_OnDestroyed* on_destroyed;
++  AwDrawFn_DrawGL* draw_gl;
++};
++
++enum AwDrawFnRenderMode {
++  AW_DRAW_FN_RENDER_MODE_OPENGL_ES = 0,
++  AW_DRAW_FN_RENDER_MODE_VULKAN = 1,
++};
++
++struct AwDrawFnFunctionTable {
++  int version;
++  AwDrawFnRenderMode (*query_render_mode)(void);
++  int (*create_functor)(void* data, AwDrawFnFunctorCallbacks* functor_callbacks);
++  void (*release_functor)(int functor);
++};
++
++}  // extern "C"
++
++#endif  // ANDROID_WEBVIEW_PUBLIC_BROWSER_DRAW_FN_H_
+diff --git a/native/webview/plat_support/draw_functor.cpp b/native/webview/plat_support/draw_functor.cpp
+new file mode 100644
+index 00000000..61abab76
+--- /dev/null
++++ b/native/webview/plat_support/draw_functor.cpp
+@@ -0,0 +1,188 @@
++/*
++ * SPDX-License-Identifier: Apache-2.0
++ *
++ * jbr [AC250]: AwDrawFn (the only way a Chromium built for Android 10+ draws on a hardware canvas) over 4.2.2's HWUI
++ * Functor. Android 10 has a render thread and reference counted functors in HWUI; here the UI thread renders, so sync
++ * and draw follow each other, and a functor the provider released stays allocated as an empty one (a display list may
++ * still name it).
++ */
++
++#define LOG_TAG "webviewchromium_plat_support"
++
++#include <jni.h>
++#include <pthread.h>
++#include <string.h>
++
++#include <GLES2/gl2.h>
++
++#include <private/hwui/DrawGlInfo.h>
++#include <utils/Functor.h>
++#include <utils/Log.h>
++
++#include "draw_fn.h"
++
++#define NELEM(x) ((int) (sizeof(x) / sizeof((x)[0])))
++
++namespace android {
++namespace {
++
++JavaVM* g_vm = NULL;
++jclass g_delegate = NULL;              // android.webkit.WebViewDelegate
++jmethodID g_release = NULL;            // static void jbrReleaseFunctor(int)
++
++// Android 10's HWUI forgets its GL state after a functor; 4.2.2's keeps what it believes is bound (Caches). Without this
++// the next thing it draws over the WebView samples the provider's textures.
++void restoreHwuiState() {
++    glActiveTexture(GL_TEXTURE0);
++    glBindBuffer(GL_ARRAY_BUFFER, 0);
++    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
++    glUseProgram(0);
++    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++}
++
++class DrawFunctor : public Functor {
++public:
++    DrawFunctor(int handle, void* data, const AwDrawFnFunctorCallbacks& callbacks)
++            : mHandle(handle), mData(data), mCallbacks(callbacks), mDrawn(false), mDestroyed(false),
++              mNext(NULL) {}
++
++    // UI thread, which owns HWUI's GL context here
++    virtual status_t operator ()(int what, void* data) {
++        using uirenderer::DrawGlInfo;
++        if (what != DrawGlInfo::kModeDraw || mDestroyed) return DrawGlInfo::kStatusDone;
++        const DrawGlInfo* info = reinterpret_cast<const DrawGlInfo*>(data);
++
++        AwDrawFn_OnSyncParams sync = { kAwDrawFnVersion, false };
++        mCallbacks.on_sync(mHandle, mData, &sync);
++
++        AwDrawFn_DrawGLParams params;
++        memset(&params, 0, sizeof(params));
++        params.version = kAwDrawFnVersion;
++        params.clip_left = info->clipLeft;
++        params.clip_top = info->clipTop;
++        params.clip_right = info->clipRight;
++        params.clip_bottom = info->clipBottom;
++        params.width = info->width;
++        params.height = info->height;
++        for (int i = 0; i < NELEM(params.transform); ++i) params.transform[i] = info->transform[i];
++        // 4.2.2 draws sRGB only: the transfer function and the D50 adapted primaries of sRGB (skcms)
++        static const float kSrgb[7] = { 2.4f, 1 / 1.055f, 0.055f / 1.055f, 1 / 12.92f, 0.04045f, 0, 0 };
++        static const float kSrgbToXyzD50[9] = {
++            0.436065674f, 0.385147095f, 0.143066406f,
++            0.222488403f, 0.716873169f, 0.060607910f,
++            0.013916016f, 0.097076416f, 0.714096069f };
++        memcpy(&params.transfer_function_g, kSrgb, sizeof(kSrgb));
++        memcpy(params.color_space_toXYZD50, kSrgbToXyzD50, sizeof(kSrgbToXyzD50));
++        mDrawn = true;
++        mCallbacks.draw_gl(mHandle, mData, &params);
++        restoreHwuiState();
++        return DrawGlInfo::kStatusDone;
++    }
++
++    void destroy(bool contextCurrent) {
++        if (mDestroyed) return;
++        mDestroyed = true;
++        if (mDrawn) {
++            if (!contextCurrent) ALOGW("WebView functor %d destroyed without its GL context", mHandle);
++            mCallbacks.on_context_destroyed(mHandle, mData);
++        }
++        mCallbacks.on_destroyed(mHandle, mData);
++    }
++
++    const int mHandle;
++    void* const mData;
++    const AwDrawFnFunctorCallbacks mCallbacks;
++    bool mDrawn;
++    bool mDestroyed;
++    DrawFunctor* mNext;
++};
++
++// shortcut: one DrawFunctor (about 80 bytes) per WebView ever created stays; reuse would need HWUI to say when no
++// display list names it any more.
++pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
++DrawFunctor* g_functors = NULL;
++int g_next_handle = 1;
++
++DrawFunctor* Find(int handle) {
++    pthread_mutex_lock(&g_lock);
++    DrawFunctor* f = g_functors;
++    while (f != NULL && f->mHandle != handle) f = f->mNext;
++    pthread_mutex_unlock(&g_lock);
++    return f;
++}
++
++AwDrawFnRenderMode QueryRenderMode() {
++    return AW_DRAW_FN_RENDER_MODE_OPENGL_ES;
++}
++
++int CreateFunctor(void* data, AwDrawFnFunctorCallbacks* callbacks) {
++    pthread_mutex_lock(&g_lock);
++    DrawFunctor* f = new DrawFunctor(g_next_handle++, data, *callbacks);
++    f->mNext = g_functors;
++    g_functors = f;
++    pthread_mutex_unlock(&g_lock);
++    return f->mHandle;
++}
++
++// Any thread. on_destroyed deletes the provider's object, which is still on the stack here, and needs HWUI's context:
++// the framework calls back on the UI thread.
++void ReleaseFunctor(int handle) {
++    JNIEnv* env = NULL;
++    bool attached = false;
++    if (g_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_4) != JNI_OK) {
++        if (g_vm->AttachCurrentThread(&env, NULL) != JNI_OK) return;
++        attached = true;
++    }
++    env->CallStaticVoidMethod(g_delegate, g_release, handle);
++    if (env->ExceptionCheck()) {
++        env->ExceptionDescribe();
++        env->ExceptionClear();
++    }
++    if (attached) g_vm->DetachCurrentThread();
++}
++
++jlong GetDrawFnFunctionTable(JNIEnv*, jclass) {
++    static AwDrawFnFunctionTable table = { kAwDrawFnVersion, &QueryRenderMode, &CreateFunctor, &ReleaseFunctor };
++    return reinterpret_cast<intptr_t>(&table);
++}
++
++jlong GetFunctor(JNIEnv*, jclass, jint handle) {
++    DrawFunctor* f = Find(handle);
++    if (f == NULL || f->mDestroyed) return 0;
++    return reinterpret_cast<intptr_t>(static_cast<Functor*>(f));
++}
++
++void DestroyFunctor(JNIEnv*, jclass, jint handle, jboolean contextCurrent) {
++    DrawFunctor* f = Find(handle);
++    if (f != NULL) f->destroy(contextCurrent);
++}
++
++const JNINativeMethod kProviderMethods[] = {
++    { "nativeGetFunctionTable", "()J", reinterpret_cast<void*>(GetDrawFnFunctionTable) },
++};
++
++const JNINativeMethod kDelegateMethods[] = {
++    { "nativeGetFunctor", "(I)J", reinterpret_cast<void*>(GetFunctor) },
++    { "nativeDestroyFunctor", "(IZ)V", reinterpret_cast<void*>(DestroyFunctor) },
++};
++
++}  // namespace
++
++// Android 9 and older providers have no DrawFunctor class: then there is nothing to register.
++bool RegisterDrawFunctor(JavaVM* vm, JNIEnv* env) {
++    jclass provider = env->FindClass("com/android/webview/chromium/DrawFunctor");
++    if (provider == NULL) {
++        env->ExceptionClear();
++        return true;
++    }
++    jclass delegate = env->FindClass("android/webkit/WebViewDelegate");
++    if (delegate == NULL) return false;
++    g_vm = vm;
++    g_delegate = reinterpret_cast<jclass>(env->NewGlobalRef(delegate));
++    g_release = env->GetStaticMethodID(delegate, "jbrReleaseFunctor", "(I)V");
++    return g_release != NULL
++            && env->RegisterNatives(delegate, kDelegateMethods, NELEM(kDelegateMethods)) >= 0
++            && env->RegisterNatives(provider, kProviderMethods, NELEM(kProviderMethods)) >= 0;
++}
++
++}  // namespace android
+diff --git a/native/webview/plat_support/plat_support.cpp b/native/webview/plat_support/plat_support.cpp
+index dd12ffa0..2cc1bf4f 100644
+--- a/native/webview/plat_support/plat_support.cpp
++++ b/native/webview/plat_support/plat_support.cpp
+@@ -4,7 +4,7 @@
+  *
+  * jbr [AC239]: Android 10's draw_gl_functor.cpp, graphics_utils.cpp, graphic_buffer_impl.cpp,
+  * functor_utils.cpp and jni_entry_point.cpp for 4.2.2. Handles are jlong / pointer sized.
+- * Left out: draw_functor.cpp (AwDrawFn, used from SDK_INT 29 only; WebViewFactory refuses those).
++ * AwDrawFn (what providers built for Android 10+ draw with) is in draw_functor.cpp [AC250].
+  */
+ 
+ #define LOG_TAG "webviewchromium_plat_support"
+@@ -25,6 +25,7 @@
+ #define NELEM(x) ((int) (sizeof(x) / sizeof((x)[0])))
+ 
+ namespace android {
++bool RegisterDrawFunctor(JavaVM* vm, JNIEnv* env);   // draw_functor.cpp
+ namespace {
+ 
+ AwDrawGLFunction* g_aw_drawgl_function = NULL;
+@@ -203,7 +204,8 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
+     if (!Register(env, "com/android/webview/chromium/DrawGLFunctor",
+                     kFunctorMethods, NELEM(kFunctorMethods))
+             || !Register(env, "com/android/webview/chromium/GraphicsUtils",
+-                    kGraphicsMethods, NELEM(kGraphicsMethods))) {
++                    kGraphicsMethods, NELEM(kGraphicsMethods))
++            || !RegisterDrawFunctor(vm, env)) {
+         ALOGE("Cannot register the WebView natives");
+         return -1;
+     }
+-- 
+2.56.1
+

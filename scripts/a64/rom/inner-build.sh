@@ -8,10 +8,13 @@ export BUILD_HOST_64bit=1 WITH_HOST_DALVIK=false WITH_DEXPREOPT=false DISABLE_DE
 mkdir -p $OUT_DIR/host/linux-x86/bin; [ -x $OUT_DIR/host/linux-x86/bin/acp ] || cp /work/rom-out/host/linux-x86/bin/acp $OUT_DIR/host/linux-x86/bin/
 MODS=$(sed 's/#.*//' /w/scripts/a64/rom/modules.txt)
 [ -z "$A64_GFX" ] || MODS="$MODS frameworks/base/libs/hwui"
+WV="external/jbr-dlext frameworks/base/native/webview/plat_support"
+[ -z "$A64_WEBVIEW" ] || MODS="$MODS $WV"
 cd /aosp && . build/envsetup.sh >/dev/null 2>&1 && lunch jbr_$P-eng >/dev/null || exit 1
 export ONE_SHOT_MAKEFILE="$(for d in $MODS; do printf '%s ' $d/Android.mk; done)"
 GOALS=$(sed 's/#.*//' /w/scripts/a64/rom/goals.txt)
 [ -z "$A64_GFX" ] || GOALS="$GOALS system/lib/libhwui.so"
+[ -z "$A64_WEBVIEW" ] || for l in jbrdlext binder_ndk aaudio mediandk webviewchromium_plat_support; do GOALS="$GOALS system/lib/lib$l.so"; done
 [ $# -gt 0 ] || set -- $(for g in $GOALS; do echo $OUT_DIR/target/product/$P/$g; done)
 make -k -j${J:-4} "$@" > $OUT_DIR/build.log 2>&1
 rc=$?

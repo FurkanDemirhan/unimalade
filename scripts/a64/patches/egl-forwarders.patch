@@ -1,0 +1,62 @@
+diff -ru a/frameworks/native/opengl/libs/EGL/getProcAddress.cpp b/frameworks/native/opengl/libs/EGL/getProcAddress.cpp
+--- a/frameworks/native/opengl/libs/EGL/getProcAddress.cpp	2026-12-27 21:57:23
++++ b/frameworks/native/opengl/libs/EGL/getProcAddress.cpp	2026-12-27 21:57:23
+@@ -72,6 +72,58 @@
+         }
+ 
+ 
++#elif defined(__aarch64__)
++
++    // a64: without forwarders every name below was NULL and eglGetProcAddress() gave nothing for any extension the loader
++    // does not know itself. The GL hooks are not in a fixed TLS slot here (USE_FAST_TLS_KEY 0): a stub notes its number,
++    // and a common trampoline asks C for the current context's function and tail-calls it with the arguments unchanged.
++    extern "C" __attribute__((visibility("hidden"))) __eglMustCastToProperFunctionPointerType jbr_gl_ext_lookup(unsigned n) {
++        gl_hooks_t const* hooks = getGlThreadSpecific();
++        return hooks ? hooks->ext.extensions[n] : NULL;
++    }
++
++    __asm__(
++        "  .text\n"
++        "jbr_gl_ext_dispatch:\n"
++        "  stp x29, x30, [sp, #-224]!\n"
++        "  mov x29, sp\n"
++        "  stp x0, x1, [sp, #16]\n"
++        "  stp x2, x3, [sp, #32]\n"
++        "  stp x4, x5, [sp, #48]\n"
++        "  stp x6, x7, [sp, #64]\n"
++        "  str x8, [sp, #80]\n"
++        "  stp q0, q1, [sp, #96]\n"
++        "  stp q2, q3, [sp, #128]\n"
++        "  stp q4, q5, [sp, #160]\n"
++        "  stp q6, q7, [sp, #192]\n"
++        "  mov w0, w16\n"
++        "  bl jbr_gl_ext_lookup\n"
++        "  mov x16, x0\n"
++        "  ldp x0, x1, [sp, #16]\n"
++        "  ldp x2, x3, [sp, #32]\n"
++        "  ldp x4, x5, [sp, #48]\n"
++        "  ldp x6, x7, [sp, #64]\n"
++        "  ldr x8, [sp, #80]\n"
++        "  ldp q0, q1, [sp, #96]\n"
++        "  ldp q2, q3, [sp, #128]\n"
++        "  ldp q4, q5, [sp, #160]\n"
++        "  ldp q6, q7, [sp, #192]\n"
++        "  ldp x29, x30, [sp], #224\n"
++        "  cbz x16, 1f\n"
++        "  br x16\n"
++        "1:\n"
++        "  mov x0, #0\n"
++        "  ret\n");
++
++    #define GL_EXTENSION_NAME(_n)   __glExtFwd##_n
++
++    #define GL_EXTENSION(_n)                                                    \
++        extern "C" __attribute__((visibility("hidden"))) void __glExtFwd##_n(); \
++        __asm__("  .text\n"                                                     \
++                "__glExtFwd" #_n ":\n"                                          \
++                "  mov w16, #" #_n "\n"                                         \
++                "  b jbr_gl_ext_dispatch\n");
++
+ #else
+ 
+     #define GL_EXTENSION_NAME(_n) NULL

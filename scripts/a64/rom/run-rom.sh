@@ -15,17 +15,17 @@ mkfs_img() { docker run --rm --name jbr-$D-mkfs$VM --ulimit core=0 --platform li
   -v "$O:/o" jbr-builder sh -c "truncate -s 2G /o/$1 && mke2fs -q -t ext4 -F /o/$1"; }
 APPEND="androidboot.hardware=jbrqemu panic=-1 quiet androidboot.zsec=${SECONDS_Z:-40} print-fatal-signals=1"
 if [ $ARCH = x86_64 ]; then
-  K=$O/${KERNEL:-bzImage-7.4}; A="console=ttyS0 androidboot.console=ttyS0 $APPEND"; T=${1:-$((${SECONDS_Z:-40} + 200))}
-  GPU="-vga none -device virtio-gpu-pci,xres=1280,yres=800 -device virtio-keyboard-pci -device virtio-tablet-pci"
+  K=$O/${KERNEL:-bzImage-7.4}; A="console=ttyS0 androidboot.console=ttyS0 androidboot.d2o=1800 $APPEND"; T=${1:-$((${SECONDS_Z:-40} + 200))}
+  GPU="-vga none -device virtio-gpu-pci,xres=1280,yres=800 -device virtio-keyboard-pci -device virtio-mouse-pci"
   [ -f "$O/data.pristine.img" ] || mkfs_img data.pristine.img || exit 1
   if [ -n "$KVM" ]; then
-    DATA="$O/data.pristine.img" ADB=${ADB_PORT:-6555} VMNAME=rom$VM "$R/scripts/a64/kvm.sh" "$K" "$O/initrd-rom$VM.gz" "$A" $T $GPU > "$O/vm-rom$VM.log" 2>&1
+    DATA="$O/data.pristine.img" ADB=${ADB_PORT:-6555} QMP=${QMP_PORT:-6655} VMNAME=rom$VM "$R/scripts/a64/kvm.sh" "$K" "$O/initrd-rom$VM.gz" "$A" $T $GPU > "$O/vm-rom$VM.log" 2>&1
   else
     [ -n "$KEEP_DATA" ] && [ -f "$O/data$VM.img" ] || cp -c "$O/data.pristine.img" "$O/data$VM.img"
     qemu-system-x86_64 -M q35 -accel tcg,thread=multi -cpu max -smp ${CPUS:-4} -m ${MEM:-2048} -nographic -no-reboot \
       -drive file="$O/data$VM.img",if=none,id=d0,format=raw -device virtio-blk-pci,drive=d0 \
       -netdev user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:${ADB_PORT:-6555}-:5555 -device virtio-net-pci,netdev=n0 \
-      $GPU -kernel "$K" -initrd "$O/initrd-rom$VM.gz" -append "$A" </dev/null > "$O/vm-rom$VM.log" 2>&1 & P=$!
+      $GPU -qmp unix:"$O/qmp$VM.sock",server=on,wait=off -kernel "$K" -initrd "$O/initrd-rom$VM.gz" -append "$A" </dev/null > "$O/vm-rom$VM.log" 2>&1 & P=$!
     n=0; while kill -0 $P 2>/dev/null && [ $n -lt $T ]; do sleep 1; n=$((n+1)); done; kill $P 2>/dev/null; wait $P 2>/dev/null
   fi
   tr -d '\r' < "$O/vm-rom$VM.log"; grep -q '^WINTEST PASS' "$O/vm-rom$VM.log"; exit

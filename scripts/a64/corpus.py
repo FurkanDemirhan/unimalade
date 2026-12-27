@@ -51,8 +51,8 @@ class Vm:
                    DATA=W + "/data.pristine.img")
         self.p = subprocess.Popen(
             [REPO + "/scripts/a64/kvm.sh", A64 + "/out/" + os.environ.get("KERNEL", "bzImage-7.4"), W + "/initrd.gz",
-             "console=ttyS0 androidboot.console=ttyS0 androidboot.hardware=jbrqemu panic=-1 quiet androidboot.zsec=100000 print-fatal-signals=1",
-             "100000", "-vga none -device virtio-gpu-pci,xres=1280,yres=800 -device virtio-keyboard-pci -device virtio-tablet-pci"],
+             "console=ttyS0 androidboot.console=ttyS0 androidboot.d2o=1800 androidboot.hardware=jbrqemu panic=-1 quiet androidboot.zsec=100000 print-fatal-signals=1",
+             "100000", "-vga none -device virtio-gpu-pci,xres=1280,yres=800 -device virtio-keyboard-pci -device virtio-mouse-pci"],
             env=env, stdin=subprocess.DEVNULL, stdout=open(self.log, "w"), stderr=subprocess.STDOUT)
 
     def boot(self):

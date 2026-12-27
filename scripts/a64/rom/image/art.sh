@@ -6,7 +6,9 @@ boot_image() {
   A=""; for j in $(echo $BOOTCLASSPATH | /sbin/busybox tr : ' '); do A="$A --dex-file=$j --dex-location=$j"; done
   # One try, no retry: the old SIGSEGV (kernel heap under the stack) and hang (ART lost wakeup) are fixed, docs/spikes/A64-corpus.md.
   t0=$(/sbin/busybox date +%s)
-  /sbin/busybox timeout 120 dex2oat $A $IMAGE_CLASSES --oat-file=$F/arm64/boot.oat --oat-location=$F/arm64/boot.oat --image=$F/arm64/boot.art --base=0x70000000 \
+  # androidboot.d2o=SECONDS: emulated CPUs (x86_64 without KVM) need far longer
+  L=$(/sbin/busybox sed -n 's/.*androidboot.d2o=\([0-9]*\).*/\1/p' /proc/cmdline)
+  /sbin/busybox timeout ${L:-120} dex2oat $A $IMAGE_CLASSES --oat-file=$F/arm64/boot.oat --oat-location=$F/arm64/boot.oat --image=$F/arm64/boot.art --base=0x70000000 \
     --instruction-set=arm64 --instruction-set-features=default --runtime-arg -Xms64m --runtime-arg -Xmx512m
   rc=$?; echo "dex2oat rc=$rc $(($(/sbin/busybox date +%s) - t0)) s $(/sbin/busybox ls -l $F/arm64/boot.oat)"
   [ $rc = 0 ] && return 0

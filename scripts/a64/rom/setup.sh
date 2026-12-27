@@ -19,6 +19,8 @@ mountpoint -q /aosp/system/core/include/private/pixelflinger || mount --bind $A/
 # 5.1 OpenSSL headers: the 4.2.2 opensslconf.h is 32-bit
 mountpoint -q /aosp/external/openssl/include || mount --bind /work/openssl/include /aosp/external/openssl/include
 cp -a $W/rom/tree/. /aosp/
+# A64_WEBVIEW (scripts/a64/webview): a stage that is not merged yet, under the converted sources below
+[ -z "$A64_WEBVIEW" ] || sh /w/scripts/a64/webview/setup-wv.sh
 cp /w/scripts/art/shim/jbrnet_*.cpp /aosp/jbr-a64/jbrnet/
 mkdir -p /aosp/build/core/combo/include/arch/linux-$ARCH
 sed "s/#define ARCH_ARM\b.*/\/* $ARCH *\//; s/android-arm\"/android-$ARCH\"/" /aosp/build/core/combo/include/arch/linux-arm/AndroidConfig.h > /aosp/build/core/combo/include/arch/linux-$ARCH/AndroidConfig.h
@@ -27,15 +29,17 @@ O=/work/out
 for f in $O/lib/libc.so $O/lib/libm.so $O/lib/libdl.so $O/lib/libstdc++.so $O/lib/libc++.so $O/lib/libnativehelper.so $O/lib/libcrypto.so $O/lib/libssl.so $O/lib/libc.a $O/lib/crtbegin_so.o $O/lib/crtend_so.o \
   $O/lib/crtbegin_static.o $O/lib/crtbegin_dynamic.o $O/lib/crtend_android.o $O/bin/linker64; do cp -p $f $L/; done
 [ -f $L/libm.a ] || /work/gcc/bin/*-linux-android-ar crsP $L/libm.a $(find $O/obj/shared/libm $O/obj/static/libm -name '*.o' 2>/dev/null)
+# the stage goes in once, before the patches: a changed stage needs a new tree ($A)
 if [ ! -f $A/done ]; then
+  for d in frameworks external; do [ -z "$STAGE" ] || [ ! -d /w/$STAGE/$d ] || cp -a /w/$STAGE/$d/. /aosp/$d/; done
   for p in $W/patches/64bit-clean.patch $W/rom/arm64.patch; do [ ! -s $p ] || patch -d /aosp -p1 --no-backup-if-mismatch -s < $p; done
   touch $A/done
 fi
 # kernels without ashmem, logger and alarm (mainline): run-time fallbacks, own marker so that an existing tree gets them too
 [ -f $A/done-mainline ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/mainline-kernel.patch; touch $A/done-mainline; }
-# the rest of the one default image, in this order (binder protocol 7 and 8 in one libbinder; no lost addService at boot;
+# eglGetProcAddress on arm64 returned NULL for every unknown name (egl-forwarders); the rest of the one default image, in this order (binder protocol 7 and 8 in one libbinder; no lost addService at boot;
 # INTERNET permission without the paranoid-network kernel patch; DRM/KMS when the kernel has no fbdev)
-for p in binder-both servicemanager-wait net-permission drm-framebuffer; do
+for p in binder-both servicemanager-wait net-permission drm-framebuffer va-copy egl-forwarders; do
   [ -f $A/done-$p ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
 # opt-in graphics (scripts/a64/gfx, docs/spikes/A64-mesa.md): gralloc that Mesa and GPU drivers can use
@@ -48,7 +52,7 @@ cp /w/aosp-art/bionic/libc/bionic/dlmalloc.h /aosp/bionic/libc/bionic/dlmalloc.h
 mkdir -p /aosp/jbr-a64/kheaders && cp -a /w/aosp-art/bionic/libc/kernel/common/. /aosp/jbr-a64/kheaders/
 # the converted C++ (scripts/a64/rom/java.sh), as a diff so that the patches above survive
 cp $W/jbr_jlong.h /aosp/jbr-a64/kheaders/
-C=/w/artifacts/scratch/a64/m4/copy   # the converted sources are the same for every CPU
+C=/w/artifacts/scratch/a64/${M4:-m4}/copy   # the converted sources are the same for every CPU
 if [ -s $C/converted-cxx.txt ]; then
   # every C++ source the converter or hand-all.py changed; $A/converted lists what this tree already has
   touch $A/converted

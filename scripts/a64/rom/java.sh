@@ -4,10 +4,11 @@
 # Needs scripts/a64/scan.sh output in artifacts/scratch/a64fw (units-boot.json, files-boot.txt, diags.json) and a built jbr-out-art.
 # Writes nothing outside artifacts/scratch/a64/m4; aosp-art and jbr-out-art are read-only. usage: java.sh
 set -e
-R=$(cd "$(dirname "$0")/../../.." && pwd); W=$R/artifacts/scratch/a64/m4; A=$R/scripts/a64; mkdir -p "$W"
-python3 -I - "$R" <<'PY'
+# M4=name: another output directory under artifacts/scratch/a64 (default m4)
+R=$(cd "$(dirname "$0")/../../.." && pwd); W=$R/artifacts/scratch/a64/${M4:-m4}; A=$R/scripts/a64; mkdir -p "$W"
+python3 -I - "$R" "$W/" <<'PY'
 import json, os, re, sys
-R = sys.argv[1]; F = R + "/artifacts/scratch/a64fw/"; W = R + "/artifacts/scratch/a64/m4/"
+R = sys.argv[1]; F = R + "/artifacts/scratch/a64fw/"; W = sys.argv[2]
 u = json.load(open(F + "units-boot.json"))
 # libjbrnet is built by a script, not by make, so the scan does not know it
 u["cc"].append(dict(u["cc"][0], src="libcore/luni/src/main.4.2.2/native/org_apache_harmony_xnet_provider_jsse_NativeCrypto.cpp", module="libjbrnet"))
@@ -24,7 +25,7 @@ dirs = {os.path.dirname(f) for f in files if f.startswith("frameworks/base/")} |
 files += sorted(d + "/" + n for d in dirs for n in os.listdir(d) if n.endswith(".java") and d + "/" + n not in have)
 open(W + "files-boot.txt", "w").write("\n".join(files) + "\n")
 PY
-cp "$R/artifacts/scratch/a64fw/diags.json" "$W/"
+cp "${DIAGS:-$R/artifacts/scratch/a64fw/diags.json}" "$W/diags.json"   # DIAGS: after sources changed, rescan them (syntax.py)
 python3 -I "$A/jni.py" scan "$W/units-boot.json" "$W/spec.json" "$W/diags.json" --root "$R/aosp-art"
 python3 -I "$A/spec.py" "$W/spec.json" "$W/spec.tsv"
 # exit 1 = the signature check has entries left (explained in docs/spikes/A64-zygote.md): go on, but only if the Java side compiled
@@ -34,5 +35,5 @@ TABLES= FIELDS= SYNTAX=0 HAND="$A/hand-all.py" sh "$A/convert.sh" "$W" > "$W/con
 ! grep -q "public API changed" "$W/apicheck.log" || { cat "$W/apicheck.log"; exit 1; }
 tail -1 "$W/apicheck.log"
 tail -1 "$W/check-after.log"
-docker run --rm --name jbr-a64-jars --ulimit core=0 --platform linux/amd64 --network none -v jbr-out-art:/o:ro -v "$R:/w:ro" -v "$W:/work" -v "$R/tools/j1:/opt/j1:ro" \
+docker run --rm --name jbr-a64-jars$VM --ulimit core=0 --platform linux/amd64 --network none -v jbr-out-art:/o:ro -v "$R:/w:ro" -v "$W:/work" -v "$R/tools/j1:/opt/j1:ro" \
   jbr-builder python3 -I /w/scripts/a64/rom/jars.py /work /work/jars

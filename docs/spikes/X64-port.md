@@ -14,6 +14,7 @@ for s in llvm libdrm mesa vrooom; do ARCH=x86_64 scripts/a64/gfx/run.sh $s.sh; d
 ARCH=x86_64 scripts/a64/gfx/image.sh                                                           # /work/x64/gfx/out
 KVM=1 ARCH=x86_64 OUT_DIR=/work/gfx/out A64_SUB=x64 scripts/a64/rom/run-rom.sh
 ARCH=x86_64 OUT_DIR=/work/gfx/out python3 scripts/a64/corpus.py NAME -j 4                      # VMs on the KVM machine
+scripts/a64/x86-bootimage.sh                                                                   # boot.oat once, after every new image (KVM=1 optional)
 scripts/a64/x86-disk.sh                                                                        # artifacts/scratch/x64/unimalade-x86_64.img
 ```
 `KVM=1`: `scripts/a64/kvm.sh` runs the VM on the x86_64 Linux machine behind `artifacts/loq.sh` (private, not in the repository),
@@ -56,13 +57,27 @@ is free there. Without `KVM=1` the same scripts emulate on the Mac (TCG: usable,
 `kvm-home.png` (KVM, navigation bar), `k3.png` (app drawer opened by mouse), `k4.png` (Calculator, typed), `disk-home.png`
 (disk image booted as a USB stick), `corpus-x/artifacts/shots/` (corpus).
 
-## Corpus (Mesa image, KVM, 4 VMs of 2 CPUs and 1.5 GB)
-First 40 apps: 34 clean, 1 ABI (arm64 gfx-zink on the same 40: 33). Full run: see `corpus/run-x64-gfx-full.json`.
+## Corpus (Mesa image, KVM, 4 VMs of 2 CPUs and 1.5 GB; `corpus/run-x64-gfx-full.json`)
+**293 of 375 clean**, 13 `ABI` (no x86_64 code), 105 minutes. arm64 (`run-a64-gfx-zink-full.json`): 305. First 40: 34 against 33.
+Gained 3 (`us.spotco.motionlock`, `pl.suve.colorful.android`, `com.hexcorp.futoshiki`). Clean on arm64 and not here (15):
+| n | what | apps |
+|---|---|---|
+| 6 | no x86_64 libraries | meteoweathergr, androidudpbus, gemwallet, pocketbroomball, gravel, adiresy |
+| 2 | `adb install` over the SSH-forwarded port took more than 240 s | me.lucky.silence, app.organicmaps |
+| 7 | install and start, then an exception or no foreground window | droidpad, candle, stochapop, playnotepad, recorder, bikerouteplanner, readbear |
+
+Of the 7, droidpad, candle and playnotepad failed again when run alone (organicmaps timed out again); the other four were not
+repeated. Causes not examined. The arm64 run had a 640x480 screen and this one 1280x800, so some may be layout, not CPU.
+Per app: median 33 s here against 7 s on arm64; the VMs were nearly idle, and adb over the LAN and SSH is slow (a 68 MB pull
+ran at about 3 MB a minute during one test), so this says nothing about speed.
 
 ## Open
 - `-device virtio-tablet-pci`: Android takes it for a touch pad (no `BTN_TOUCH` on clicks) and it steals the mouse buttons. Use a mouse.
-- The disk image still runs `test.sh`: the `wintest` window draws once at every boot, and boot compiles boot.oat every time
-  (/system is RAM). Ship a precompiled boot image and a real init script before anyone uses it.
+- The disk image still runs `test.sh` (the `wintest` window draws once at every boot); write a real init script before anyone
+  uses it. boot.oat is precompiled into the image (`x86-bootimage.sh`; booted without a dex2oat run); `x86-disk.sh` says so, or
+  warns when the saved one does not match the image's jars and ART.
+- `dex2oat` cannot run at build time: under Rosetta and under qemu-user ART aborts in `Thread::InitStackHwm` (it reads the
+  emulator's stack from `/proc/self/maps`). The phone and arm64 builds are not affected.
 
 ## What a real PC still needs (nothing was tried on hardware)
 - Boot: UEFI with Secure Boot off (the image is unsigned).

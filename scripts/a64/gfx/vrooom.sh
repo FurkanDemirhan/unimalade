@@ -7,7 +7,7 @@
 export RUSTUP_HOME=/work/rust/rustup CARGO_HOME=/work/rust/cargo PATH=/work/rust/cargo/bin:$PATH
 [ -x $CARGO_HOME/bin/cargo ] || { cp /o/dl/rustup-init /tmp/; chmod 755 /tmp/rustup-init
   /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain stable -t $CPU-linux-android >/work/rustup.log 2>&1 || { tail /work/rustup.log; exit 1; }; }
-rustup target list --installed | grep -qx $CPU-linux-android || rustup target add $CPU-linux-android
+[ -d "$(rustc --print sysroot)/lib/rustlib/$CPU-linux-android/lib" ] || rustup target add $CPU-linux-android
 U=$(echo ${CPU}_LINUX_ANDROID | tr a-z A-Z)
 D=/work/vk-dest$S; mkdir -p $D /tmp/stub
 { grep -rohE '\b(AHardwareBuffer|ANativeWindow)_[a-zA-Z_]+\(' /o/vrooom/crates/vrooom-icd/src | tr -d '(' | sort -u | sed 's/.*/long &(void) { return -1; }/'

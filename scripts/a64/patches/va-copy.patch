@@ -1,0 +1,27 @@
+jbr: String8::appendFormat read its va_list twice. 32-bit ARM and arm64 pass it by value and got away with it; on x86_64 every
+formatted String8 was garbage or crashed (dumpsys input killed system_server). Upstream fixed it the same way in Android 4.4.
+
+diff -ruN a/frameworks/native/libs/utils/String8.cpp b/frameworks/native/libs/utils/String8.cpp
+--- a/frameworks/native/libs/utils/String8.cpp	2026-12-27 19:04:40
++++ b/frameworks/native/libs/utils/String8.cpp	2026-12-27 19:04:40
+@@ -312,16 +312,19 @@
+ status_t String8::appendFormatV(const char* fmt, va_list args)
+ {
+     int result = NO_ERROR;
++    va_list again;   // jbr: the first vsnprintf consumes args where va_list is an array (x86_64)
++    va_copy(again, args);
+     int n = vsnprintf(NULL, 0, fmt, args);
+     if (n != 0) {
+         size_t oldLength = length();
+         char* buf = lockBuffer(oldLength + n);
+         if (buf) {
+-            vsnprintf(buf + oldLength, n + 1, fmt, args);
++            vsnprintf(buf + oldLength, n + 1, fmt, again);
+         } else {
+             result = NO_MEMORY;
+         }
+     }
++    va_end(again);
+     return result;
+ }
+ 

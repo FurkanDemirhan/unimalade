@@ -1,0 +1,1120 @@
+From f2e2f47628bd47307b6a74aee626861b654b3453 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Sun, 27 Dec 2026 21:15:19 +0300
+Subject: [PATCH] AC243: tasks with bounds (windows), off by default
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ib26691288baac938845f8723c81900f7766c4d16
+---
+ cmds/am/src/com/android/commands/am/Am.java   |  31 ++++-
+ core/java/android/app/Activity.java           |   4 +-
+ .../android/app/ActivityManagerNative.java    |  28 +++++
+ core/java/android/app/ActivityOptions.java    |   4 +
+ core/java/android/app/ActivityThread.java     |  97 ++++++++++++++-
+ .../android/app/ApplicationThreadNative.java  |  20 +++
+ core/java/android/app/ContextImpl.java        |   5 +
+ core/java/android/app/IActivityManager.java   |   4 +
+ core/java/android/app/IApplicationThread.java |   3 +
+ .../android/view/ContextThemeWrapper.java     |   5 +
+ .../server/am/ActivityManagerService.java     |  53 +++++++-
+ .../com/android/server/am/ActivityRecord.java |   7 ++
+ .../com/android/server/am/ActivityStack.java  | 112 +++++++++++++++--
+ .../com/android/server/am/TaskRecord.java     |   3 +
+ .../com/android/server/wm/InputMonitor.java   |  11 ++
+ .../server/wm/WindowManagerService.java       | 114 +++++++++++++++++-
+ .../com/android/server/wm/WindowState.java    |  17 +++
+ .../server/wm/WindowStateAnimator.java        |  11 +-
+ 18 files changed, 509 insertions(+), 20 deletions(-)
+
+diff --git a/cmds/am/src/com/android/commands/am/Am.java b/cmds/am/src/com/android/commands/am/Am.java
+index c84a747a..8a99c544 100644
+--- a/cmds/am/src/com/android/commands/am/Am.java
++++ b/cmds/am/src/com/android/commands/am/Am.java
+@@ -59,6 +59,7 @@ public class Am {
+     private String mCurArgData;
+ 
+     private int mStartFlags = 0;
++    private Bundle mLaunchOptions;   // jbr [AC243]
+     private boolean mWaitOption = false;
+     private boolean mStopOption = false;
+ 
+@@ -145,11 +146,30 @@ public class Am {
+             runSwitchUser();
+         } else if (op.equals("stop-user")) {
+             runStopUser();
++        } else if (op.equals("task")) {
++            runTask();
+         } else {
+             throw new IllegalArgumentException("Unknown command: " + op);
+         }
+     }
+ 
++    // jbr [AC243]: "left,top,right,bottom" in screen pixels
++    private static android.graphics.Rect parseBounds(String arg) {
++        String[] v = arg.split(",");
++        if (v.length != 4) throw new IllegalArgumentException("bounds are L,T,R,B: " + arg);
++        return new android.graphics.Rect(Integer.parseInt(v[0]), Integer.parseInt(v[1]),
++                Integer.parseInt(v[2]), Integer.parseInt(v[3]));
++    }
++
++    // jbr [AC243]: am task resize TASK_ID L,T,R,B | full
++    private void runTask() throws Exception {
++        String sub = nextArgRequired();
++        if (!sub.equals("resize")) throw new IllegalArgumentException("Unknown task command: " + sub);
++        int taskId = Integer.parseInt(nextArgRequired());
++        String bounds = nextArgRequired();
++        mAm.jbrResizeTask(taskId, bounds.equals("full") ? null : parseBounds(bounds));
++    }
++
+     int parseUserArg(String arg) {
+         int userId;
+         if ("all".equals(arg)) {
+@@ -337,6 +357,10 @@ public class Am {
+                 mStartFlags |= ActivityManager.START_FLAG_OPENGL_TRACES;
+             } else if (opt.equals("--user")) {
+                 mUserId = parseUserArg(nextArgRequired());
++            } else if (opt.equals("--bounds")) {
++                // jbr [AC243]: what ActivityOptions.setLaunchBounds puts in the options
++                mLaunchOptions = new Bundle();
++                mLaunchOptions.putParcelable("android:activity.launchBounds", parseBounds(nextArgRequired()));
+             } else {
+                 System.err.println("Error: Unknown option: " + opt);
+                 return null;
+@@ -488,11 +512,11 @@ public class Am {
+             int res;
+             if (mWaitOption) {
+                 result = mAm.startActivityAndWait(null, intent, mimeType,
+-                            null, null, 0, mStartFlags, mProfileFile, fd, null, mUserId);
++                            null, null, 0, mStartFlags, mProfileFile, fd, mLaunchOptions, mUserId);
+                 res = result.result;
+             } else {
+                 res = mAm.startActivityAsUser(null, intent, mimeType,
+-                        null, null, 0, mStartFlags, mProfileFile, fd, null, mUserId);
++                        null, null, 0, mStartFlags, mProfileFile, fd, mLaunchOptions, mUserId);
+             }
+             PrintStream out = mWaitOption ? System.out : System.err;
+             boolean launched = false;
+@@ -1441,7 +1465,8 @@ public class Am {
+                 "usage: am [subcommand] [options]\n" +
+                 "usage: am start [-D] [-W] [-P <FILE>] [--start-profiler <FILE>]\n" +
+                 "               [--R COUNT] [-S] [--opengl-trace]\n" +
+-                "               [--user <USER_ID> | current] <INTENT>\n" +
++                "               [--user <USER_ID> | current] [--bounds L,T,R,B] <INTENT>\n" +
++                "       am task resize <TASK_ID> <L,T,R,B | full>   (persist.sys.jbr_windows=1)\n" +
+                 "       am startservice [--user <USER_ID> | current] <INTENT>\n" +
+                 "       am force-stop [--user <USER_ID> | all | current] <PACKAGE>\n" +
+                 "       am kill [--user <USER_ID> | all | current] <PACKAGE>\n" +
+diff --git a/core/java/android/app/Activity.java b/core/java/android/app/Activity.java
+index 331e41a7..c4c57a71 100644
+--- a/core/java/android/app/Activity.java
++++ b/core/java/android/app/Activity.java
+@@ -1302,7 +1302,9 @@ public class Activity extends ContextThemeWrapper
+     /** jbr [compat API 24]: multi-window does not exist on this platform. */
+     public void onMultiWindowModeChanged(boolean isInMultiWindowMode) { }
+     public void onMultiWindowModeChanged(boolean isInMultiWindowMode, android.content.res.Configuration newConfig) { }
+-    public boolean isInMultiWindowMode() { return false; }
++    public boolean isInMultiWindowMode() {
++        return mMainThread != null && mMainThread.jbrInWindow(getActivityToken());   // jbr [AC243]
++    }
+     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode) { }
+     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, android.content.res.Configuration newConfig) { }
+     public boolean isInPictureInPictureMode() { return false; }
+diff --git a/core/java/android/app/ActivityManagerNative.java b/core/java/android/app/ActivityManagerNative.java
+index 5c0022ac..60005391 100644
+--- a/core/java/android/app/ActivityManagerNative.java
++++ b/core/java/android/app/ActivityManagerNative.java
+@@ -1063,6 +1063,16 @@ public abstract class ActivityManagerNative extends Binder implements IActivityM
+             return true;
+         }
+         
++        case JBR_RESIZE_TASK_TRANSACTION: {   // jbr [AC243]
++            data.enforceInterface(IActivityManager.descriptor);
++            int taskId = data.readInt();
++            android.graphics.Rect bounds = data.readInt() != 0
++                    ? android.graphics.Rect.CREATOR.createFromParcel(data) : null;
++            jbrResizeTask(taskId, bounds);
++            reply.writeNoException();
++            return true;
++        }
++
+         case REVOKE_URI_PERMISSION_FOR_PACKAGE_TRANSACTION: {   // jbr [AC199]
+             data.enforceInterface(IActivityManager.descriptor);
+             IApplicationThread app = ApplicationThreadNative.asInterface(data.readStrongBinder());
+@@ -4286,6 +4296,24 @@ class ActivityManagerProxy implements IActivityManager
+         reply.recycle();
+     }
+ 
++    // jbr [AC243]
++    public void jbrResizeTask(int taskId, android.graphics.Rect bounds) throws RemoteException {
++        Parcel data = Parcel.obtain();
++        Parcel reply = Parcel.obtain();
++        data.writeInterfaceToken(IActivityManager.descriptor);
++        data.writeInt(taskId);
++        if (bounds != null) {
++            data.writeInt(1);
++            bounds.writeToParcel(data, 0);
++        } else {
++            data.writeInt(0);
++        }
++        mRemote.transact(JBR_RESIZE_TASK_TRANSACTION, data, reply, 0);
++        reply.readException();
++        data.recycle();
++        reply.recycle();
++    }
++
+     // jbr [compat API 21]
+     public void jbrSetTaskDescription(IBinder token, ActivityManager.TaskDescription description)
+             throws RemoteException {
+diff --git a/core/java/android/app/ActivityOptions.java b/core/java/android/app/ActivityOptions.java
+index f98a6118..6d2e1567 100644
+--- a/core/java/android/app/ActivityOptions.java
++++ b/core/java/android/app/ActivityOptions.java
+@@ -307,6 +307,7 @@ public class ActivityOptions {
+ 
+     /** @hide */
+     public ActivityOptions(Bundle opts) {
++        mJbrLaunchBounds = opts.getParcelable("android:activity.launchBounds");   // jbr [AC243]
+         mPackageName = opts.getString(KEY_PACKAGE_NAME);
+         mAnimationType = opts.getInt(KEY_ANIM_TYPE);
+         if (mAnimationType == ANIM_CUSTOM) {
+@@ -471,6 +472,9 @@ public class ActivityOptions {
+      */
+     public Bundle toBundle() {
+         Bundle b = new Bundle();
++        if (mJbrLaunchBounds != null) {
++            b.putParcelable("android:activity.launchBounds", mJbrLaunchBounds);   // jbr [AC243]
++        }
+         if (mJbrUsageReport != null) {
+             b.putParcelable("android:activity.usageTimeReport", mJbrUsageReport);   // jbr [AC209]
+         }
+diff --git a/core/java/android/app/ActivityThread.java b/core/java/android/app/ActivityThread.java
+index 504e80b9..6c233e14 100644
+--- a/core/java/android/app/ActivityThread.java
++++ b/core/java/android/app/ActivityThread.java
+@@ -22,6 +22,7 @@ import android.content.ComponentCallbacks2;
+ import android.content.ComponentName;
+ import android.content.ContentProvider;
+ import android.content.Context;
++import android.content.ContextWrapper;
+ import android.content.IContentProvider;
+ import android.content.Intent;
+ import android.content.IIntentReceiver;
+@@ -820,6 +821,11 @@ public final class ActivityThread {
+             queueOrSendMessage(H.ACTIVITY_CONFIGURATION_CHANGED, token);
+         }
+ 
++        // jbr [AC243]
++        public void jbrScheduleActivityOverride(IBinder token, Configuration override) {
++            queueOrSendMessage(H.JBR_ACTIVITY_OVERRIDE, new Object[] { token, override });
++        }
++
+         public void profilerControl(boolean start, String path, ParcelFileDescriptor fd,
+                 int profileType) {
+             ProfilerControlData pcd = new ProfilerControlData();
+@@ -1174,6 +1180,7 @@ public final class ActivityThread {
+         public static final int TRIM_MEMORY             = 140;
+         public static final int DUMP_PROVIDER           = 141;
+         public static final int UNSTABLE_PROVIDER_DIED  = 142;
++        public static final int JBR_ACTIVITY_OVERRIDE   = 150;   // jbr [AC243]
+         String codeToString(int code) {
+             if (DEBUG_MESSAGES) {
+                 switch (code) {
+@@ -1365,6 +1372,11 @@ public final class ActivityThread {
+                     handleLowMemory();
+                     Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
+                     break;
++                case JBR_ACTIVITY_OVERRIDE: {   // jbr [AC243]
++                    final Object[] args = (Object[]) msg.obj;
++                    jbrSetActivityOverride((IBinder) args[0], (Configuration) args[1]);
++                    break;
++                }
+                 case ACTIVITY_CONFIGURATION_CHANGED:
+                     Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "activityConfigChanged");
+                     handleActivityConfigurationChanged((IBinder)msg.obj);
+@@ -1511,6 +1523,7 @@ public final class ActivityThread {
+         final private String mResDir;
+         final private int mDisplayId;
+         final private Configuration mOverrideConfiguration;
++        private IBinder mJbrOwner;   // jbr [AC243]: resources of one activity; its override changes in place
+         final private float mScale;
+         final private int mHash;
+ 
+@@ -1533,6 +1546,15 @@ public final class ActivityThread {
+             mHash = hash;
+         }
+ 
++        ResourcesKey(String resDir, int displayId, Configuration override, float scale, IBinder owner) {
++            mResDir = resDir;
++            mDisplayId = displayId;
++            mOverrideConfiguration = override;
++            mScale = scale;
++            mJbrOwner = owner;
++            mHash = owner.hashCode();
++        }
++
+         @Override
+         public int hashCode() {
+             return mHash;
+@@ -1544,6 +1566,12 @@ public final class ActivityThread {
+                 return false;
+             }
+             ResourcesKey peer = (ResourcesKey) obj;
++            if (mJbrOwner != peer.mJbrOwner) {
++                return false;
++            }
++            if (mJbrOwner != null) {
++                return true;
++            }
+             if (!mResDir.equals(peer.mResDir)) {
+                 return false;
+             }
+@@ -1689,9 +1717,13 @@ public final class ActivityThread {
+     Resources getTopLevelResources(String resDir,
+             int displayId, Configuration overrideConfiguration,
+             CompatibilityInfo compInfo) {
+-        ResourcesKey key = new ResourcesKey(resDir,
++        return jbrGetResources(new ResourcesKey(resDir,
+                 displayId, overrideConfiguration,
+-                compInfo.applicationScale);
++                compInfo.applicationScale), resDir, displayId, compInfo);
++    }
++
++    private Resources jbrGetResources(ResourcesKey key, String resDir, int displayId,
++            CompatibilityInfo compInfo) {
+         Resources r;
+         synchronized (mPackages) {
+             // Resources is app scale dependent.
+@@ -1771,6 +1803,41 @@ public final class ActivityThread {
+         }
+     }
+ 
++    // jbr [AC243]: windowed activities, by token. Empty unless the windows switch was used.
++    private final HashMap<IBinder, Configuration> mJbrOverrides = new HashMap<IBinder, Configuration>();
++
++    private void jbrSetActivityOverride(IBinder token, Configuration override) {
++        synchronized (mPackages) {
++            Configuration mine = mJbrOverrides.get(token);
++            if (mine == null) {
++                mJbrOverrides.put(token, override);
++            } else {
++                mine.setTo(override);   // the activity's resources key holds this object
++            }
++        }
++    }
++
++    /** Is this activity in a window? */
++    boolean jbrInWindow(IBinder token) {
++        synchronized (mPackages) {
++            final Configuration override = mJbrOverrides.get(token);
++            return override != null && override.screenWidthDp != Configuration.SCREEN_WIDTH_DP_UNDEFINED;
++        }
++    }
++
++    /** The activity's own Resources, brought up to date with its window. */
++    private Resources jbrActivityResources(LoadedApk pkg, Configuration override, IBinder token) {
++        final CompatibilityInfo compat = pkg.mCompatibilityInfo.get();
++        final Resources res = jbrGetResources(new ResourcesKey(pkg.getResDir(), Display.DEFAULT_DISPLAY,
++                override, compat.applicationScale, token), pkg.getResDir(), Display.DEFAULT_DISPLAY, compat);
++        synchronized (mPackages) {
++            final Configuration config = new Configuration(getConfiguration());
++            config.updateFrom(override);
++            res.updateConfiguration(config, getDisplayMetricsLocked(Display.DEFAULT_DISPLAY, null), compat);
++        }
++        return res;
++    }
++
+     /**
+      * Creates the top level resources for the given package.
+      */
+@@ -2170,6 +2237,8 @@ public final class ActivityThread {
+                 Context appContext = createBaseContextForActivity(r, activity);
+                 CharSequence title = r.activityInfo.loadLabel(appContext.getPackageManager());
+                 Configuration config = new Configuration(mCompatConfiguration);
++                final Configuration window = mJbrOverrides.get(r.token);   // jbr [AC243]
++                if (window != null) config.updateFrom(window);
+                 if (DEBUG_CONFIGURATION) Slog.v(TAG, "Launching activity "
+                         + r.activityInfo.name + " with config " + config);
+                 activity.attach(appContext, this, getInstrumentation(), r.token,
+@@ -2237,6 +2306,10 @@ public final class ActivityThread {
+         ContextImpl appContext = new ContextImpl();
+         appContext.init(r.packageInfo, r.token, this);
+         appContext.setOuterContext(activity);
++        final Configuration window = mJbrOverrides.get(r.token);   // jbr [AC243]
++        if (window != null) {
++            appContext.jbrSetResources(jbrActivityResources(r.packageInfo, window, r.token));
++        }
+ 
+         // For debugging purposes, if the activity's package name contains the value of
+         // the "debug.use-second-display" system property as a substring, then show
+@@ -3518,6 +3591,7 @@ public final class ActivityThread {
+             }
+         }
+         mActivities.remove(token);
++        if (finishing) mJbrOverrides.remove(token);   // jbr [AC243]: a relaunch keeps its window
+         StrictMode.decrementExpectedActivityCount(activityClass);
+         return r;
+     }
+@@ -3840,13 +3914,20 @@ public final class ActivityThread {
+         return callbacks;
+     }
+ 
+-    private static void performConfigurationChanged(ComponentCallbacks2 cb, Configuration config) {
++    private void performConfigurationChanged(ComponentCallbacks2 cb, Configuration config) {
+         // Only for Activity objects, check that they actually call up to their
+         // superclass implementation.  ComponentCallbacks2 is an interface, so
+         // we check the runtime type and act accordingly.
+         Activity activity = (cb instanceof Activity) ? (Activity) cb : null;
+         if (activity != null) {
+             activity.mCalled = false;
++            // jbr [AC243]: a windowed activity sees the global change with its window on top
++            final Configuration window = mJbrOverrides.isEmpty() ? null
++                    : mJbrOverrides.get(activity.getActivityToken());
++            if (window != null) {
++                config = new Configuration(config);
++                config.updateFrom(window);
++            }
+         }
+ 
+         boolean shouldChangeConfig = false;
+@@ -4070,6 +4151,16 @@ public final class ActivityThread {
+         if (DEBUG_CONFIGURATION) Slog.v(TAG, "Handle activity config changed: "
+                 + r.activityInfo.name);
+         
++        // jbr [AC243]: the window changed under a running activity
++        final Configuration window = mJbrOverrides.get(token);
++        if (window != null) {
++            Context base = r.activity.getBaseContext();
++            while (base instanceof ContextWrapper) base = ((ContextWrapper) base).getBaseContext();
++            if (base instanceof ContextImpl) {
++                ((ContextImpl) base).jbrSetResources(jbrActivityResources(r.packageInfo, window, token));
++                r.activity.jbrResetResources();
++            }
++        }
+         performConfigurationChanged(r.activity, mCompatConfiguration);
+ 
+         freeTextLayoutCachesIfNeeded(r.activity.mCurrentConfig.diff(mCompatConfiguration));
+diff --git a/core/java/android/app/ApplicationThreadNative.java b/core/java/android/app/ApplicationThreadNative.java
+index 63aa5f9b..9856a7fa 100644
+--- a/core/java/android/app/ApplicationThreadNative.java
++++ b/core/java/android/app/ApplicationThreadNative.java
+@@ -400,6 +400,14 @@ public abstract class ApplicationThreadNative extends Binder
+             return true;
+         }
+         
++        case JBR_SCHEDULE_ACTIVITY_OVERRIDE_TRANSACTION:   // jbr [AC243]
++        {
++            data.enforceInterface(IApplicationThread.descriptor);
++            IBinder b = data.readStrongBinder();
++            jbrScheduleActivityOverride(b, Configuration.CREATOR.createFromParcel(data));
++            return true;
++        }
++
+         case PROFILER_CONTROL_TRANSACTION:
+         {
+             data.enforceInterface(IApplicationThread.descriptor);
+@@ -1019,6 +1027,18 @@ class ApplicationThreadProxy implements IApplicationThread {
+         data.recycle();
+     }
+     
++    // jbr [AC243]
++    public final void jbrScheduleActivityOverride(IBinder token, Configuration override)
++            throws RemoteException {
++        Parcel data = Parcel.obtain();
++        data.writeInterfaceToken(IApplicationThread.descriptor);
++        data.writeStrongBinder(token);
++        override.writeToParcel(data, 0);
++        mRemote.transact(JBR_SCHEDULE_ACTIVITY_OVERRIDE_TRANSACTION, data, null,
++                IBinder.FLAG_ONEWAY);
++        data.recycle();
++    }
++
+     public final void scheduleActivityConfigurationChanged(
+             IBinder token) throws RemoteException {
+         Parcel data = Parcel.obtain();
+diff --git a/core/java/android/app/ContextImpl.java b/core/java/android/app/ContextImpl.java
+index 9cc418c9..4a06cc3b 100644
+--- a/core/java/android/app/ContextImpl.java
++++ b/core/java/android/app/ContextImpl.java
+@@ -2019,6 +2019,11 @@ class ContextImpl extends Context {
+         mOuterContext = this;
+     }
+ 
++    // jbr [AC243]: a windowed activity has resources of its own
++    final void jbrSetResources(Resources resources) {
++        mResources = resources;
++    }
++
+     final void init(LoadedApk packageInfo, IBinder activityToken, ActivityThread mainThread) {
+         init(packageInfo, activityToken, mainThread, null, null, Process.myUserHandle());
+     }
+diff --git a/core/java/android/app/IActivityManager.java b/core/java/android/app/IActivityManager.java
+index cac9a3d9..7ede5957 100644
+--- a/core/java/android/app/IActivityManager.java
++++ b/core/java/android/app/IActivityManager.java
+@@ -391,6 +391,10 @@ public interface IActivityManager extends IInterface {
+     int JBR_TASK_EXCLUDE = 4;
+     int JBR_TASK_FORGET = 5;
+     int JBR_APP_TASK_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION+900;
++
++    // jbr [AC243]: give a task a window (bounds in screen pixels), null = full screen; system and shell only
++    public void jbrResizeTask(int taskId, android.graphics.Rect bounds) throws RemoteException;
++    int JBR_RESIZE_TASK_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION+904;
+     int JBR_LOCK_STATE = 0;
+     int JBR_LOCK_START = 1;
+     int JBR_LOCK_STOP = 2;
+diff --git a/core/java/android/app/IApplicationThread.java b/core/java/android/app/IApplicationThread.java
+index 03a26d42..704625f4 100644
+--- a/core/java/android/app/IApplicationThread.java
++++ b/core/java/android/app/IApplicationThread.java
+@@ -110,6 +110,9 @@ public interface IApplicationThread extends IInterface {
+             boolean sticky, int sendingUser) throws RemoteException;
+     void scheduleLowMemory() throws RemoteException;
+     void scheduleActivityConfigurationChanged(IBinder token) throws RemoteException;
++    // jbr [AC243]: the window of an activity, sent ahead of the launch or change that uses it
++    void jbrScheduleActivityOverride(IBinder token, Configuration override) throws RemoteException;
++    int JBR_SCHEDULE_ACTIVITY_OVERRIDE_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION+900;
+     void profilerControl(boolean start, String path, ParcelFileDescriptor fd, int profileType)
+             throws RemoteException;
+     void dumpHeap(boolean managed, String path, ParcelFileDescriptor fd)
+diff --git a/core/java/android/view/ContextThemeWrapper.java b/core/java/android/view/ContextThemeWrapper.java
+index a8f22da8..5cf44643 100644
+--- a/core/java/android/view/ContextThemeWrapper.java
++++ b/core/java/android/view/ContextThemeWrapper.java
+@@ -78,6 +78,11 @@ public class ContextThemeWrapper extends ContextWrapper {
+         mOverrideConfiguration = new Configuration(overrideConfiguration);
+     }
+ 
++    /** @hide jbr [AC243]: the base context got other resources */
++    public void jbrResetResources() {
++        mResources = null;
++    }
++
+     @Override
+     public Resources getResources() {
+         if (mResources != null) {
+diff --git a/services/java/com/android/server/am/ActivityManagerService.java b/services/java/com/android/server/am/ActivityManagerService.java
+index 78a6a192..1c5aecb5 100644
+--- a/services/java/com/android/server/am/ActivityManagerService.java
++++ b/services/java/com/android/server/am/ActivityManagerService.java
+@@ -2950,7 +2950,7 @@ public final class ActivityManagerService extends ActivityManagerNative
+                 if (r.appToken == token) {
+                     return true;
+                 }
+-                if (r.fullscreen && !r.finishing) {
++                if (r.jbrOccludes() && !r.finishing) {
+                     return false;
+                 }
+             }
+@@ -14607,6 +14607,57 @@ public final class ActivityManagerService extends ActivityManagerNative
+         }
+     }
+ 
++    // ---- jbr [AC243]: windowed tasks ----
++
++    /** Read where bounds are set only: without bounds nothing else behaves differently. */
++    private static boolean jbrWindowsEnabled() {
++        return SystemProperties.getBoolean("persist.sys.jbr_windows", false);
++    }
++
++    /** ActivityOptions.setLaunchBounds, null without it or with the switch off. */
++    static android.graphics.Rect jbrLaunchBounds(Bundle options) {
++        if (options == null || !jbrWindowsEnabled()) return null;
++        final android.graphics.Rect bounds = options.getParcelable("android:activity.launchBounds");
++        return bounds == null || bounds.isEmpty() ? null : bounds;
++    }
++
++    public void jbrResizeTask(int taskId, android.graphics.Rect bounds) {
++        final int uid = Binder.getCallingUid();
++        if (uid != 0 && uid != Process.SYSTEM_UID && uid != Process.SHELL_UID) {
++            throw new SecurityException("jbrResizeTask: system and shell only");
++        }
++        if (bounds != null && (bounds.isEmpty() || !jbrWindowsEnabled())) return;
++        final long ident = Binder.clearCallingIdentity();
++        try {
++            synchronized (this) {
++                final ActivityRecord r = jbrTaskTopLocked(taskId);
++                // the home screen is what windows float on
++                if (r != null && !r.isHomeActivity) mMainStack.jbrResizeTaskLocked(r.task, bounds);
++            }
++        } finally {
++            Binder.restoreCallingIdentity(ident);
++        }
++    }
++
++    /** A windowed task was touched: it gets the focus and goes on top. */
++    public void jbrRaiseTask(int taskId) {
++        synchronized (this) {
++            final ActivityRecord top = mMainStack.topRunningActivityLocked(null);
++            final ActivityRecord r = jbrTaskTopLocked(taskId);
++            if (r != null && r.task.jbrBounds != null && top != null && top.task != r.task) {
++                mMainStack.moveTaskToFrontLocked(r.task, null, null);
++            }
++        }
++    }
++
++    private ActivityRecord jbrTaskTopLocked(int taskId) {
++        for (int i = mMainStack.mHistory.size() - 1; i >= 0; i--) {
++            final ActivityRecord r = mMainStack.mHistory.get(i);
++            if (r.task.taskId == taskId && !r.finishing) return r;
++        }
++        return null;
++    }
++
+     // jbr [compat API 21]: Activity.setTaskDescription, shown by recents
+     public void jbrSetTaskDescription(IBinder token, ActivityManager.TaskDescription description) {
+         synchronized (this) {
+diff --git a/services/java/com/android/server/am/ActivityRecord.java b/services/java/com/android/server/am/ActivityRecord.java
+index 6b41e524..ecebae48 100644
+--- a/services/java/com/android/server/am/ActivityRecord.java
++++ b/services/java/com/android/server/am/ActivityRecord.java
+@@ -117,6 +117,13 @@ final class ActivityRecord {
+     boolean visible;        // does this activity's window need to be shown?
+     boolean sleeping;       // have we told the activity to sleep?
+     boolean waitingVisible; // true if waiting for a new act to become vis
++    Configuration jbrOverride;   // jbr [AC243]: what the app was told about its window, null = never told
++    boolean jbrKeptPaused;       // jbr [AC243]: seen beside or behind a window, so paused but not stopped
++
++    /** jbr [AC243]: hides everything below; a windowed activity never does. */
++    boolean jbrOccludes() {
++        return fullscreen && (task == null || task.jbrBounds == null);
++    }
+     boolean nowVisible;     // is this activity's window visible?
+     boolean thumbnailNeeded;// has someone requested a thumbnail?
+     boolean idle;           // has the activity gone idle?
+diff --git a/services/java/com/android/server/am/ActivityStack.java b/services/java/com/android/server/am/ActivityStack.java
+index 00f162f4..d1ca5115 100755
+--- a/services/java/com/android/server/am/ActivityStack.java
++++ b/services/java/com/android/server/am/ActivityStack.java
+@@ -45,6 +45,7 @@ import android.content.pm.ResolveInfo;
+ import android.content.res.Configuration;
+ import android.content.res.Resources;
+ import android.graphics.Bitmap;
++import android.graphics.Rect;
+ import android.os.Binder;
+ import android.os.Bundle;
+ import android.os.Handler;
+@@ -720,6 +721,9 @@ final class ActivityStack {
+                     profileFd = null;
+                 }
+             }
++            // jbr [AC243]: a new instance has not been told about a window yet
++            r.jbrOverride = null;
++            if (r.task.jbrBounds != null) r.configuration = jbrConfigFor(r);
+             app.thread.scheduleLaunchActivity(new Intent(r.intent), r.appToken,
+                     System.identityHashCode(r), r.info,
+                     new Configuration(mService.mConfiguration),
+@@ -1353,7 +1357,7 @@ final class ActivityStack {
+             // Aggregate current change flags.
+             configChanges |= r.configChangeFlags;
+ 
+-            if (r.fullscreen) {
++            if (r.jbrOccludes()) {
+                 // At this point, nothing else needs to be shown
+                 if (DEBUG_VISBILITY) Slog.v(
+                         TAG, "Stopping: fullscreen at " + r);
+@@ -1377,6 +1381,12 @@ final class ActivityStack {
+                         if (DEBUG_VISBILITY) Slog.v(
+                                 TAG, "Making invisible: " + r);
+                         r.visible = false;
++                        // jbr [AC243]: covered now, so it may be stopped after all
++                        if (r.jbrKeptPaused) {
++                            r.jbrKeptPaused = false;
++                            mStoppingActivities.add(r);
++                            scheduleIdleLocked();
++                        }
+                         try {
+                             mService.mWindowManager.setAppVisibility(r.appToken, false);
+                             if ((r.state == ActivityState.STOPPING
+@@ -1396,7 +1406,7 @@ final class ActivityStack {
+                         if (DEBUG_VISBILITY) Slog.v(
+                                 TAG, "Already invisible: " + r);
+                     }
+-                } else if (r.fullscreen) {
++                } else if (r.jbrOccludes()) {
+                     if (DEBUG_VISBILITY) Slog.v(
+                             TAG, "Now behindFullscreen: " + r);
+                     behindFullscreen = true;
+@@ -1492,6 +1502,7 @@ final class ActivityStack {
+         // The activity may be waiting for stop, but that is no longer
+         // appropriate for it.
+         mStoppingActivities.remove(next);
++        next.jbrKeptPaused = false;   // jbr [AC243]
+         mGoingToSleepActivities.remove(next);
+         next.sleeping = false;
+         mWaitingVisibleActivities.remove(next);
+@@ -1816,6 +1827,10 @@ final class ActivityStack {
+ 
+     private final void startActivityLocked(ActivityRecord r, boolean newTask,
+             boolean doResume, boolean keepCurTransition, Bundle options) {
++        // jbr [AC243]: the other windows come along with a new one
++        if (newTask && r.task.jbrBounds != null) {
++            mService.mWindowManager.moveAppTokensToTop(jbrGatherWindowsLocked(r.task));
++        }
+         final int NH = mHistory.size();
+ 
+         int addPos = -1;
+@@ -1853,7 +1868,7 @@ final class ActivityStack {
+                     }
+                     break;
+                 }
+-                if (p.fullscreen) {
++                if (p.jbrOccludes()) {
+                     startIt = false;
+                 }
+             }
+@@ -2690,6 +2705,7 @@ final class ActivityStack {
+             Bundle options) {
+         final Intent intent = r.intent;
+         final int callingUid = r.launchedFromUid;
++        final Rect jbrBounds = ActivityManagerService.jbrLaunchBounds(options);   // jbr [AC243]
+ 
+         int launchFlags = intent.getFlags();
+         
+@@ -2803,6 +2819,7 @@ final class ActivityStack {
+                         // base intent.
+                         taskTop.task.setIntent(intent, r.info);
+                     }
++                    if (jbrBounds != null) jbrResizeTaskLocked(taskTop.task, jbrBounds);   // jbr [AC243]
+                     // If the target task is not in the front, then we need
+                     // to bring it to the front...  except...  well, with
+                     // SINGLE_TASK_LAUNCH it's not entirely clear.  We'd like
+@@ -2997,6 +3014,13 @@ final class ActivityStack {
+                 r.task.jbrDocument = jbrDocument; // jbr [compat API 21]
+                 if (DEBUG_TASKS) Slog.v(TAG, "Starting new activity " + r
+                         + " in new task " + r.task);
++                // jbr [AC243]: a new task from a window opens in a window
++                final Rect from = jbrBounds != null ? jbrBounds
++                        : sourceRecord != null ? sourceRecord.task.jbrBounds : null;
++                if (from != null) {
++                    r.task.jbrBounds = new Rect(from);
++                    mService.mWindowManager.jbrSetTaskBounds(r.task.taskId, from);
++                }
+             } else {
+                 r.setTask(reuseTask, reuseTask, true);
+             }
+@@ -3504,6 +3528,15 @@ final class ActivityStack {
+                 }
+             }
+             if ((!s.waitingVisible || mService.isSleeping()) && remove) {
++                // jbr [AC243]: beside a window (or one itself) and still visible: paused, not stopped
++                if (s.visible && !s.finishing && !mService.isSleeping() && mResumedActivity != null
++                        && (s.task.jbrBounds != null || mResumedActivity.task.jbrBounds != null)) {
++                    s.jbrKeptPaused = true;
++                    mStoppingActivities.remove(i);
++                    N--;
++                    i--;
++                    continue;
++                }
+                 if (localLOGV) Slog.v(TAG, "Ready to stop: " + s);
+                 if (stops == null) {
+                     stops = new ArrayList<ActivityRecord>();
+@@ -3563,7 +3596,8 @@ final class ActivityStack {
+                 // newer configuration from when we asked it to launch.
+                 // We'll update with whatever configuration it now says
+                 // it used to launch.
+-                if (config != null) {
++                // jbr [AC243]: the app reports the global one; a window keeps its own
++                if (config != null && r.jbrOverride == null) {
+                     r.configuration = config;
+                 }
+                 
+@@ -4062,7 +4096,7 @@ final class ActivityStack {
+             if (r.finishing) {
+                 continue;
+             }
+-            if (r.fullscreen) {
++            if (r.jbrOccludes()) {
+                 lastIsOpaque = true;
+             }
+             if (owner != null && r.app != owner) {
+@@ -4348,6 +4382,8 @@ final class ActivityStack {
+         }
+ 
+         ArrayList<IBinder> moved = new ArrayList<IBinder>();
++        // jbr [AC243]
++        final ArrayList<IBinder> windows = tr.jbrBounds != null ? jbrGatherWindowsLocked(tr) : null;
+ 
+         // Applying the affinities may have removed entries from the history,
+         // so get the size again.
+@@ -4377,8 +4413,8 @@ final class ActivityStack {
+ 
+         if (DEBUG_TRANSITION) Slog.v(TAG,
+                 "Prepare to front transition: task=" + tr);
+-        if (reason != null &&
+-                (reason.intent.getFlags()&Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0) {
++        if (tr.jbrBounds != null || (reason != null &&   // jbr [AC243]: a window is raised without animation
++                (reason.intent.getFlags()&Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0)) {
+             mService.mWindowManager.prepareAppTransition(
+                     WindowManagerPolicy.TRANSIT_NONE, false);
+             ActivityRecord r = topRunningActivityLocked(null);
+@@ -4389,6 +4425,7 @@ final class ActivityStack {
+         } else {
+             updateTransitLocked(WindowManagerPolicy.TRANSIT_TASK_TO_FRONT, options);
+         }
++        if (windows != null) moved.addAll(0, windows);   // jbr [AC243]
+         
+         mService.mWindowManager.moveAppTokensToTop(moved);
+         if (VALIDATE_TOKENS) {
+@@ -4647,7 +4684,7 @@ final class ActivityStack {
+         
+         // Short circuit: if the two configurations are the exact same
+         // object (the common case), then there is nothing to do.
+-        Configuration newConfig = mService.mConfiguration;
++        Configuration newConfig = jbrConfigFor(r);   // jbr [AC243]
+         if (r.configuration == newConfig && !r.forceNewConfig) {
+             if (DEBUG_SWITCH || DEBUG_CONFIGURATION) Slog.v(TAG,
+                     "Configuration unchanged in " + r);
+@@ -4751,6 +4788,65 @@ final class ActivityStack {
+         return true;
+     }
+ 
++    /**
++     * jbr [AC243]: the configuration this activity runs with. For a windowed one, the screen fields describe
++     * the window, and the app is told about them ahead of the launch or change that follows.
++     */
++    private Configuration jbrConfigFor(ActivityRecord r) {
++        final Configuration global = mService.mConfiguration;
++        final Rect bounds = r.task != null ? r.task.jbrBounds : null;
++        if (bounds == null && r.jbrOverride == null) return global;
++
++        final Configuration override = new Configuration();
++        override.fontScale = 0;   // 0 = not set, like every other field
++        if (bounds != null) {
++            final Rect fit = mService.mWindowManager.jbrFitBounds(bounds);
++            final float density = mService.mContext.getResources().getDisplayMetrics().density;
++            final int w = (int) (fit.width() / density);
++            final int h = (int) (fit.height() / density);
++            override.screenWidthDp = override.compatScreenWidthDp = w;
++            override.screenHeightDp = override.compatScreenHeightDp = h;
++            override.smallestScreenWidthDp = override.compatSmallestScreenWidthDp = Math.min(w, h);
++            override.orientation = w > h ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
++            override.screenLayout = Configuration.reduceScreenLayout(
++                    Configuration.resetScreenLayout(global.screenLayout), Math.max(w, h), Math.min(w, h))
++                    & ~Configuration.SCREENLAYOUT_LAYOUTDIR_MASK;
++        }
++        if (!override.equals(r.jbrOverride) && r.app != null && r.app.thread != null) {
++            try {
++                r.app.thread.jbrScheduleActivityOverride(r.appToken, override);
++                r.jbrOverride = override;
++            } catch (RemoteException e) {
++                // the process died; its activities are started again with a new instance
++            }
++        }
++        final Configuration result = new Configuration(global);
++        result.updateFrom(override);
++        return result;
++    }
++
++    /** jbr [AC243]: bring every other windowed task to the top, in order, so they stay on screen together. */
++    private ArrayList<IBinder> jbrGatherWindowsLocked(TaskRecord except) {
++        final ArrayList<IBinder> moved = new ArrayList<IBinder>();
++        int top = mHistory.size() - 1;
++        for (int pos = top; pos >= 0; pos--) {
++            final ActivityRecord r = mHistory.get(pos);
++            if (r.task != except && r.task.jbrBounds != null) {
++                mHistory.remove(pos);
++                mHistory.add(top--, r);
++                moved.add(0, r.appToken);
++            }
++        }
++        return moved;
++    }
++
++    /** jbr [AC243]: give a task a window (or full screen again, bounds null) and update what is visible. */
++    final void jbrResizeTaskLocked(TaskRecord task, Rect bounds) {
++        task.jbrBounds = bounds == null ? null : new Rect(bounds);
++        mService.mWindowManager.jbrSetTaskBounds(task.taskId, task.jbrBounds);
++        ensureActivitiesVisibleLocked(null, 0);
++    }
++
+     private final boolean relaunchActivityLocked(ActivityRecord r,
+             int changes, boolean andResume) {
+         List<ResultInfo> results = null;
+diff --git a/services/java/com/android/server/am/TaskRecord.java b/services/java/com/android/server/am/TaskRecord.java
+index e9b7c2ff..50a50a4c 100644
+--- a/services/java/com/android/server/am/TaskRecord.java
++++ b/services/java/com/android/server/am/TaskRecord.java
+@@ -41,6 +41,8 @@ class TaskRecord extends ThumbnailHolder {
+     boolean jbrDocument;    // a FLAG_ACTIVITY_NEW_DOCUMENT task with its own recents entry
+     android.app.ActivityManager.TaskDescription jbrDescription;
+ 
++    android.graphics.Rect jbrBounds;   // jbr [AC243]: a window on screen (pixels), null = full screen
++
+     String stringName;      // caching of toString() result.
+     int userId;             // user for which this task was created
+     
+@@ -110,6 +112,7 @@ class TaskRecord extends ThumbnailHolder {
+     }
+     
+     void dump(PrintWriter pw, String prefix) {
++        if (jbrBounds != null) { pw.print(prefix); pw.print("jbrBounds="); pw.println(jbrBounds.toShortString()); }
+         if (numActivities != 0 || rootWasReset || userId != 0) {
+             pw.print(prefix); pw.print("numActivities="); pw.print(numActivities);
+                     pw.print(" rootWasReset="); pw.print(rootWasReset);
+diff --git a/services/java/com/android/server/wm/InputMonitor.java b/services/java/com/android/server/wm/InputMonitor.java
+index 0e537c6b..8bed7dab 100644
+--- a/services/java/com/android/server/wm/InputMonitor.java
++++ b/services/java/com/android/server/wm/InputMonitor.java
+@@ -23,6 +23,7 @@ import com.android.server.wm.WindowManagerService.AllWindowsIterator;
+ 
+ import android.app.ActivityManagerNative;
+ import android.graphics.Rect;
++import android.graphics.Region;
+ import android.os.RemoteException;
+ import android.util.Log;
+ import android.util.Slog;
+@@ -196,6 +197,16 @@ final class InputMonitor implements InputManagerService.WindowManagerCallbacks {
+         }
+ 
+         child.getTouchableRegion(inputWindowHandle.touchableRegion);
++        // jbr [AC243]: touches stay inside the window; a modal dialog is modal within its own window only
++        if (child.mJbrBounds != null) {
++            if ((flags & (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
++                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)) == 0) {
++                inputWindowHandle.layoutParamsFlags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
++                inputWindowHandle.touchableRegion.set(child.mJbrBounds);
++            } else {
++                inputWindowHandle.touchableRegion.op(child.mJbrBounds, Region.Op.INTERSECT);
++            }
++        }
+ 
+         addInputWindowHandleLw(inputWindowHandle);
+     }
+diff --git a/services/java/com/android/server/wm/WindowManagerService.java b/services/java/com/android/server/wm/WindowManagerService.java
+index 71de982e..0be8be73 100755
+--- a/services/java/com/android/server/wm/WindowManagerService.java
++++ b/services/java/com/android/server/wm/WindowManagerService.java
+@@ -52,6 +52,7 @@ import com.android.server.EventLogTags;
+ import com.android.server.Watchdog;
+ import com.android.server.am.BatteryStatsService;
+ import com.android.server.display.DisplayManagerService;
++import com.android.server.am.ActivityManagerService;
+ import com.android.server.input.InputManagerService;
+ import com.android.server.power.PowerManagerService;
+ import com.android.server.power.ShutdownThread;
+@@ -3836,6 +3837,108 @@ public class WindowManagerService extends IWindowManager.Stub
+         }
+     }
+ 
++    // jbr [AC243]: windowed tasks. Bounds in screen pixels by task id (AppWindowToken.groupId); guarded by mWindowMap.
++    final SparseArray<Rect> mJbrTaskBounds = new SparseArray<Rect>();
++    private InputEventReceiver mJbrTouchMonitor;
++
++    public void jbrSetTaskBounds(int taskId, Rect bounds) {
++        synchronized (mWindowMap) {
++            if (bounds == null) {
++                if (mJbrTaskBounds.get(taskId) == null) return;
++                mJbrTaskBounds.remove(taskId);
++            } else {
++                mJbrTaskBounds.put(taskId, new Rect(bounds));
++                if (mJbrTouchMonitor == null) jbrMonitorTouchesLocked();
++            }
++            getDefaultDisplayContentLocked().layoutNeeded = true;
++            performLayoutAndPlaceSurfacesLocked();
++        }
++    }
++
++    Rect jbrBoundsLocked(AppWindowToken token) {
++        return token == null || mJbrTaskBounds.size() == 0 ? null : mJbrTaskBounds.get(token.groupId);
++    }
++
++    private int jbrStatusBarHeight() {
++        // shortcut: assumes a status bar at the top; a tablet's combined bar loses this strip until this asks the policy.
++        return mContext.getResources().getDimensionPixelSize(com.android.internal.R.dimen.status_bar_height);
++    }
++
++    /** The bounds kept inside the app area and at least 220 dp wide and high (no hidden or unreachable windows). */
++    public Rect jbrFitBounds(Rect bounds) {
++        synchronized (mWindowMap) {
++            final DisplayInfo info = getDefaultDisplayContentLocked().getDisplayInfo();
++            final int top = jbrStatusBarHeight();
++            final int min = (int) (220 * mContext.getResources().getDisplayMetrics().density);
++            final int w = Math.min(Math.max(bounds.width(), min), info.appWidth);
++            final int h = Math.min(Math.max(bounds.height(), min), info.appHeight - top);
++            final int x = Math.max(0, Math.min(bounds.left, info.appWidth - w));
++            final int y = Math.max(top, Math.min(bounds.top, info.appHeight - h));
++            return new Rect(x, y, x + w, y + h);
++        }
++    }
++
++    /** Where a window of a windowed task is laid out now, or null. A focused window under the keyboard moves up. */
++    Rect jbrFrameBoundsLocked(WindowState win, Rect visible) {
++        if (win.mAttachedWindow != null) return win.mAttachedWindow.mJbrBounds;
++        final Rect bounds = jbrBoundsLocked(win.mAppToken);
++        if (bounds == null || !win.isDefaultDisplay()) return null;
++        final Rect r = jbrFitBounds(bounds);
++        final WindowState focus = mCurrentFocus;
++        if (visible.bottom < r.bottom && focus != null && focus.mAppToken != null
++                && focus.mAppToken.groupId == win.mAppToken.groupId) {
++            final int up = Math.min(r.bottom - visible.bottom, r.top - jbrStatusBarHeight());
++            if (up > 0) r.offset(0, -up);
++        }
++        return r;
++    }
++
++    private void jbrMonitorTouchesLocked() {
++        mJbrTouchMonitor = new InputEventReceiver(mInputManager.monitorInput("jbrWindows"), mH.getLooper()) {
++            @Override
++            public void onInputEvent(InputEvent event) {
++                if (event instanceof MotionEvent && (event.getSource() & InputDevice.SOURCE_CLASS_POINTER) != 0) {
++                    final MotionEvent motion = (MotionEvent) event;
++                    if (motion.getActionMasked() == MotionEvent.ACTION_DOWN) {
++                        jbrTouched((int) motion.getRawX(), (int) motion.getRawY());
++                    }
++                }
++                finishInputEvent(event, true);
++            }
++        };
++    }
++
++    /** A finger or button went down: raise the windowed task that got it. */
++    private void jbrTouched(int x, int y) {
++        int taskId = -1;
++        synchronized (mWindowMap) {
++            final Region region = new Region();
++            final WindowList windows = getDefaultWindowListLocked();
++            for (int i = windows.size() - 1; i >= 0; i--) {
++                final WindowState win = windows.get(i);
++                if (win.mInputChannel == null || !win.isVisibleLw()
++                        || (win.mAttrs.flags & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0) {
++                    continue;
++                }
++                win.getTouchableRegion(region);
++                final boolean modal = (win.mAttrs.flags & (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
++                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)) == 0;
++                final Rect bounds = win.mJbrBounds;
++                if (bounds != null) {
++                    if (modal) region.set(bounds); else region.op(bounds, Region.Op.INTERSECT);
++                } else if (modal) {
++                    break;  // a full screen or system window takes it
++                }
++                if (region.contains(x, y)) {
++                    if (bounds != null) taskId = win.mAppToken.groupId;
++                    break;
++                }
++            }
++        }
++        // outside mWindowMap: the activity manager takes its own lock first
++        if (taskId >= 0) ActivityManagerService.self().jbrRaiseTask(taskId);
++    }
++
+     public int getOrientationFromWindowsLocked() {
+         if (mDisplayFrozen || mOpeningApps.size() > 0 || mClosingApps.size() > 0) {
+             // If the display is frozen, some activities may be in the middle
+@@ -3852,12 +3955,12 @@ public class WindowManagerService extends IWindowManager.Stub
+         while (pos >= 0) {
+             WindowState win = windows.get(pos);
+             pos--;
+-            if (win.mAppToken != null) {
++            if (win.mAppToken != null && win.mJbrBounds == null) {
+                 // We hit an application window. so the orientation will be determined by the
+                 // app window. No point in continuing further.
+                 return (mLastWindowForcedOrientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+             }
+-            if (!win.isVisibleLw() || !win.mPolicyVisibilityAfterAnim) {
++            if (!win.isVisibleLw() || !win.mPolicyVisibilityAfterAnim || win.mJbrBounds != null) {
+                 continue;
+             }
+             int req = win.mAttrs.screenOrientation;
+@@ -3892,6 +3995,9 @@ public class WindowManagerService extends IWindowManager.Stub
+                 continue;
+             }
+ 
++            // jbr [AC243]: a window does not turn the screen
++            if (jbrBoundsLocked(atoken) != null) continue;
++
+             if (haveGroup == true && curGroup != atoken.groupId) {
+                 // If we have hit a new application group, and the bottom
+                 // of the previous group didn't explicitly say to use
+@@ -9043,6 +9149,7 @@ public class WindowManagerService extends IWindowManager.Stub
+             // performance reasons).
+             mInnerFields.mObscured = true;
+         } else if (canBeSeen && (attrFlags & FLAG_DIM_BEHIND) != 0
++                && w.mJbrBounds == null   // jbr [AC243]: shortcut: no dim behind a dialog in a window
+                 && !(w.mAppToken != null && w.mAppToken.hiddenRequested)
+                 && !w.mExiting) {
+             if (localLOGV) Slog.v(TAG, "Win " + w + " obscured=" + mInnerFields.mObscured);
+@@ -9212,7 +9319,8 @@ public class WindowManagerService extends IWindowManager.Stub
+                         mPolicy.beginPostLayoutPolicyLw(dw, dh);
+                         for (i = windows.size() - 1; i >= 0; i--) {
+                             WindowState w = windows.get(i);
+-                            if (w.mHasSurface) {
++                            // jbr [AC243]: a window does not hide the status bar or the keyguard
++                            if (w.mHasSurface && w.mJbrBounds == null) {
+                                 mPolicy.applyPostLayoutPolicyLw(w, w.mAttrs);
+                             }
+                         }
+diff --git a/services/java/com/android/server/wm/WindowState.java b/services/java/com/android/server/wm/WindowState.java
+index c860ff20..b0d0c280 100644
+--- a/services/java/com/android/server/wm/WindowState.java
++++ b/services/java/com/android/server/wm/WindowState.java
+@@ -274,6 +274,8 @@ final class WindowState implements WindowManagerPolicy.WindowState {
+     /** When true this window can be displayed on screens owther than mOwnerUid's */
+     private boolean mShowToOwnerOnly;
+ 
++    Rect mJbrBounds;   // jbr [AC243]: set by computeFrameLw for a window of a windowed task
++
+     WindowState(WindowManagerService service, Session s, IWindow c, WindowToken token,
+            WindowState attachedWindow, int seq, WindowManager.LayoutParams a,
+            int viewVisibility, final DisplayContent displayContent) {
+@@ -383,6 +385,15 @@ final class WindowState implements WindowManagerPolicy.WindowState {
+     public void computeFrameLw(Rect pf, Rect df, Rect cf, Rect vf) {
+         mHaveFrame = true;
+ 
++        // jbr [AC243]: a windowed task's windows see its bounds instead of the screen
++        mJbrBounds = mService.jbrFrameBoundsLocked(this, vf);
++        if (mJbrBounds != null) {
++            pf = jbrClip(pf, mJbrBounds);
++            df = jbrClip(df, mJbrBounds);
++            cf = jbrClip(cf, mJbrBounds);
++            vf = jbrClip(vf, mJbrBounds);
++        }
++
+         final Rect container = mContainingFrame;
+         container.set(pf);
+ 
+@@ -523,6 +534,12 @@ final class WindowState implements WindowManagerPolicy.WindowState {
+         }
+     }
+ 
++    private static Rect jbrClip(Rect r, Rect bounds) {
++        final Rect out = new Rect(r);
++        if (!out.intersect(bounds)) out.set(bounds);
++        return out;
++    }
++
+     MagnificationSpec getWindowMagnificationSpecLocked() {
+         MagnificationSpec spec = mDisplayContent.mMagnificationSpec;
+         if (spec != null && !spec.isNop()) {
+diff --git a/services/java/com/android/server/wm/WindowStateAnimator.java b/services/java/com/android/server/wm/WindowStateAnimator.java
+index 2cb62371..54f7a984 100644
+--- a/services/java/com/android/server/wm/WindowStateAnimator.java
++++ b/services/java/com/android/server/wm/WindowStateAnimator.java
+@@ -1100,6 +1100,15 @@ class WindowStateAnimator {
+             applyDecorRect(mService.mSystemDecorRect);
+         }
+ 
++        // jbr [AC243]: clip to the task's window; crop is in surface coordinates
++        if (w.mJbrBounds != null) {
++            final Rect crop = new Rect(w.mJbrBounds);
++            crop.offset(-w.mFrame.left, -w.mFrame.top);
++            if (w.mEnforceSizeCompat) crop.scale(w.mInvGlobalScale);
++            // never empty: SurfaceFlinger takes an empty crop as "no crop"
++            if (!w.mSystemDecorRect.intersect(crop)) w.mSystemDecorRect.set(0, 0, 1, 1);
++        }
++
+         if (!w.mSystemDecorRect.equals(w.mLastSystemDecorRect)) {
+             w.mLastSystemDecorRect.set(w.mSystemDecorRect);
+             try {
+@@ -1169,7 +1178,7 @@ class WindowStateAnimator {
+                 final int displayId = w.mDisplayContent.getDisplayId();
+                 mAnimator.setPendingLayoutChanges(displayId,
+                         WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER);
+-                if ((w.mAttrs.flags & LayoutParams.FLAG_DIM_BEHIND) != 0) {
++                if ((w.mAttrs.flags & LayoutParams.FLAG_DIM_BEHIND) != 0 && w.mJbrBounds == null) {
+                     final DisplayInfo displayInfo = mWin.mDisplayContent.getDisplayInfo();
+                     mService.startDimmingLocked(this, w.mExiting ? 0 : w.mAttrs.dimAmount,
+                             displayInfo.appWidth, displayInfo.appHeight);
+-- 
+2.56.1
+

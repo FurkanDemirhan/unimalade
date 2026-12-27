@@ -175,7 +175,7 @@
  LOCAL_SHARED_LIBRARIES += libdl libcutils libgccdemangle
  
 -LOCAL_CFLAGS += -std=gnu99 -Werror
-+LOCAL_CFLAGS += -std=gnu99 $(if $(filter arm64,$(TARGET_ARCH)),,-Werror)
++LOCAL_CFLAGS += -std=gnu99 $(if $(filter arm64 x86_64,$(TARGET_ARCH)),,-Werror)
  LOCAL_MODULE := libcorkscrew
  LOCAL_MODULE_TAGS := optional
  
@@ -184,7 +184,7 @@
  include $(CLEAR_VARS)
  LOCAL_SRC_FILES := test.c
 -LOCAL_CFLAGS += -std=gnu99 -Werror -fno-inline-small-functions
-+LOCAL_CFLAGS += -std=gnu99 $(if $(filter arm64,$(TARGET_ARCH)),,-Werror) -fno-inline-small-functions
++LOCAL_CFLAGS += -std=gnu99 $(if $(filter arm64 x86_64,$(TARGET_ARCH)),,-Werror) -fno-inline-small-functions
  LOCAL_SHARED_LIBRARIES := libcorkscrew
  LOCAL_MODULE := libcorkscrew_test
  LOCAL_MODULE_TAGS := optional
@@ -193,7 +193,7 @@
  LOCAL_STATIC_LIBRARIES += libcutils
  LOCAL_LDLIBS += -ldl -lrt
 -LOCAL_CFLAGS += -std=gnu99 -Werror
-+LOCAL_CFLAGS += -std=gnu99 $(if $(filter arm64,$(TARGET_ARCH)),,-Werror)
++LOCAL_CFLAGS += -std=gnu99 $(if $(filter arm64 x86_64,$(TARGET_ARCH)),,-Werror)
  LOCAL_MODULE := libcorkscrew
  LOCAL_MODULE_TAGS := optional
  include $(BUILD_HOST_SHARED_LIBRARY)
@@ -202,7 +202,7 @@
  include $(CLEAR_VARS)
  LOCAL_SRC_FILES := test.c
 -LOCAL_CFLAGS += -std=gnu99 -Werror -fno-inline-small-functions
-+LOCAL_CFLAGS += -std=gnu99 $(if $(filter arm64,$(TARGET_ARCH)),,-Werror) -fno-inline-small-functions
++LOCAL_CFLAGS += -std=gnu99 $(if $(filter arm64 x86_64,$(TARGET_ARCH)),,-Werror) -fno-inline-small-functions
  LOCAL_SHARED_LIBRARIES := libcorkscrew
  LOCAL_MODULE := libcorkscrew_test
  LOCAL_MODULE_TAGS := optional

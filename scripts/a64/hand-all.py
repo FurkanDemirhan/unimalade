@@ -54,6 +54,10 @@ fix("frameworks/base/core/java/android/os/Binder.java",
 fix("frameworks/base/core/jni/android_util_Binder.cpp",
     ('"execTransact", "(IIII)Z"', '"execTransact", "(IJJI)Z"'),
     ("code, (int32_t)&data, (int32_t)reply, flags)", "code, reinterpret_cast<jlong>(&data), reinterpret_cast<jlong>(reply), flags)"))
+# WebViewDelegate narrows its long functor pointers for 4.2.2's int parameters
+p = B + "core/java/android/webkit/WebViewDelegate.java"
+s = open(p).read()
+open(p, "w").write(s.replace("(int) nativeDrawGLFunctor", "nativeDrawGLFunctor"))
 # handles read into a jint/int local before the cast (matches before and after cxx.py has renamed the getter)
 for path, name in (("core/jni/android_os_MessageQueue", "intPtr"), ("core/jni/android_view_InputChannel", "intPtr"),
                    ("services/jni/com_android_server_input_InputApplicationHandle", "ptr"),

@@ -120,6 +120,32 @@ public class Ac239Tests {
         p.close();
     }
 
+    /** [AC250] A WebView of today is built with the application id 0x7f and becomes 0x02 only as a library. */
+    public void testApplicationPackageAsLibrary() throws Exception {
+        byte[] arsc = Base64.decode(ARSC, Base64.DEFAULT);
+        int id = -1;   // ResTable_package: type 0x0200, header size, chunk size, id
+        for (int i = 0; id < 0 && i + 12 <= arsc.length; i += 4) {
+            if (arsc[i] == 0 && arsc[i + 1] == 2 && arsc[i + 2] == 0x20 && arsc[i + 3] == 1) id = i + 8;
+        }
+        assertTrue("package chunk found", id > 0);
+        arsc[id] = 0x7f;
+        File f = File.createTempFile("jbrapp", ".apk", new File("/data/local/tmp"));
+        f.deleteOnExit();
+        ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(f));
+        zip.putNextEntry(new ZipEntry("resources.arsc"));
+        zip.write(arsc);
+        zip.close();
+        AssetManager plain = AssetManager.class.newInstance();
+        plain.addAssetPath(f.getPath());
+        assertEquals("as an application", "from lib",
+                new Resources(plain, new DisplayMetrics(), new Configuration()).getString(0x7f020000));
+        AssetManager am = AssetManager.class.newInstance();
+        Resources res = new Resources(am, new DisplayMetrics(), new Configuration());
+        res.getString(android.R.string.ok);
+        assertTrue("library added", am.addAssetPathAsSharedLibrary(f.getPath()) != 0);
+        assertEquals("as a library", "from lib", res.getString(HELLO));
+    }
+
     public void testProviderMustComeWithTheSystem() throws Exception {
         Method allowed = Class.forName("android.webkit.WebViewFactory")
                 .getDeclaredMethod("isAllowedProvider", ApplicationInfo.class);

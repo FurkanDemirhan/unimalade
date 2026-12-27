@@ -64,8 +64,10 @@ for mod, files in sorted(mods.items()):
 F = "/w/aosp-art/frameworks/base/"
 full = zipfile.ZipFile(I % "framework")
 moved = set(full.namelist()) - set(zipfile.ZipFile(os.path.dirname(I % "framework") + "/jbrsplit/fw.jar").namelist())
-moved -= {"android/animation/Animator$AnimatorListener.class", "android/content/ServiceConnection.class"}   # in fw-ifaces.dex
 have = set(ours.namelist())
+# a source changed after the 32-bit build may have new inner classes: they belong where their outer class is
+moved |= {n for n in have if n.endswith(".class") and outer(n) in {outer(m) for m in moved}}
+moved -= {"android/animation/Animator$AnimatorListener.class", "android/content/ServiceConnection.class"}   # in fw-ifaces.dex
 t = tempfile.mkdtemp()
 with zipfile.ZipFile(t + "/in.jar", "w") as z:
     for n in sorted(n for n in moved if n.endswith(".class")):

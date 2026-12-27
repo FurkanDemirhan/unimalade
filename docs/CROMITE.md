@@ -5,6 +5,79 @@ Cromite is a GPL-3.0 Chromium fork. Phone: GT-I8200, ART image of 2026-12-22, 4.
 
 **State: installed, does not start.** No page has been loaded, so rendering, memory in use and process survival are unmeasured.
 
+## 0. Modern WebView proven on arm64; a ready ARMv7 library exists (AC250, 2026-12-27)
+
+**Cromite 153.0.8010.37 draws in our framework on the arm64 test target** (Android 4.2.2 framework, ART 5.1, bionic 5.1,
+Mesa/Zink, GKI 6.18). Stage `artifacts/stage-sAC250/` (not merged), arm64 parts in `scripts/a64/webview/`.
+
+**The official `arm64_SystemWebView.apk` also holds `lib/armeabi-v7a/libwebviewchromium.so` (109,008,636 bytes).**
+The sections below that say "no 32-bit WebView is published" are wrong for the library: no ARMv7 build is needed.
+Static check against the phone image in `jbr-out-art` (its libc, linker-visible NDK libraries and the preloaded
+`libjbrdlext`): 666 imports, **0 strong ones missing** (16 weak). It has not been loaded on 32-bit yet.
+
+APK: https://github.com/uazo/cromite/releases/download/v153.0.8010.37-11507ac1061b5ea227806f5e84db5a57df6ccf6a/arm64_SystemWebView.apk,
+305,322,500 bytes, sha256 `dcb233a86d58ca922f8aa08dd4216c9158450866286d727a1358e502e935baa3`, GPL-3.0, package
+`com.android.webview`, minSdk 29, targetSdk 36. Only in `artifacts/cromite-webview/` (not in git). Shipping it means
+offering its source.
+
+### Commands (arm64)
+```
+sh scripts/a64/webview/build-bionic.sh
+M4=m4-wv STAGE=artifacts/stage-sAC250 DIAGS=<rescanned diags> scripts/a64/rom/java.sh
+A64_GFX=1 A64_WEBVIEW=1 STAGE=artifacts/stage-sAC250 M4=m4-wv A=/work/wv/rom OUT_DIR=/work/wv/rom-out sh scripts/a64/rom/build.sh
+BASE=/work/wv/rom-out OUT=/work/wv/gfx-out sh scripts/a64/gfx/image.sh && sh scripts/a64/webview/image.sh
+sh scripts/a64/webview/run-vm.sh NAME          # NET=1: network
+```
+A changed stage needs a new tree (`A`). `DIAGS`: `syntax.py` over the units whose sources changed since
+`artifacts/scratch/a64fw/diags.json`, merged over it; stale diagnostics convert the wrong lines.
+
+### What was missing
+| layer | added |
+|---|---|
+| package | signed again with a v1 signature (release is v2 only, 4.2.2 reads JAR signatures); `lib/` out of the APK, the library in `/system/lib` |
+| linker (arm64 5.1) | `DT_(ANDROID_)RELR`, packed RELA (APS2), ELF TLS through TLSDESC, hwcap to ifunc resolvers. The phone's linker has RELR, APS2, TLS since AC117 |
+| libc (arm64) | `__cxa_thread_atexit_impl`, eight `__*_chk`; `external/jbr-dlext` preloaded with the NDK stubs and `scripts/a64/webview/dlext64.c` |
+| NDK libraries | `libbinder_ndk`, `libaaudio`, `libmediandk` from `jbr-dlext`; AHardwareBuffer stubs fixed (they answered "allocated" and "supported") |
+| framework | AwDrawFn over HWUI's Functor, `WebViewDelegate.drawWebViewFunctor`, resources of an app-id (0x7f) package as a shared library, `/system/etc/fonts.xml` (without it no fallback fonts) |
+| arm64 platform bug | `eglGetProcAddress` returned NULL for every name the loader did not know (no forwarders outside ARM): `scripts/a64/patches/egl-forwarders.patch`. x86_64 has the same gap |
+
+`SDK_INT` stays 17 and no spoof is used: the glue's newer calls are all behind R-and-later checks
+(`scripts/a64/webview/dexrefs.py` lists what the dex references and we lack: newer APIs only).
+
+### Proof (screenshots in `artifacts/cromite-webview/vm/`)
+- `url.png`: our test page, 13 of 14: Symbol, Promise, async, fetch, CSS grid, `?.`, BigInt, WebAssembly, class fields,
+  Intl, localStorage, crypto.subtle, Worker. WebGL gives no context (software GL).
+- `sheet.png` / logs: `Main` (scroll, `saveState`, back, JavaScript interface), three WebViews, dialog, transparent,
+  ListView, hardware layer, trim memory and destroy three times: no crash. (`sheet.png` predates two drawing fixes.)
+- `net-example.png`, `wiki.png`, `wiki-scrolled.png`: https://example.com and a Wikipedia article over the network,
+  fallback fonts, touch scrolling (the VM's names came from `/system/etc/hosts`: the test image has no netd DNS).
+- `cjk.png`: CJK wraps. Before the APK was zipaligned it did not, and Wikipedia crashed the renderer: ICU maps
+  `icudtl.dat` out of the APK and needs it aligned. **Sign and zipalign** any provider APK.
+- `rotated.png`, `resumed.png`: rotation, pause and resume.
+- Corpus (4 VMs, 22 min, `corpus/run-a64-wv-full.json`, made just before the zipalign): **327 of 375 clean**, against
+  305 in `run-a64-gfx-zink-full.json` (older framework sources). All 21 "no WebView" apps are clean; gained also chiaki
+  and cone; the one loss is the flaky `org.solovyev.android.calculator`. `shots/sheet.png`: eight of those apps.
+- Memory, arm64 VM (Zink, so every number is large): PSS 242 MB for a one-line page and 269 MB for the test page,
+  163 MB for Calculator; 61 threads. A large part is the library itself, which sits in RAM in this image.
+- LibreTube: **not tested**. The image has no netd, so ConnectivityManager reports no network and the app stops at
+  "Connect to the Internet first", although the VM has one.
+
+### Security: there is no renderer sandbox
+Single-process (`isMultiProcessEnabled()` false): the renderer runs inside the app, so a web-content exploit has all of
+the app's permissions and data. Android 8+ sandboxes it. Multi-process was not tried. The 41 renderer services are
+`isolatedProcess` + `externalService` (API 24). 4.2.2 has isolated UIDs but no external services: binding them would run
+them as isolated processes of the WebView package, shared between the apps that bind the same slot, and each costs a
+whole process. That needs the `externalService` backport in ActivityManager before it is a sandbox worth the name.
+The provider rules of `WebViewFactory` (system package only) are unchanged.
+
+### Phone (ARMv7): what is left
+1. Merge AC250; keep the property off; corpus with it off.
+2. Image step: same APK, `lib/` removed, signed with the release key, `lib/armeabi-v7a/libwebviewchromium.so` to
+   `/system/lib` (about 123 MB; SYSTEM is 1.49 GiB). `jbr-dlext` is already preloaded there.
+3. Unknown: GLES. The manifest asks for ES 3.0 and the phone has ES 2.0. If Chromium cannot draw with GL, give the view
+   a software layer (the `jbrNeedsSoftwareLayer()` path). Memory on 850 MB. `dex2oat` of this dex (2 MB, small).
+4. An own build (sections 3 and below) is only needed if the prebuilt library fails on the phone.
+
 ## 1. Browser test on the phone (2026-12-22)
 
 APK `artifacts/cromite/arm_ChromePublic.apk` (URL, version and sha256 in `SOURCE.txt` there): 153.0.8010.37, `org.cromite.cromite`,

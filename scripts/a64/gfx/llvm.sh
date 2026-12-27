@@ -10,5 +10,5 @@ B=/work/llvm-build$S
   -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_LIBEDIT=OFF \
   -DLLVM_ENABLE_PIC=ON -DLLVM_BUILD_TOOLS=OFF
 ninja -C $B -j$J llvm-config LLVMMCJIT LLVMOrcJIT LLVMExecutionEngine LLVMBitWriter LLVMScalarOpts LLVMInstCombine LLVMTransformUtils \
-  LLVMCoroutines LLVMipo LLVMPasses LLVMMCDisassembler LLVM${LL}CodeGen LLVM${LL}AsmParser LLVM${LL}Desc LLVM${LL}Info LLVM${LL}Disassembler LLVMInterpreter LLVMExtensions LLVMLTO
+  $([ $LL != X86 ] || echo LLVMMCA LLVMX86TargetMCA) LLVMCoroutines LLVMipo LLVMPasses LLVMMCDisassembler LLVM${LL}CodeGen LLVM${LL}AsmParser LLVM${LL}Desc LLVM${LL}Info LLVM${LL}Disassembler LLVMInterpreter LLVMExtensions LLVMLTO
 du -sh $B; $B/bin/llvm-config --version

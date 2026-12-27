@@ -4,6 +4,8 @@ import re
 import sys
 
 FIXES = [
+    # x86_64 headers do not pull sys/types.h in through byteswap.h (u_int32_t)
+    ("system/core/libmincrypt/sha.c", "#include <memory.h>\n", "#include <memory.h>\n#include <sys/types.h>\n"),
     # an Android ioctl that the 5.1 uapi headers no longer declare
     ("system/core/libnetutils/ifc_utils.c", "#include <linux/sockios.h>\n",
      "#include <linux/sockios.h>\n#ifndef SIOCKILLADDR\n#define SIOCKILLADDR 0x8939\n#endif\n"),
