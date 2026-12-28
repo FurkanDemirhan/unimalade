@@ -1,0 +1,20 @@
+name: Idea
+description: A wish or an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like, and what for?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Where does it exist already?
+      description: Android version, another ROM, source code. Leave empty if you do not know.
+  - type: checkboxes
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the open and closed issues and docs/05-roadmap.md.
+          required: true
+        - label: I could help with it or test it.

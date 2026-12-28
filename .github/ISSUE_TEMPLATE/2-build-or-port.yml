@@ -1,0 +1,35 @@
+name: Build or port
+description: The build fails, or you want to bring up another device
+labels: [help wanted]
+body:
+  - type: dropdown
+    attributes:
+      label: What is it?
+      options: [The build fails, Port to another device]
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Your computer, or the device
+      description: "Build: system, memory, free disk, commit of this repository. Port: model, chip, memory, stock Android and kernel version, is the bootloader open, is there kernel source (link)."
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How far are you?
+      description: The step of the guide, the command, and what happened.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Log
+      description: The first error, not only the last lines. Remove private data first.
+      render: text
+  - type: checkboxes
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the open and closed issues.
+          required: true
+        - label: No IMEI, serial number, MAC address, e-mail, key or vendor file is in the text, logs or pictures.
+          required: true

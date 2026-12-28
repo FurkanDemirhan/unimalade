@@ -100,7 +100,7 @@ Helper scripts (read-only unless stated): `scripts/port/setup.sh` (checks your P
 * Phone: `scripts/compat-selftest.py --phone` (adb), flashing method in `docs/SHARED-NOTES.md` ("recovery-adb").
 
 ## Contributing
-Issues and PRs are welcome. Rules that keep the project coherent (`CLAUDE.md`): changes are commits on branch `jbr-dev` of the touched AOSP project exported with `scripts/export-patches`; every backport gets a row in `docs/04-backport-and-app-compat.md` with its RAM/size/boot cost; build failures go in `docs/BUILD-LOG.md`; priority is **app compatibility > Holo look > footprint**; nothing above Android 10; no secrets, IMEI/serials, blobs or keys in commits.
+Issues and pull requests are welcome, also without the phone. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** first: what never to post (IMEI, serial numbers, vendor files, keys), which form to use, where a change goes and what to test.
 
 ## License / notices
 * Our code (scripts, tests, tools): **Apache-2.0** ([LICENSE](LICENSE)). Documentation: **CC BY 4.0** ([docs/LICENSE](docs/LICENSE)). Kernel patches: **GPL-2.0** ([kernel-patches/LICENSE](kernel-patches/LICENSE)).

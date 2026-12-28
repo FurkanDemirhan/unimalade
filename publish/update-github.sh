@@ -40,7 +40,13 @@ git_gh() { git -c "http.extraheader=$H" "$@"; }
 
 echo "3/4 umbrella repo $OWNER/$REPO"
 git_gh clone -q "https://github.com/$OWNER/$REPO.git" "$W/repo"
-AN=$(git -C "$W/repo" log -1 --format=%an); AE=$(git -C "$W/repo" log -1 --format=%ae)
+# a pull request merged on GitHub would be overwritten by the copy below: it must be in the main tree first
+HD=$(git -C "$W/repo" rev-parse HEAD)
+if ! git -C "$W/repo" log -1 --format=%s | grep -q '^Sync to ' && [ "${IMPORTED:-}" != "$HD" ]; then
+  echo "STOP: GitHub's last commit is not ours: $HD"; git -C "$W/repo" log -1 --format='   %s (%an)'
+  echo "   read it, take it over (curl -L https://github.com/$OWNER/$REPO/pull/N.patch | git am -3), then run again with IMPORTED=$HD"; exit 4
+fi
+AN=$(git -C "$W/repo" log -1 --grep='^Sync to ' --format=%an); AE=$(git -C "$W/repo" log -1 --grep='^Sync to ' --format=%ae)
 rsync -a --delete --exclude=.git "$W/src/" "$W/repo/"
 cd "$W/repo"; git add -A
 if git diff --cached --quiet; then echo "   nothing changed"; else

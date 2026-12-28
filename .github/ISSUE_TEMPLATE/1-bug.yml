@@ -1,0 +1,42 @@
+name: Bug
+description: An app or the system crashes or behaves wrongly
+labels: [bug]
+body:
+  - type: input
+    attributes:
+      label: Device and version
+      description: Phone model, or QEMU or PC. Version from Settings, About phone.
+      placeholder: GT-I8200Q, r170
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App
+      description: Name, version and where it is from. Leave empty if no app is involved.
+      placeholder: Tusky 25.0, F-Droid
+  - type: textarea
+    attributes:
+      label: What happens, and what should happen?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps
+      placeholder: |
+        1. Open the app
+        2. Press ...
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Log
+      description: "adb logcat -v time, right after the problem. Remove private data first."
+      render: text
+  - type: checkboxes
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the open and closed issues.
+          required: true
+        - label: No IMEI, serial number, MAC address, e-mail, key or vendor file is in the text, logs or pictures.
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Porting guide
+    url: https://github.com/FurkanDemirhan/unimalade/blob/main/docs/PORTING.md
+    about: Step by step to another device. Please read it before opening a port issue.
+  - name: Build guide
+    url: https://github.com/FurkanDemirhan/unimalade/blob/main/docs/BUILD-ART-IMAGE.md
+    about: How to build an image yourself.
