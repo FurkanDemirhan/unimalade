@@ -12,6 +12,8 @@ n=0; until adb connect $S >/dev/null 2>&1 && [ "$(adb -s $S shell getprop sys.bo
   kill -0 $P 2>/dev/null && [ $n -lt 170 ] || { echo "VM did not boot, see $O/vm.log"; kill $P 2>/dev/null; exit 1; }
   sleep 5; n=$((n+1)); done
 adb -s $S shell 'cd /system; /sbin/busybox sha256sum framework/*.jar lib/libart.so lib/libart-compiler.so' | tr -d '\r' > "$O/inputs.sha256"
-rc=0; for f in boot.art boot.oat; do adb -s $S pull /system/framework/x86_64/$f "$O/$f" >/dev/null || rc=1; done
+# compressed: adb through ssh to the KVM machine moves a few MB a minute
+rc=0; for f in boot.art boot.oat; do
+  adb -s $S shell "/sbin/busybox gzip -c /system/framework/x86_64/$f > /data/$f.gz" && adb -s $S pull /data/$f.gz "$O/$f.gz" >/dev/null && gunzip -f "$O/$f.gz" || rc=1; done
 adb -s $S shell /sbin/busybox poweroff -f >/dev/null 2>&1; adb disconnect $S >/dev/null; wait $P
 [ $rc = 0 ] && [ -s "$O/boot.oat" ] && ls -l "$O" || { echo "no boot image"; exit 1; }

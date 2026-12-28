@@ -21,11 +21,14 @@ M=/work/gfx/mesa-dest$S/system/lib; T=$(mktemp -d /tmp/gfx.XXXXXX); chmod 755 $T
 zcat $BASE/initrd-rom.gz | cpio -idm --quiet
 mkdir -p system/lib/egl $OUT
 # the kernel drivers this Mesa can draw for (pc/stage1.sh)
+# pc/gpu.sh: the drivers whose GPU may draw, after jbr-gltest. i915 only: gralloc's buffers are dumb buffers, plain memory there;
+# virtio-gpu (virgl) wants them in the right shape, nouveau is untried. jbr.gl=hw forces the others.
 G=; ! grep -q iris $M/../../drivers 2>/dev/null || G=i915; ! grep -q radeonsi $M/../../drivers 2>/dev/null || G=$G,amdgpu
 [ -z "$G" ] || GFX_PROPS="$GFX_PROPS ro.jbr.mesa.gpu=$G"
 for f in $M/*.so; do case $f in *_mesa.so) d=system/lib/egl;; *) d=system/lib;; esac; cp $f $d/; llvm-strip-19 $d/$(basename $f); done
 # the zink driver's Vulkan library, when built (scripts/a64/gfx/vrooom.sh)
 case "$GFX_PROPS" in *zink*) cp /work/gfx/vk-dest$S/*.so system/lib/;; esac   # not by default: apps would find a libvulkan.so without WSI
+[ -z "$S" ] || cp /w/artifacts/scratch/a64/gfx/out/glbench$S system/bin/jbr-gltest   # gfx/glbench.sh: the PC's GPU test
 printf '0 0 android\n0 1 mesa\n' > system/lib/egl/egl.cfg
 # gles=1: or the 4.2.2 loader picks libagl because of ro.kernel.qemu=1. no.kms.swrast: software rendering into the gralloc
 # buffers as they are (ashmem), no DRM device in app processes.

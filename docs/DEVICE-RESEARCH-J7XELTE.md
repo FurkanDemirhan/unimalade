@@ -1,5 +1,7 @@
 # Galaxy J7 2016 (SM-J710F family, `j7xelte`): port research
 
+> **2026-12-28 (owner): the VENDOR partition of this unit holds a hacked One UI 2.1 vendor: do not take drivers from it. Source for vendor files: Exynos7870-Revived-Beta.**
+
 > **2026-12-27: the model is SM-J710FQ (owner). Mainline Linux 7.4 has `arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts`** (simple framebuffer, GPU enabled, melfas touch, s2mpu05 power chip, ramoops): the mainline path is now the first choice, see step 8b in `05-roadmap.md`.
 
 Status 2026-12-23: **research and an emulator load test (R1 passes).** Nothing flashed. The owner's phone is the Turkish single-SIM version (probably SM-J710FQ, not yet

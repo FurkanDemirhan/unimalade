@@ -7,7 +7,8 @@ export PATH=/sbin:/system/bin
 serial=$(arg serial); G=/config/usb_gadget/g1; A=/sys/class/android_usb/android0
 if [ -d $A ]; then   # Samsung's and other Android 3.x/4.x kernels: the legacy gadget, adbd's /dev/android_adb
   echo 0 >$A/enable; echo 18d1 >$A/idVendor; echo 4ee7 >$A/idProduct
-  echo ${serial:-unimalade} >$A/iSerial; echo Unimalade >$A/iManufacturer; echo Unimalade >$A/iProduct
+  # printf: Samsung's android.c keeps the newline of echo, and adb then lists a serial that no -s can name
+  $b printf %s "${serial:-unimalade}" >$A/iSerial; $b printf Unimalade >$A/iManufacturer; $b printf Unimalade >$A/iProduct
   echo adb >$A/functions; echo 1 >$A/enable
   [ "$1" != stage1 ] || $b chmod 666 /dev/android_adb /dev/android_adb_enable   # no ueventd yet, adbd runs as shell
   if [ "$1" = stage1 ]; then /sbin/adbd & else setprop ctl.start adbd; fi

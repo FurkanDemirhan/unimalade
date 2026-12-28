@@ -2,7 +2,7 @@
 # FOR THE OWNER, on the Mac: write the PC image to a USB stick. ERASES THE WHOLE STICK. Asks for your password (sudo).
 # usage: write-stick.sh diskN "MEDIA NAME" BYTES [IMAGE]     all three as `diskutil info diskN` shows them; anything else is refused
 set -e
-D=$1; NAME=$2; SIZE=$3; IMG=${4:-$(cd "$(dirname "$0")/../../.." && pwd)/artifacts/devices/pc/unimalade-pc.img}
+D=$1; NAME=$2; SIZE=$3; IMG=${4:-$(cd "$(dirname "$0")/../../.." && pwd)/artifacts/devices/pc/unimalade-pc-gpu.img}
 die() { echo "STOP, nothing written: $*" >&2; exit 1; }
 [ $# -ge 3 ] || die "usage: write-stick.sh diskN \"MEDIA NAME\" BYTES [IMAGE]"
 case $D in disk[0-9]|disk[0-9][0-9]) ;; *) die "'$D' is not a whole disk";; esac

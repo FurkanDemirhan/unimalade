@@ -50,15 +50,6 @@ fi
 $b mkdir -p -m 0700 /data/property
 $b mkdir -p /data/media; $b chmod 0777 /data/media; $b mount -o bind /data/media /storage/sdcard0
 
-# a GPU with a Mesa driver draws itself; everything else renders in software into its buffers (the image's default)
-gl=soft
-for s in /sys/class/drm/card*/device/driver; do
-  k=$($b basename $($b readlink -f $s 2>/dev/null) 2>/dev/null)   # only drivers this Mesa was built for
-  # and only with its firmware in the image: without it a new Intel GPU shows pictures but cannot draw
-  [ -z "$k" ] || [ ! -d /lib/firmware/$k ] || ! $b grep -q "^ro\.jbr\.mesa\.gpu=.*$k" /system/build.prop || gl=hw
-done
-case $($b cat /proc/cmdline) in *jbr.gl=soft*) gl=soft;; *jbr.gl=hw*) gl=hw;; esac
-[ $gl = soft ] || $b sed -i '/^mesa\.gallium\.driver=/d; /^mesa\.libgl\.always\.software=/d; /^mesa\.android\.no\.kms\.swrast=/d' /system/build.prop
-say "GL: $gl"
+. /pc/gpu.sh   # GPU or software drawing, and how slow this PC is
 $b umount /sys; $b umount /proc; $b umount /dev
 exec /init.android

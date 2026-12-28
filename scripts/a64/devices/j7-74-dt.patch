@@ -1,0 +1,51 @@
+--- a/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts
++++ b/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts
+@@ -42,6 +42,12 @@
+ 		};
+ 	};
+ 
++	battery: battery {
++		compatible = "simple-battery";
++		voltage-max-design-microvolt = <4350000>;
++		charge-full-design-microamp-hours = <3300000>;
++	};
++
+ 	gpio-keys {
+ 		compatible = "gpio-keys";
+ 		label = "GPIO Keys";
+@@ -330,6 +336,23 @@
+ 				regulator-boot-on;
+ 			};
+ 		};
++	};
++};
++
++&i2c0 {
++	status = "okay";
++
++	fuel-gauge@3b {
++		compatible = "samsung,s2mu005-fuel-gauge";
++		reg = <0x3b>;
++
++		interrupt-parent = <&gpa0>;
++		interrupts = <3 IRQ_TYPE_EDGE_BOTH>;
++
++		pinctrl-0 = <&fuel_irq>;
++		pinctrl-names = "default";
++
++		monitored-battery = <&battery>;
+ 	};
+ };
+ 
+@@ -351,6 +374,11 @@
+ 	};
+ };
+ 
++/* S2MU005 (flash, charger, micro-USB switch) at 0x3d: no MUIC driver yet, the bus is open for /dev/i2c */
++&i2c4 {
++	status = "okay";
++};
++
+ &mmc0 {
+ 	pinctrl-0 = <&sd0_clk &sd0_cmd &sd0_rdqs &sd0_bus1 &sd0_bus4 &sd0_bus8>;
+ 	pinctrl-names = "default";

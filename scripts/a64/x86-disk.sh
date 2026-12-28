@@ -25,7 +25,7 @@ mkdir -p pc/bin pc/lib mnt/esp system/etc/dhcpcd/dhcpcd-hooks lib/firmware
 
 # first stage (scripts/a64/pc/stage1.sh), then Android's init
 mv init init.android; ln -sf ../init.android sbin/ueventd; ln -sf busybox sbin/modprobe
-cp /pc-src/stage1.sh init; cp /pc-src/start.sh /pc-src/hotplug.sh pc/; chmod 755 init pc/hotplug.sh
+cp /pc-src/stage1.sh init; cp /pc-src/gpu.sh /pc-src/start.sh /pc-src/hotplug.sh pc/; chmod 755 init pc/hotplug.sh
 [ -z "$EXTRA_MODULES" ] || echo $EXTRA_MODULES > pc/modules
 for x in sfdisk partx findfs e2fsck resize2fs; do cp -L "$(command -v $x)" pc/bin/; done
 for l in $(for x in pc/bin/*; do ldd $x; done | awk '/=>/{print $3}' | sort -u); do cp -L $l pc/lib/; done
@@ -54,7 +54,8 @@ fi
 [ -z "$ADB" ] || [ -z "$TEST_IP" ] || sed -i '1a /sbin/busybox ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up' pc/start.sh
 # the display's own mode, not the test VM's fixed one (windows and taskbar are on already, gfx/image.sh)
 sed -i '/^ro\.jbr\.drm\.mode=/d; /^system_init\.startnetd=/d' system/build.prop
-printf 'ro.jbr.pc=1\nsystem_init.startnetd=1\nnet.hostname=unimalade\n' >> system/build.prop
+# fb.bgra: the framebuffer in KMS's own XRGB8888 (patches/gfx-flip.patch, gfx/mesa.patch)
+printf 'ro.jbr.pc=1\nro.jbr.fb.bgra=1\nsystem_init.startnetd=1\nnet.hostname=unimalade\n' >> system/build.prop
 
 # network: dhcpcd's configuration and its hooks (they set the dhcp.<interface>.* properties)
 cp /pc-src/dhcpcd.conf system/etc/dhcpcd/
@@ -99,6 +100,10 @@ ukify build --linux=/o/out/bzImage-7.4 --initrd=/o/$B-initrd.gz --stub=/usr/lib/
 ESP=$(( ($(stat -c %s $T/BOOTX64.EFI) >> 20) + 64 ))
 truncate -s ${ESP}M $T/esp; mkfs.vfat -F 32 -n UNIMALADE $T/esp >/dev/null
 mmd -i $T/esp ::EFI ::EFI/BOOT ::logs; mcopy -i $T/esp $T/BOOTX64.EFI ::EFI/BOOT/BOOTX64.EFI
+# switches a user can change from any computer (pc/stage1.sh)
+printf '%s\r\n' '# Unimalade switches, one per line without the # sign. Black or broken screen: jbr.gl=soft' '# jbr.gl=soft     draw with the CPU' \
+  '# jbr.gl=hw       use the GPU without testing it' '# jbr.slow=4      time limits of Android times 4 (1 to 8)' '# jbr.res=1280x720  screen mode, if the screen lists it' > $T/jbr.txt
+mcopy -i $T/esp $T/jbr.txt ::jbr.txt
 truncate -s ${DATA_MB}M $T/data; mke2fs -q -t ext4 -L unimalade-data -m 1 -F $T/data
 img=$T/disk; truncate -s $((ESP + DATA_MB + 2))M $img
 printf 'label: gpt\nstart=2048, size=%d, type=uefi, name=esp\nsize=%d, type=linux, name=data, uuid=%s\n' $((ESP * 2048)) $((DATA_MB * 2048)) $ID | sfdisk -q $img

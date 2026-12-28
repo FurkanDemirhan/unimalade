@@ -43,7 +43,7 @@ for p in binder-both servicemanager-wait net-permission drm-framebuffer va-copy 
   [ -f $A/done-$p ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
 # opt-in graphics (scripts/a64/gfx, docs/spikes/A64-mesa.md): gralloc that Mesa and GPU drivers can use
-for p in gfx-gralloc gfx-kms-card hwui-pointers; do
+for p in gfx-gralloc gfx-kms-card gfx-flip hwui-pointers; do
   [ -z "$A64_GFX" ] || [ -f $A/done-$p ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
 # host libcutils compiles bionic's dlmalloc stubs against glibc: keep the 4.2.2 private header

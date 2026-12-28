@@ -191,3 +191,19 @@ sub("services/java/com/android/server/BatteryService.java", r"(?m)^( +)native_up
                 mBatteryStatus = BatteryManager.BATTERY_STATUS_FULL;
             }
 ''', 1)
+
+
+def slow_machine_limits():
+    """ro.jbr.slow (pc/stage1.sh measures it; 1 or unset: nothing changes): the time limits after which Android kills or
+    complains are multiplied by it, so that a process that only waits for a slow CPU is not killed. docs/spikes/X64-port.md."""
+    F = 'android.os.SystemProperties.getInt("ro.jbr.slow", 1)'
+    S = "services/java/com/android/server/"
+    for path, name in (("am/ActivityManagerService.java", "PROC_START_TIMEOUT"), ("am/ActivityManagerService.java", "BROADCAST_FG_TIMEOUT"),
+                       ("am/ActivityManagerService.java", "BROADCAST_BG_TIMEOUT"), ("am/ActivityManagerService.java", "KEY_DISPATCHING_TIMEOUT"),
+                       ("am/ActiveServices.java", "SERVICE_TIMEOUT"), ("am/ActivityStack.java", "IDLE_TIMEOUT"),
+                       ("am/ActivityStack.java", "LAUNCH_TIMEOUT"), ("Watchdog.java", "TIME_TO_RESTART"),
+                       ("wm/WindowManagerService.java", "DEFAULT_INPUT_DISPATCHING_TIMEOUT_NANOS")):
+        sub(S + path, r"(static final (?:int|long) %s = )([^;]+);" % name, lambda m: "%s(%s) * %s;" % (m.group(1), m.group(2), F), 1)
+
+
+slow_machine_limits()

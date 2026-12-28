@@ -43,7 +43,7 @@ IN
 }
 boot() {   # $1 kernel, $2 initrd, $3 cmdline, rest: qemu options
   K=$1; I=$2; A=$3; shift 3
-  [ $mode = fbdev ] || set -- -global virtio-mmio.force-legacy=false "$@"   # 3.18 knows only legacy virtio
+  [ $mode = fbdev ] || [ $mode = stored ] || set -- -global virtio-mmio.force-legacy=false "$@"   # 3.18 knows only legacy virtio
   rm -f $T/$mode.sock
   qemu-system-aarch64 -M virt,gic-version=3 -accel hvf -cpu host -smp 4 -m 2048 -nographic -no-reboot \
     -netdev user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:$P-:5555 -device virtio-net-device,netdev=n0 \
@@ -55,7 +55,7 @@ waitlog() {   # $1 = text, $2 = seconds
   n=0; while ! grep -q "$1" $T/$mode.log; do
     kill -0 $Q 2>/dev/null && [ $n -lt $2 ] || { echo "FAIL: no \"$1\" after ${n}s, see $T/$mode.log"; tail -30 $T/$mode.log; exit 1; }
     sleep 2; n=$((n+2)); done
-  grep -m1 "$1" $T/$mode.log | tr -d '\r'
+  grep -a -m1 "$1" $T/$mode.log | tr -d '\r'
 }
 ash() { adb -s $S shell "$1" | tr -d '\r'; }
 connect() { n=0; until adb connect $S | grep -q "connected to" && [ "$(adb -s $S get-state 2>/dev/null)" = device ]; do
@@ -126,6 +126,7 @@ fbdev)
   boot $kernel $D/$dev/stage1.cpio.gz "$base androidboot.jbr.device=$dev-qemu video=vfb:${W}x${Hh}M-32 video=${W}x${Hh}M-32 vfb.videomemorysize=$((W * Hh * 8 + 1048576))"
   waitlog "waiting for the system over adb" 120
   connect
+  ash 'echo >/tmp/host'
   adb -s $S push $T/fbdev-rootfs.cpio.gz /tmp/rootfs.gz | tail -1
   ash 'echo >/tmp/go'; adb disconnect $S >/dev/null
   waitlog "drawing" 180
@@ -135,6 +136,29 @@ fbdev)
   ash 'sleep 5; screencap -p /data/local/tmp/s.png'; adb -s $S pull /data/local/tmp/s.png $T/fbdev-$dev-home.png | tail -1
   adb disconnect $S >/dev/null
   ;;
+guard)   # no host: stage 1 must restart with the reason "recovery" by itself (QEMU exits: -no-reboot)
+  dev=$2; kernel=$3
+  boot $kernel $D/$dev/stage1.cpio.gz "$base androidboot.jbr.device=$dev-qemu androidboot.jbr.wait=20 video=vfb:720x1280M-32 video=720x1280M-32 vfb.videomemorysize=8421376"
+  waitlog "reboot to recovery: time limit" 90
+  n=0; while kill -0 $Q 2>/dev/null; do [ $n -lt 30 ] || { echo "FAIL: did not restart"; exit 1; }; sleep 1; n=$((n+1)); done
+  grep -a -E "UNIMALADE|Restarting" $T/guard.log | tr -d '\r' ;;
+stored)   # no host: stage 1 takes the system from the SYSTEM partition and /data lives on USERDATA
+  dev=$2; kernel=$3
+  prep $dev
+  docker run --rm -i --name jbrdev-testdisk --platform linux/amd64 --ulimit core=0 --network none -v "$T:/t" -v "$H:/h:ro" jbr-builder sh -es <<'IN'
+W=$(mktemp -d); cd $W; truncate -s 200M sys.img; truncate -s 32M cache.img; truncate -s 1024M userdata.img
+for f in sys cache userdata; do mke2fs -q -F -t ext4 $f.img; done
+printf 'mkdir unimalade\ncd unimalade\nwrite /t/stored-rootfs.cpio.gz rootfs.cpio.gz\n' >cmds; debugfs -w -f cmds sys.img >/dev/null 2>&1
+python3 -I /h/mkgpt.py /t/stored.img SYSTEM=sys.img CACHE=cache.img USERDATA=userdata.img
+IN
+  boot $kernel $D/$dev/stage1.cpio.gz "$base androidboot.jbr.device=$dev androidboot.jbr.serial=unimalade-$dev androidboot.jbr.part_SYSTEM=/dev/vda1 androidboot.jbr.part_CACHE=/dev/vda2 androidboot.jbr.part_USERDATA=/dev/vda3 video=vfb:720x1280M-32 video=720x1280M-32 vfb.videomemorysize=8421376" \
+    -drive file=$T/stored.img,if=none,id=d0,format=raw -device virtio-blk-device,drive=d0
+  waitlog "UNIMALADE no host: the stored system" 90
+  waitlog "UNIMALADE /data on USERDATA" 60
+  waitlog "HOME reached" 600
+  connect
+  ash 'busybox grep " /data " /proc/mounts' | tee $T/stored.txt; grep -q "ext4" $T/stored.txt
+  adb disconnect $S >/dev/null ;;
 usb2stage)
   prep pi5
   # no androidboot.jbr.test: stage1 sets the gadget up as on the board

@@ -10,7 +10,7 @@ W=$(mktemp -d); cp -r /src/uniLoader /src/dtbtool-exynos /src/mkbootimg $W/; cd 
 dtb=$W/kernel.dtb; cp /o/kernel/exynos7870-j7xelte.dtb $dtb
 usb=$(fdtget -l $dtb /soc@0/usb@13600000 | grep '^usb@' | head -n 1); [ -n "$usb" ]
 fdtput -t s $dtb /soc@0/usb@13600000/$usb dr_mode peripheral
-fdtput -t s $dtb /chosen bootargs "console=ttySAC2,115200 console=tty0 loglevel=7 panic=0 clk_ignore_unused pd_ignore_unused androidboot.hardware=unimalade androidboot.console=ttySAC2 androidboot.jbr.device=j7 androidboot.jbr.serial=unimalade-j7 androidboot.jbr.gfx=auto"
+fdtput -t s $dtb /chosen bootargs "console=ttySAC2,115200 console=tty0 loglevel=7 panic=5 clk_ignore_unused pd_ignore_unused androidboot.hardware=unimalade androidboot.console=ttySAC2 androidboot.jbr.device=j7 androidboot.jbr.serial=unimalade-j7 androidboot.jbr.gfx=auto"
 # the DT table S-Boot picks from (as U-Boot's exynos7870 dtsi: chip 7870, any board revision); the kernel never sees it
 cp /o/kernel/exynos7870-j7xelte.dtb stub.dtb; truncate -s +4096 stub.dtb; fdtput -t i stub.dtb / model_info-chip 7870
 fdtput -t i stub.dtb / model_info-hw_rev 0; fdtput -t i stub.dtb / model_info-hw_rev_end 255

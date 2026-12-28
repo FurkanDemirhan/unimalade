@@ -92,8 +92,8 @@ build of our own would be needed (not done). The corpus apps that need a WebView
 | Wi-Fi | 4.2.2's wpa_supplicant with nl80211 and libnl_2; `system.../etc/wifi/wpa_supplicant.conf` has `ctrl_interface=wlan0` |
 | sound | `jbr-a64/audio`: `audio.primary.jbrqemu` over tinyalsa and `jbr-audioserver` (AudioFlinger + policy). No mediaserver: no MediaPlayer, no MP3, SoundPool cannot decode |
 | windows | `persist.sys.jbr_windows=1` for this target (also the test image): title bars, split screen, taskbar |
-| GPU | `NOMODS`: without `FIRMWARE=` the image leaves out amdgpu and nouveau (they would take the screen from the firmware framebuffer and then fail) |
-| Mesa for real GPUs | `iris` (Intel) and `nouveau` (older NVIDIA) built with the software drivers; `radeonsi` not: it needs a libelf for the target. stage1 picks hardware GL only for a kernel driver named in `ro.jbr.mesa.gpu` whose firmware is in the image |
+| GPU | see "Graphics and slow PCs". `NOMODS`: without `FIRMWARE=` the image leaves out amdgpu and nouveau (they would take the screen from the firmware framebuffer and then fail) |
+| Mesa for real GPUs | `iris` (Intel) and `nouveau` (older NVIDIA) built with the software drivers; `radeonsi` not: it needs a libelf for the target. stage1 picks hardware GL only after a test (`pc/gpu.sh`, "Graphics and slow PCs") |
 
 ```
 ARCH=x86_64 MODULES=1 scripts/a64/build-kernel74.sh          # kernel and modules together: modules of another build fail at random
@@ -106,6 +106,10 @@ sh scripts/a64/x86-disk.sh /work/x64/pc/out/initrd-rom.gz    # -> artifacts/scra
 sh scripts/a64/pc/vm.sh                                      # that image as a USB stick in a UEFI VM, plus an internal disk
 python3 scripts/a64/pc/qmp.py 127.0.0.1:6680 pc shot=x.png   # keys, mouse, power button, screenshots
 ```
+The image of 2026-12-28 was built with `M4=m4-slow` (`m4-pc` plus a new `services.jar` for the time limits,
+`artifacts/scratch/x64/slow/java-inc.sh`; a full `java.sh` does the same through `hand-all.py`), with
+`artifacts/scratch/a64/gfx/out/glbench-x86_64` from `ARCH=x86_64 scripts/a64/gfx/run.sh glbench.sh` for the GPU test.
+
 `DIAGS`: after C++ changes, `syntax.py` over the changed units merged into the old file (`docs/CROMITE.md` section 0).
 A converted source that stops being converted keeps its old object in an old `OUT_DIR`: touch it, or use a new one.
 
@@ -128,7 +132,7 @@ A converted source that stops being converted keeps its old object in an old `OU
 The error console was proven with an image without `app_process`: after 5 minutes the screen shows the last errors (netd's
 `iptables` complaints are noise: the image has no iptables) and a shell that takes the keyboard.
 
-Not proven: r8169 and every other network chip, real hardware at all.
+Not proven: r8169 and every other network chip.
 
 ## Try it on a real PC
 
@@ -165,7 +169,7 @@ Replace `disk4` or `sdX` in every line. If in doubt, stop.
 **3. What to expect.** A short black screen with text, then the home screen; the first start also grows the data partition to
 the size of the stick. Mouse and keyboard over USB (laptop keyboard and touchpad may work; gestures will not). The Ethernet
 cable gets an address by itself. The Power button opens a menu with "Power off" and "Reboot". Do not pull the stick while it
-runs. Without GPU firmware in the image everything is drawn by the CPU: usable, not fast.
+runs. Which GPUs draw is in "Graphics and slow PCs"; else the CPU draws: usable, not fast.
 
 **4. Logs.** The stick's first partition (EFI, named UNIMALADE) is a normal FAT partition. After a run it has a folder `logs/`
 with `kernel.txt`, `android.txt` and `state.txt`. Read it on any computer (macOS: `diskutil mount diskNs1`). If Android does
@@ -181,7 +185,7 @@ firmware.
 ### Which hardware
 | part | state |
 |---|---|
-| Intel graphics, including 13th generation (Raptor Lake, `i915`) | The kernel knows the chips. Default image: `i915` sets the screen mode (native resolution expected), drawing by the CPU. With `FIRMWARE=`: GuC firmware and Mesa's `iris`, drawing by the GPU expected. Untested; if the screen stays black after a `FIRMWARE=` build, use the default image |
+| Intel graphics (`i915`) | Gen4 to Gen11, Tiger Lake, Rocket Lake, Alder Lake S: drawing by the GPU expected with the default image (`crocus`/`iris`); newer ones only with `FIRMWARE=` (GuC). See "Graphics and slow PCs". Black screen: put `jbr.gl=soft` into `jbr.txt` |
 | NVIDIA 50 series (GB20x) | Default image: no `nouveau`, so the firmware framebuffer: a picture at the firmware's resolution, drawn by the CPU. With firmware: Linux 7.4 `nouveau` knows GB202 to GB207 (needs GSP firmware) and should give the native resolution; drawing stays on the CPU (Mesa drives these chips through NVK, which is not built). Untested |
 | AMD graphics | Default image: firmware framebuffer. With firmware: `amdgpu` gives the display; drawing stays on the CPU (`radeonsi` not built). Untested |
 | Ethernet | e1000e and virtio proven in the VM; r8169, igc, igb, alx, atl1c, tg3, USB adapters are in the image, untested; some need firmware (`rtl_nic`, `tigon`, `bnx2`) |
@@ -189,7 +193,7 @@ firmware.
 | sound | HDA (proven with QEMU's card), USB audio. Laptops that need SOF firmware (many Intel ones from 12th generation on with digital microphones) will have no sound: SOF is not built |
 | not there | suspend, lid, brightness keys, battery level of a laptop, more than one screen, Bluetooth, camera |
 
-**Small Celeron laptops (N4020, 2 cores, 4 GB, no AVX):** the same image starts and opens apps in a VM with `-cpu Denverton-v3` (same family, no AVX), 2 CPUs and 3.9 GB (2026-12-28, `artifacts/scratch/x64/n4020-c.png`). Drawing by a real N4020 will be slow; not tried on hardware.
+**Small Celeron laptops (N4020, 2 cores, 4 GB, no AVX):** the same image starts and opens apps in a VM with `-cpu Denverton-v3` (same family, no AVX), 2 CPUs and 3.9 GB (2026-12-28, `artifacts/scratch/x64/n4020-c.png`). On a real N4020 the first image was far too slow (Zink): see "Graphics and slow PCs".
 
 ### Firmware
 Not in the repository and not in the image. `FIRMWARE=/path/to/linux-firmware scripts/a64/x86-disk.sh ...` copies the files
@@ -208,6 +212,85 @@ the included modules ask for. Source: https://gitlab.com/kernel-firmware/linux-f
 | brcmfmac | `brcm/` | LICENCE.broadcom-bcm43xx |
 | r8169, r8152 | `rtl_nic/` | LICENSE.r8169, LICENCE.rtlwifi-firmware.txt |
 | tg3, bnx2 | `tigon/`, `bnx2/` | LICENCE.tigon, LICENCE.bnx2 |
+
+## Graphics and slow PCs (2026-12-28, after the first real PC)
+
+### The first real PC (N4020, Gemini Lake, UHD 600 `8086:3185`, 1920x1080, image `unimalade-x86_64-cpu.img`)
+Logs: `artifacts/scratch/x64/n4020-real/`. `i915` bound without firmware (only the DMC file missing: runtime power management
+off); userspace forced Zink on VROOOM. One thread `vrooom-w0` in SurfaceFlinger took 98 % of a core; `dex2oat` of Calendar had
+the other. What "components restarting" was: the **foreground broadcast limit (10 s)**: SystemUI did not answer
+`JBR_TASKBAR` for 21.9 s -> `ANR in com.android.systemui` -> `Killing ... background ANR` (SystemUI, its status bar and
+navigation bar, is started again).
+
+### Who draws
+| case | driver |
+|---|---|
+| Intel Gen8 and later that needs no firmware, or whose firmware is in the image | `iris` |
+| Intel Gen4 to Gen7 | `crocus` |
+| GPU test fails, hangs (30 s) or gives a software renderer; other drivers (amdgpu, nouveau, virtio-gpu) | `llvmpipe` |
+
+`pc/stage1.sh` sources `pc/gpu.sh` before Android's init: it runs `jbr-gltest` (`gfx/glbench.c`: ES 2 context, shaders, draws,
+reads the pixel back) on the DRM driver of the card with a connected screen, under a 30 s limit. Two starts in a row that used
+the GPU and never finished booting switch to software (`/data/jbr/gpu-tries`). Switches (kernel command line or `jbr.txt` on the
+EFI partition of the stick): `jbr.gl=soft|hw`, `jbr.slow=N`, `jbr.res=WxH`, `jbr.flip=1` (VM test). Decisions tested by
+`pc/test-gpu.sh`. Logs on the stick: `logs/gpu.txt` (driver, test output, reason, i915 lines, frame times), `logs/slow.txt`
+(ANRs, kills, load, traces).
+
+Which Intel chips draw without any firmware (Linux 7.4, `drivers/gpu/drm/i915`):
+- `gt/uc/intel_uc.c`, `uc_expand_default_options`: graphics version below 12 -> `enable_guc = 0` (no GuC, no HuC): **Gen4 to
+  Gen11, Gemini Lake included**. Tiger Lake and Rocket Lake: 0 too. Alder Lake S (not Raptor Lake S): HuC only (optional).
+- Every other Gen12+ (Alder Lake P/N, Raptor Lake, DG1/DG2, Meteor Lake ...) wants GuC submission; without the file
+  `__uc_init_hw` returns `-EIO` ("We want to keep KMS alive"): the screen works, the GPU is wedged, the test fails, llvmpipe.
+  `FIRMWARE=` builds bring the file. (`i915.enable_guc=0` might make ADL/RPL work without it: not tried, not set.)
+- DMC (`display/intel_dmc.c`, `intel_dmc_init`) is optional: without it runtime power management stays off.
+
+### Display
+- `gralloc` (`patches/gfx-flip.patch`): the framebuffer is BGRA (= KMS `XRGB8888`; `mesa.patch` offers that config), its
+  buffers are page aligned dumb buffers. GPU drawing: `ADDFB2` per buffer and `PAGE_FLIP` with its event (vsync, no copy,
+  linear). CPU drawing: `memcpy` into a second dumb buffer as before (no colour swap any more). `gralloc_lock/unlock` call
+  `DMA_BUF_IOCTL_SYNC` (Atoms do not snoop). Two cards: gralloc takes the one with a connected screen, Mesa only that driver
+  (`drm.gpu.vendor_name`).
+- Mesa hides `EGL_ANDROID_native_fence_sync`: 4.2.2's libsync waits with the old Android ioctls, which a mainline `sync_file`
+  does not have (by reading the source, a GPU's fence would have failed every layer update). Implicit fences order the buffers.
+
+### Slow PCs
+`ro.jbr.slow` (1 to 8, from the core count, a 128 MiB md5, and x2 for CPU drawing; unset = 1) multiplies: process start,
+foreground and background broadcast, service, input, activity launch/idle and watchdog limits (`hand-all.py`,
+`slow_machine_limits`; only `services.jar`). An N4020: 3 or 4 with the GPU, 6 to 8 without. The 5 minute error console waits
+up to 15 minutes. Not done: first-start `dex2oat` still runs when an app is first needed; no animation or 16 bit switch.
+
+CPU drawing, the slow VM (`SLOW=1 scripts/a64/pc/vm.sh`: Denverton without AVX, 2 CPUs on 2 efficiency cores of an i7-13650HX
+limited together to 75 % of one (about PassMark 1600, the N4020's), 1920x1080, stick 30/8 MB/s and 80 write IOPS; the limit is
+`cpulimit` on the QEMU process):
+
+| | Zink on VROOOM | llvmpipe | softpipe |
+|---|---|---|---|
+| `jbr-gltest`, 8 blended 640x480 layers | 9.7 fps | **25.7 fps** | 3.4 fps |
+| process memory of that | 241 MB | 70 MB | 97 MB |
+| Settings cold start (`am start -W`, 3 runs) | 2.5 to 3.7 s | **0.8 to 1.1 s** | - |
+| MemAvailable after | 1.21 GB | 1.65 GB | - |
+
+The real N4020 is much slower than this VM (package scan 12 s against 1.4 s): the ANR did not repeat in the VM.
+
+### iris on real Intel hardware
+The image's own `jbr-gltest` and Mesa, in an unprivileged `bwrap` box on the KVM machine with only its Intel render node
+(13th generation, firmware loaded by the host's kernel): `GL_RENDERER Mesa Intel(R) Graphics (RPL-S)`, ES 3.2, PASS, 1070 fps
+(llvmpipe there: 583). Without the render node Mesa answered `llvmpipe` (the fallback's case). **Gemini Lake itself, and the
+window/page-flip path with a real GPU, are not proven.**
+
+### What was run with the new image (2026-12-28, slow VM, USB stick under UEFI)
+| what | result |
+|---|---|
+| default start | home at 1920x1080, `llvmpipe`, `ro.jbr.slow=6`, no ANR, no kill; logs `gpu.txt` and `slow.txt` on the stick |
+| the GPU test in the real stage1 (`jbr.txt`: `jbr.gl=test`) | virtio-gpu without 3D: Mesa answered llvmpipe -> software |
+| failing, hanging, software-only test; two failed starts; other driver | `pc/test-gpu.sh`, 8 of 8 (fake `/sys` and test program) |
+| page flip on virtio-gpu (`jbr.flip=1` with llvmpipe; `jbr.gl=hw`, then Zink) | two BGRA framebuffers, colours right, no kernel error |
+| 24 app windows opened and closed | SurfaceFlinger: 49 -> 48 files, 15 -> 14 buffers, memory unchanged |
+| arm64 with the new `gralloc` and Mesa | `WINTEST PASS`, `HOME PASS, crashes: 0` (only these two parts swapped into the arm64 test image) |
+
+Not proven: Gemini Lake; `iris` with window surfaces, imported buffers and page flip under SurfaceFlinger; `crocus`; two
+graphics cards; a `FIRMWARE=` image; corpus. Test images (`gfx/image.sh`) keep Zink; BGRA and the test program are the PC
+image's.
 
 ## Open
 - `-device virtio-tablet-pci`: Android takes it for a touch pad (no `BTN_TOUCH` on clicks) and it steals the mouse buttons. Use a mouse.

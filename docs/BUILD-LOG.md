@@ -965,3 +965,14 @@ so it showed OpenJDK's class (`intCompact`, class version 61). The class in `cor
 What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `java.util`, `java.util.concurrent`, `java.util.function`,
 `java.util.stream`, `java.nio.file`, `java.time`, `java.lang.Iterable` ...) are deleted from core's dex and taken from `java8.jar`
 (`tools/j1`). An edit of their luni copies does nothing; `scripts/behaviour-diff.py` now skips them.
+
+## 2026-12-28 PC graphics (scripts/a64)
+- `gralloc/mapper.cpp: 'jbr_dma_sync' was not declared`: it includes `gralloc_priv.h` only; include `gr.h` (gfx-flip.patch).
+- `setup.sh` on an old tree stopped with "Reversed (or previously applied) patch detected" (`Parcel.cpp`): it applies the diff
+  of every converted-copy C++ file against **today's** aosp-art; a file changed there since the conversion comes out backwards.
+  For an incremental build: a copy of `m4*` with the unconverted files taken from aosp-art again.
+- `jars.py` deletes every jar in its output folder first: a failed run leaves none (copy them again).
+- Screen red and blue swapped with a BGRA framebuffer: 4.2.2's SurfaceFlinger takes the first config with
+  `EGL_FRAMEBUFFER_TARGET_ANDROID` without looking at the format; Mesa now sets it on BGRA only when `ro.jbr.fb.bgra` is set.
+- virtio-gpu: a page flip of a dumb buffer of another width, or at an offset, is refused or shows the wrong part: one dumb
+  buffer per screen, of the screen's size.

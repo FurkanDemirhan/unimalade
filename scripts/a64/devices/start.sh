@@ -4,6 +4,7 @@
 #   start.sh j7 backup              TWRP running: copy every small partition to the Mac, compare checksums (reads only)
 #   start.sh j7 flash [318]         TWRP running: WRITES BOOT only (needs the backup), reboots, sends the system
 #   start.sh j7 system              only send the system over USB, when stage 1 is already running
+#   start.sh j7 install             TWRP running: WRITES SYSTEM: keeps the system there, the phone then starts without the Mac
 #   start.sh j7 restore             TWRP running: writes the saved BOOT back
 #   start.sh ginkgo SERIAL [full|v2]   fastboot mode: `fastboot boot`, nothing is written
 # Every adb/fastboot call names one device (-s): other phones on the Mac are not touched.
@@ -12,6 +13,7 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); D=$R/artifacts/devices
 system() {   # stage 1 is up: push the whole system into the board's RAM
   S=unimalade-$1
   echo "waiting for adb device $S (stage 1) ..."; adb -s $S wait-for-device
+  adb -s $S shell 'echo >/tmp/host'   # or stage 1 goes back to recovery after 90 s
   adb -s $S push $D/$1/rootfs.cpio.gz /tmp/rootfs.gz
   adb -s $S shell 'echo >/tmp/go'
   echo "sent. Android starts now (a few minutes); watch with: adb -s $S wait-for-device shell logcat"
@@ -37,13 +39,14 @@ j7)
     REBOOT=1 sh $R/scripts/device/j7-write-boot.sh $D/j7/unimalade-j7${3:+-$3}.img
     system j7 ;;
   system) system j7 ;;
+  install) sh $R/scripts/device/j7-install-system.sh ;;
   restore) sh $R/scripts/device/j7-write-boot.sh restore ;;
-  *) sed -n 2,9p "$0"; exit 2 ;;
+  *) sed -n 2,10p "$0"; exit 2 ;;
   esac ;;
 ginkgo)
   [ -n "$2" ] || { echo "start.sh ginkgo SERIAL [full|v2]   (fastboot devices)"; exit 2; }
   img=$D/ginkgo/unimalade-ginkgo${3:+-$3}.img
   fastboot -s $2 boot $img
   [ "$3" = full ] || system ginkgo ;;
-*) sed -n 2,9p "$0"; exit 2 ;;
+*) sed -n 2,10p "$0"; exit 2 ;;
 esac

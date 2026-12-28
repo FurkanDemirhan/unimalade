@@ -126,3 +126,48 @@
  }
  
  extern EGLBoolean
+--- a/src/egl/drivers/dri2/platform_android.c
++++ b/src/egl/drivers/dri2/platform_android.c
+@@ -822,8 +822,9 @@
+    for (int i = 0; i < ARRAY_SIZE(visuals); i++) {
+       /* Only enable BGRA configs when RGBA is not available. BGRA configs are
+        * buggy on stock Android.
++       * jbr: a BGRA framebuffer is what every KMS plane scans out (gralloc, ro.jbr.fb.bgra): kept, listed after RGBA.
+        */
+-      if (visuals[i].hal_format == HAL_PIXEL_FORMAT_BGRA_8888 && has_rgba)
++      if (visuals[i].hal_format == HAL_PIXEL_FORMAT_BGRA_8888 && has_rgba && !__system_property_find("ro.jbr.fb.bgra"))
+          continue;
+       for (int j = 0; dri2_dpy->driver_configs[j]; j++) {
+          const struct gl_config *gl_config =
+@@ -1108,6 +1109,9 @@
+ 
+    if (__system_property_get("drm.gpu.vendor_name", vendor_buf) > 0)
+       vendor_name = vendor_buf;
++   /* jbr: the GPU test at boot runs before there are properties */
++   if (getenv("JBR_DRM_VENDOR"))
++      vendor_name = getenv("JBR_DRM_VENDOR");
+ 
+    while (dev_list) {
+       if (!_eglDeviceSupports(dev_list, _EGL_DEVICE_DRM))
+--- a/src/egl/drivers/dri2/platform_android.c
++++ b/src/egl/drivers/dri2/platform_android.c
+@@ -1216,3 +1216,7 @@
+    dri2_setup_screen(disp);
+ 
++   /* jbr: 4.2.2's libsync speaks the old Android sync driver's ioctls and cannot wait for a mainline sync_file: a GPU's
++    * fence would leave SurfaceFlinger's layers black. Buffers are ordered by the kernel's implicit fences instead. */
++   disp->Extensions.ANDROID_native_fence_sync = EGL_FALSE;
++
+    /* We set the maximum swap interval as 1 for Android platform, since it is
+     * the maximum value supported by Android according to the value of
+--- a/src/egl/drivers/dri2/platform_android.c
++++ b/src/egl/drivers/dri2/platform_android.c
+@@ -856,4 +856,6 @@
+             EGL_FRAMEBUFFER_TARGET_ANDROID,
+-            EGL_TRUE,
++            /* jbr: 4.2.2's SurfaceFlinger takes the first framebuffer target config without looking at its format */
++            __system_property_find("ro.jbr.fb.bgra") ? (EGLint)(visuals[i].hal_format == HAL_PIXEL_FORMAT_BGRA_8888)
++                                                     : EGL_TRUE,
+             EGL_RECORDABLE_ANDROID,
+             EGL_TRUE,
+             EGL_NONE,

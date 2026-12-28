@@ -1,6 +1,6 @@
-# Devices: everything prepared before the first start (2026-12-27)
+# Devices: preparation (2026-12-27) and first starts (2026-12-28)
 
-Nothing here ran on hardware: no board or phone was touched. Order (owner, 2026-12-27): **Galaxy J7 2016 first**, then Redmi Note 8, then
+The J7 has run since 2026-12-28 (section 1.0); the other boards were not touched. Order (owner, 2026-12-27): **Galaxy J7 2016 first**, then Redmi Note 8, then
 Raspberry Pi 5 (not found at the moment).
 
 ## 0. Common parts
@@ -30,6 +30,72 @@ scripts/a64/devices/pi-kernel.sh && scripts/a64/devices/pi5-boot.sh
 ## 1. Galaxy J7 2016 (SM-J710FQ, `j7xelte`)
 
 Owner's facts: TWRP is the recovery, a custom ROM is installed, nothing on the phone matters, SYSTEM, DATA, CACHE and BOOT may be wiped.
+
+### 1.0 On the real phone (2026-12-28): it runs
+
+SM-J710FQ, bootloader J710FQXXU3CSG1. **The phone now starts our system by itself** (3.18.140 ZephyrKernel, system on `SYSTEM`, `/data` on
+`USERDATA`): home 88 s after the kernel start, 30 s of that waiting for a host. Owner confirmed panel, touch and keys.
+
+| what | measured |
+|---|---|
+| stage 1 on adb | 19 s after a reboot from TWRP |
+| pushed system, boot image compile / home after zygote | 28 s / 25 s |
+| RAM used at home | 0.33 of 1.82 GB; `/data` 10.9 GB free |
+| cores | 8 under load, 4 idle (Samsung's hotplug, min/max 4/8), 1.59 GHz |
+| heat, software drawing | SoC zone 59 C under 8 busy loops, battery 29 to 30 C |
+| battery | charging under our system (37 % to 95 % in about 75 min) |
+| corpus, first 40 (`corpus-run-device.py`) | 33 clean (arm64 VM: 31), none worse than in the VM |
+
+**The first start failed for one reason:** stage 1 wrote noise to `/dev/fb0` with `dd`, which hung on DECON, so neither the USB gadget nor
+the panel was ever set up (the Mac saw a gadget without a configuration).
+
+**Faults found and fixed** (all in `scripts/a64/devices/`):
+- `echo` into Samsung's `android_usb` keeps the newline: the serial was `unimalade-j7\n`. `printf`.
+- DECON: the first unblank answers EBUSY ("init state"): power down, then unblank, as TWRP does.
+- DECON: after a 32 bpp mode set it scans out red first but reports red at bit 16 (blue shows yellow). `jbrtool fb ... order` asks for
+  24 bpp after SurfaceFlinger started, which gives XRGB8888.
+- init refused the start script (`console`, and `console=ram` cannot be opened).
+- Power key: `system_server` crashed. `libsuspend` 4.2.2 counts itself set up when all back ends fail (here: `/sys/power/*` owned by
+  root) and then calls through NULL. `devsetup.sh` chowns the files. **The bug in libsuspend is not patched** (also on other a64 targets).
+
+**The way back, proven on the phone** (`jbrtool`: static, reboots with the reason `recovery`; S-Boot: `INFORM3 = 12345674`, mode 4):
+stage 1 returns to TWRP after 90 s without a host and without a stored system, at once on `/tmp/recovery`; the system 20 minutes after the
+hand-over unless home is reached; `adb shell /sbin/jbrtool recovery` from Android (24 s); a panic restarts after 5 s. A kernel **hang** is
+not covered (no watchdog was proven). Stage 1 logs to `CACHE` (`/cache/stage1.log`).
+
+**Install:** TWRP, `start.sh j7 flash 318` (BOOT), then `start.sh j7 install` (SYSTEM). A host that answers within 30 s can still push
+another system (`start.sh j7 system`, `/data` then in RAM).
+
+**Mainline 7.4 (image B) also runs:** home on the panel (seen by the owner) 107 s after the kernel start, stored system, eMMC, simpledrm,
+Panfrost probed (mali-t830, 343 MHz) and chosen by `devsetup.sh`; screenshot and logs `artifacts/devices/j7/shots/74-*`.
+- **No adb over USB** (gadget bound, the Mac never saw it); probably the missing MUIC driver. **No battery reading** ("!").
+- **Not shown that Panfrost drew** (no `GL_RENDERER` line left in the log); SurfaceFlinger logs `failed waiting for fence: -25` all the time.
+- **7.4 is not started while nobody can press keys:** its device tree has no watchdog node, a hang would stay.
+
+**GPU on 3.18:** still software drawing (llvmpipe). Kernel driver r29p0, `mali-t830`; our system is 64-bit only, so it needs the 64-bit blob of
+the Exynos project (not the VENDOR partition: it is from another phone's port) and its gralloc layout. Not started.
+
+**State left 2026-12-28 about 07:45:** BOOT = `unimalade-j7-318.img`, system on `SYSTEM` (without the last test.sh change: after each
+start the screen never times out until `settings put system screen_off_timeout 60000`, which was set on the running phone), `/data` on
+`USERDATA`, TWRP untouched. Unplugged or switched on alone it starts our system; TWRP: Volume Down + Power until dark, then Volume Up +
+Home + Power, or `adb shell /sbin/jbrtool recovery`.
+
+**Next on 7.4** (kernel and `unimalade-j7.img` rebuilt 07:49 with items 1 and 3's driver, **not started**; the pair that ran is
+`kernel/Image.ran`, `exynos7870-j7xelte.dtb.ran`, `unimalade-j7-74-ran.img`; battery node never run):
+1. Battery: `j7-74-dt.patch` (fuel gauge `0x3b` on `i2c0`, `i2c4` opened) + `BATTERY_S2MU005`; applied by `j7-kernel.sh` to a copy of the dts.
+2. USB: 7.4 has the S2MU005 MUIC **binding but no driver** (so no charger driver either). First read the MUIC's registers through
+   `/dev/i2c-*` (chip `0x3d`) on 7.4 and on 3.18 and compare; then set the USB path from stage 1 or port the 3.18 `muic-s2mu005`.
+3. Wi-Fi: `BRCMFMAC` is in the fragment. Firmware: `bcmdhd_sta.bin` and `nvram.txt` of `Exynos7870-Revived-Beta/android_vendor_samsung_j7xelte`
+   (`lineage-19.1`, commit db91c5c2558d5af35c9e2e781d862d0288cbe178, `proprietary/vendor/etc/wifi/`), as `brcm/brcmfmac43430a1-sdio.bin`
+   and `.txt`, in stage 1 and the system. Not fetched yet; which variant (`_3s` or not) this board needs is not checked.
+4. Panfrost: proof that it draws (`dumpsys SurfaceFlinger` is now saved to CACHE), and the `failed waiting for fence: -25` errors.
+5. Before unattended 7.4 starts: a watchdog node in the device tree and a proven return after a hang and after an early panic.
+6. Panel: 3.18 drives an `ea8061s` (lcdtype SDC 41 00 42); 7.4 only keeps the boot loader's picture (simpledrm). Not compared.
+
+To port for 7.4, no driver yet: sound, modem, sensors, camera, Bluetooth.
+Blobs: never from this phone's `VENDOR` partition (another phone's port), only from the Exynos project; never into the repository.
+
+**Open:** screen off leaves the panel powered (black, not blanked); Wi-Fi, sound, modem, sensors, camera; suspend (held off by a wake lock).
 
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.
