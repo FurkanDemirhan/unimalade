@@ -22,13 +22,14 @@
 | Screen, touch, keys, Wi-Fi, sound from the speaker and headphones, cameras, video | works |
 | Bluetooth | turns on and finds devices |
 | **Calls, SMS, mobile data** | **not tested with a SIM card** |
+| SD card | not tested |
 | GPS | not tested outside |
 | Vibration | does not work on our test phone; the motor may be broken there |
 | Google apps | not included; microG replaces a part of Google's services |
 
 ## Will my app run?
 Of 375 test apps, 324 open in our test. "Opens" does not mean that every function works. Apps that need Android 10 or older mostly open; apps that
-need Android 11 or newer cannot be installed. The phone has 1 GB of memory, so big apps are slow.
+need Android 11 or newer cannot be installed. Among those that open: the official Mastodon app, Tusky, F-Droid and Aurora Store. The phone has 1 GB of memory, so big apps are slow.
 Banking apps and games with copy protection usually refuse to run.
 
 ## Is it safe?

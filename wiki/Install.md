@@ -12,7 +12,8 @@
 - A GT-I8200Q with Samsung's software. Check: Settings, About phone, Model number.
 - A Windows PC with **Odin** 3.09 or newer and Samsung's USB driver. On Linux and macOS, **Heimdall** does the same job.
 - A USB cable that carries data.
-- A microSD card, formatted as **FAT32**, with 1 GB free. exFAT does not work.
+- A microSD card, formatted as **FAT32**, with 1 GB free. exFAT does not work. (SD cards are not tested on our phone yet. Without a card: copy the zip
+  to the internal storage over USB, and choose "install zip from internal storage" in step 5. The backup in step 4 then needs a PC with adb.)
 - A battery charged to at least 50 %.
 
 From the release page:
@@ -51,6 +52,7 @@ With Heimdall: unpack the tar and run `heimdall flash --RECOVERY recovery.img --
 2. Hold **Volume up + Home + Power** until "Unimalade recovery v3" appears.
 3. Move with the volume keys, choose with the Home or Power key.
 4. Choose **backup kernel, recovery, EFS to SD card**. Wait for "Backup in ...".
+   Without a card, on the PC: `adb shell jbr-backup /tmp/backup`, then `adb pull /tmp/backup`.
 
 Copy the folder `jbr-backup` from the card to your PC later. `efs.img` holds your IMEI: without it a broken phone may never make calls again.
 **Keep it private and never send it to anyone**, also not to us.
@@ -69,4 +71,4 @@ Copy the folder `jbr-backup` from the card to your PC later. `efs.img` holds you
 
 ## 6. After the first start
 - F-Droid and Aurora Store are there for apps. You do not need a Google account.
-- A browser of today for old apps: Settings, WebView. It needs more memory, so it is off.
+- Modern web pages inside apps: Settings, Web view. It needs more memory, so it is off.
