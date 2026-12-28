@@ -11,7 +11,7 @@ for dev in "$@"; do
   docker run --rm --name jbrdev-tool --platform linux/arm64 --ulimit core=0 --network none -v "$R/scripts/a64/devices:/s:ro" \
     -v "$R/artifacts/devices/$dev:/o" jbr-a64-devtools gcc -static -Os -s -Wall -o /o/jbrtool /s/jbrtool.c
   docker run --rm -i --name jbrdev-image-$dev --platform linux/arm64 --ulimit core=0 -v jbr-a64:/work:ro \
-    -v "$R/scripts/a64/devices/rootfs:/s:ro" -v "$R/artifacts/devices/$dev:/o" -v "$R/artifacts/devices/$dev/mali:/mali:ro" -v "$R/artifacts/devices/$dev/wifi:/wifi:ro" -v "$R/artifacts/devices/$dev/audio:/audio:ro" \
+    -v "$R/scripts/a64/devices/rootfs:/s:ro" -v "$R/artifacts/devices/$dev:/o" -v "$R/artifacts/devices/$dev/mali:/mali:ro" -v "$R/artifacts/devices/$dev/wifi:/wifi:ro" -v "$R/artifacts/devices/$dev/audio:/audio:ro" -v "$R/artifacts/devices/$dev/net:/net:ro" -v "$R/artifacts/devices/$dev/bt:/bt:ro" \
     -e DPI=$dpi -e CONF="$CONF" -e DEV=$dev -e BASE="${BASE:-/work/p16/gfx/out/initrd-rom.gz}" jbr-a64-gfx sh -es <<'IN'
 T=$(mktemp -d); chmod 755 $T; cd $T
 zcat $BASE | cpio -idm --quiet
@@ -29,13 +29,28 @@ if [ -f /mali/libGLES_mali.so ]; then
   mkdir -p system/mali; cp /mali/gralloc.exynos7870.so system/mali/gralloc.so; echo "0 1 mali" >system/mali/egl.cfg
   chmod 644 system/mali/*; chmod 755 system/bin/linker64
 fi
-# the J7's sound: the PC's tinyalsa HAL (built from rom/tree/jbr-a64/audio, copied to artifacts/devices/j7/audio) with the
+# the J7's sound: the PC's tinyalsa HAL (module audio.primary.jbrqemu of rom/tree/jbr-a64/audio, copied to
+# artifacts/devices/j7/audio; NOT the module audio.primary.default, that is AOSP's silent stub) with the
 # codec's route from a file instead of "everything on at 80 %"
-if [ $DEV = j7 ] && [ -f /audio/audio.primary.default.so ]; then
-  cp /audio/audio.primary.default.so system/lib/hw/; cp /s/j7-audio.route system/etc/jbr-audio.route
+if [ $DEV = j7 ] && [ -f /audio/audio.primary.jbrqemu.so ]; then
+  cp /audio/audio.primary.jbrqemu.so system/lib/hw/audio.primary.default.so; cp /s/j7-audio.route system/etc/jbr-audio.route
   chmod 644 system/lib/hw/audio.primary.default.so system/etc/jbr-audio.route
   sed -i '/^ro\.jbr\.audio\./d' system/build.prop   # the base says pcm=none, and the first line wins
   printf 'ro.jbr.audio.pcm=0,0\nro.jbr.audio.rate=48000\n' >>system/build.prop
+fi
+# Bluetooth: bluedroid and Broadcom libbt for arm64 (rom/inner-build.sh with A64_BT=j7), the Bluetooth app of the 32-bit
+# build, the firmware of the chip (.hcd, git-ignored). ro.jbr.bluetooth=1: SystemServer starts the service although
+# ro.kernel.qemu=1 (without qemu=1 the start hangs waiting for vold).
+# shortcut: a base built before that SystemServer change needs bt/services.jar; delete it after the next framework build
+# (and take the services.jar line of bootimg/jars.sha256 again; it is no part of the boot image)
+if [ -f /bt/bluetooth.default.so ]; then
+  cp /bt/bluetooth.default.so system/lib/hw/; cp /bt/libbt-hci.so /bt/libbt-utils.so /bt/libbt-vendor.so /bt/libbluetooth_jni.so /bt/libpower.so system/lib/
+  cp /bt/Bluetooth.apk system/app/; cp /bt/android.hardware.bluetooth.xml system/etc/permissions/
+  # libbt looks for files that start with the name the chip reports (4343A0), the project's files start with "bcm"
+  mkdir -p vendor/firmware etc; for f in /bt/*.hcd; do n=${f##*/}; cp $f vendor/firmware/${n#bcm}; done; ln -sfn ../system/etc/bluetooth etc/bluetooth
+  chmod 755 vendor vendor/firmware; chmod 644 vendor/firmware/* system/lib/hw/bluetooth.default.so system/lib/libbt-*.so system/lib/libbluetooth_jni.so system/lib/libpower.so system/app/Bluetooth.apk system/etc/permissions/android.hardware.bluetooth.xml
+  echo ro.jbr.bluetooth=1 >>system/build.prop
+  [ ! -f /bt/services.jar ] || cp /bt/services.jar system/framework/services.jar
 fi
 # no disk: /data lives in RAM; SurfaceFlinger and adbd wait for devsetup.sh and gadget.sh
 sed -i -e 's|^    mount ext4 /dev/block/vda .*|    mount tmpfs tmpfs /data nosuid nodev|' \
@@ -51,6 +66,13 @@ service usbgadget /sbin/busybox sh /gadget.sh
 RC
 ! grep -q '/dev/block' init.rc
 [ $(grep -c '^    disabled' init.rc) = 2 ]
+# netd's firewall and data counting (iptables, ip6tables) and NSD's daemon (mdnsd, started by netd), from the apps tree
+if [ -f /net/iptables ]; then
+  cp /net/iptables /net/ip6tables /net/mdnsd system/bin/; chmod 755 system/bin/iptables system/bin/ip6tables system/bin/mdnsd
+  printf '\nservice mdnsd /system/bin/mdnsd\n    class core\n    user mdnsr\n    group inet net_raw\n    socket mdnsd stream 0660 mdnsr inet\n    disabled\n    oneshot\n' >>init.rc
+fi
+# 2 GB at 320 dpi: the base (qemu_arm, 64m) is for a 160 dpi VM, and apps ran out of Java heap (bitmaps live there)
+[ $DEV != j7 ] || sed -i 's/^dalvik.vm.heapgrowthlimit=.*/dalvik.vm.heapgrowthlimit=128m/' system/build.prop
 # the J7's Wi-Fi: Samsung's firmware (git-ignored, artifacts/devices/j7/wifi), netd (without iptables: no firewall), and
 # the services the 4.2.2 framework starts by name
 if [ -f /wifi/nvram.txt_3s ]; then

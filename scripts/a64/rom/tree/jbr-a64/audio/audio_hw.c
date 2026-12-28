@@ -60,10 +60,11 @@ static int find_pcm(int* card, int* dev)
 }
 
 /* A board whose codec needs routing has /system/etc/jbr-audio.route ("control name|value" lines): that and nothing else is
- * set, also no volumes (a phone's amplifier at 80 % is far too loud). */
-static int route(struct mixer* m)
+ * set, also no volumes (a phone's amplifier at 80 % is far too loud). A third field, "control name|value|value", is set
+ * when playback stops (stop != 0): the amplifier off. */
+static int route(struct mixer* m, int stop)
 {
-    char line[128], *v;
+    char line[128], *v, *off;
     unsigned int j;
     FILE* f = fopen("/system/etc/jbr-audio.route", "r");
     if (!f)
@@ -73,6 +74,10 @@ static int route(struct mixer* m)
         if (line[0] == '#' || !(v = strchr(line, '|')))
             continue;
         *v++ = 0;
+        if ((off = strchr(v, '|')))
+            *off++ = 0;
+        if (stop && !(v = off))
+            continue;
         struct mixer_ctl* c = mixer_get_ctl_by_name(m, line);
         if (!c) {
             ALOGE("route: no control \"%s\"", line);
@@ -95,7 +100,7 @@ static void unmute(int card)
     unsigned int i, j;
     if (!m)
         return;
-    for (i = route(m) ? mixer_get_num_ctls(m) : 0; i < mixer_get_num_ctls(m); i++) {
+    for (i = route(m, 0) ? mixer_get_num_ctls(m) : 0; i < mixer_get_num_ctls(m); i++) {
         struct mixer_ctl* c = mixer_get_ctl(m, i);
         const char* n = mixer_ctl_get_name(c);
         int on = strstr(n, "Playback Switch") != NULL, vol = strstr(n, "Playback Volume") != NULL;
@@ -117,14 +122,24 @@ static audio_channel_mask_t out_get_channels(const struct audio_stream* s) { ret
 static audio_format_t out_get_format(const struct audio_stream* s) { return AUDIO_FORMAT_PCM_16_BIT; }
 static uint32_t out_get_latency(const struct audio_stream_out* s) { return PERIOD * PERIODS * 1000 / RATE; }
 
+/* playback ends (or failed): what the route file switches off, then the card */
+static void close_pcm(struct out* o)
+{
+    struct mixer* m = mixer_open(o->card);
+    if (m) {
+        route(m, 1);
+        mixer_close(m);
+    }
+    pcm_close(o->pcm);
+    o->pcm = NULL;
+}
+
 static int out_standby(struct audio_stream* s)
 {
     struct out* o = (struct out*) s;
     pthread_mutex_lock(&o->lock);
-    if (o->pcm) {
-        pcm_close(o->pcm);
-        o->pcm = NULL;
-    }
+    if (o->pcm)
+        close_pcm(o);
     pthread_mutex_unlock(&o->lock);
     return 0;
 }
@@ -154,10 +169,8 @@ static ssize_t out_write(struct audio_stream_out* s, const void* buffer, size_t 
     }
     if (o->pcm)
         err = pcm_write(o->pcm, buffer, bytes);
-    if (err && o->pcm) {
-        pcm_close(o->pcm);
-        o->pcm = NULL;
-    }
+    if (err && o->pcm)
+        close_pcm(o);
     o->frames += bytes / 4;
     pthread_mutex_unlock(&o->lock);
     if (err)

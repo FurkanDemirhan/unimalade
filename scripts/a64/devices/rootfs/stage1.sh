@@ -44,6 +44,13 @@ if [ "$(arg device)" = j7 ]; then
   elif [ -f /sysimg/unimalade/rootfs.cpio.gz ]; then stored=$packed; fi
 fi
 say "stage 1: kernel $($b uname -r); waiting for the system over adb"
+# mainline on the J7 has no driver for the S2MU005 (micro-USB switch, 0x3d): keep its registers and the kernel log on CACHE
+case $(arg device)/$($b uname -r) in j7/3.*) ;; j7/*)
+  if [ -d /cache ] && $b grep -q " /cache " /proc/mounts; then
+    for d in /dev/i2c-*; do [ ! -e $d ] || { echo "== $d"; /sbin/jbrtool i2c $d 0x3d; }; done >/cache/muic-regs.txt 2>&1
+    $b dmesg >/cache/stage1-dmesg.log; $b sync
+  fi;;
+esac
 case $($b uname -r) in 3.*)   # no text console on these: colour bars say "the ramdisk runs"
   if [ -e /dev/fb0 ]; then /sbin/jbrtool fb /dev/fb0 & fi;;
 esac

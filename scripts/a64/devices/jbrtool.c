@@ -7,6 +7,8 @@
  *                                       channel order below */
 #include <fcntl.h>
 #include <linux/fb.h>
+#include <linux/i2c-dev.h>
+#include <linux/i2c.h>
 #include <linux/watchdog.h>
 #include <signal.h>
 #include <stdio.h>
@@ -145,7 +147,22 @@ static int fb(const char *dev, const char *mode) {
     return 0;
 }
 
+/* i2c DEV ADDR: the 256 byte registers of one chip to stdout, read only (to compare the J7's USB switch between kernels) */
+static int i2c(const char *dev, int addr) {
+    int fd = open(dev, O_RDWR), r;
+    if (fd < 0 || ioctl(fd, I2C_SLAVE_FORCE, addr) < 0) return 1;
+    for (r = 0; r < 256; r++) {
+        union i2c_smbus_data d;
+        struct i2c_smbus_ioctl_data a = { I2C_SMBUS_READ, r, I2C_SMBUS_BYTE_DATA, &d };
+        if (r % 16 == 0) printf("%02x:", r);
+        if (ioctl(fd, I2C_SMBUS, &a) < 0) printf(" --"); else printf(" %02x", d.byte);
+        if (r % 16 == 15) printf("\n");
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc == 4 && !strcmp(argv[1], "i2c")) return i2c(argv[2], strtol(argv[3], 0, 0));
     if (argc == 2 && !strcmp(argv[1], "recovery")) return recovery("asked", 0);
     if (argc >= 5 && !strcmp(argv[1], "guard")) {
         int secs = atoi(argv[2]);

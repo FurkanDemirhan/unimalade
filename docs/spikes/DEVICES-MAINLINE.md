@@ -116,7 +116,7 @@ Panfrost probed (mali-t830, 343 MHz) and chosen by `devsetup.sh`; screenshot and
 - **Not shown that Panfrost drew** (no `GL_RENDERER` line left in the log); SurfaceFlinger logs `failed waiting for fence: -25` all the time.
 - **7.4 is not started while nobody can press keys:** its device tree has no watchdog node, a hang would stay.
 
-**Next on 7.4** (kernel and `unimalade-j7.img` rebuilt 07:49 with items 1 and 3's driver, **not started**; the pair that ran is
+**Next on 7.4** (superseded by 1.0.3; kernel and `unimalade-j7.img` rebuilt 07:49 with items 1 and 3's driver, **not started**; the pair that ran is
 `kernel/Image.ran`, `exynos7870-j7xelte.dtb.ran`, `unimalade-j7-74-ran.img`; battery node never run):
 1. Battery: `j7-74-dt.patch` (fuel gauge `0x3b` on `i2c0`, `i2c4` opened) + `BATTERY_S2MU005`; applied by `j7-kernel.sh` to a copy of the dts.
 2. USB: 7.4 has the S2MU005 MUIC **binding but no driver** (so no charger driver either). First read the MUIC's registers through
@@ -170,7 +170,7 @@ framebuffer: `shots/80-mali-screencap.png`, `shots/80-mali-fb0.png` (`jbrtool fb
 
 **Wi-Fi.** Settings lists networks (`shots/81-wifi-settings.png`; it shows neighbours' names, stays in `artifacts/`). In the
 image: firmware at `/vendor/etc/wifi/` (the driver asks there, not at the kernel config's `/etc/wifi/`), `wpa_supplicant`,
-`netd`, `dhcpcd`, their services. **Nothing was joined**, so DHCP, DNS and data are not tested. `netd` has no `iptables`
+`netd`, `dhcpcd`, their services. **Nothing was joined**, so DHCP, DNS and data are not tested. (Fixed, see 1.0.3:) `netd` had no `iptables`
 (external/iptables does not build against the 5.1 headers: `__aligned_u64`, `struct xt_error_target`), so `system_server`
 logs "BOOT FAILURE making Network Managment / Connectivity Service ready" and goes on: no firewall, no data-use counting.
 
@@ -179,7 +179,7 @@ logs "BOOT FAILURE making Network Managment / Connectivity Service ready" and go
 permission" and zygote then refuses such apps (`patches/net-permission.patch`); the test's mark steps did not run. On the phone
 home is reached.
 
-**Sound.** MediaServer opens the card through `audio.primary.default` (the PC's tinyalsa HAL, `rom/tree/jbr-a64/audio`, 48 kHz)
+**Sound.** (Updated in 1.0.3.) MediaServer opens the card through `audio.primary.default` (the PC's tinyalsa HAL, `rom/tree/jbr-a64/audio`, 48 kHz)
 and the DMA pointer moves while the Music preview plays (`hw_ptr` 0, 8192 ... 37888). The route comes from
 `devices/rootfs/j7-audio.route` (speaker volume 1 of 15), applied by the HAL when it opens the card. **Nobody heard it.** Open:
 the route stays on after playback (amplifier powered), no headphone / earpiece / microphone, no jack switching; volume keys act on
@@ -201,6 +201,69 @@ scripts/device/j7-install-system.sh        # TWRP
 Downloads of this round (git-ignored, `artifacts/devices/src/exynos-graphics/`, branch `lineage-19.1`):
 `android_hardware_samsung_slsi-linaro_{graphics (46a2b18, 7.6 MB), exynos (1c210e8, 128 MB), exynos5 (dd2f911, 0.6 MB),
 config}` of <https://github.com/Exynos7870-Revived-Beta>; Debian's `e2fsprogs` in the `jbr-a64-devtools` image.
+
+
+### 1.0.3 Apps, firewall, sound, Bluetooth; 7.4 prepared (2026-12-28, evening)
+
+All of this is in the system on `SYSTEM` now (`BOOT` unchanged: `unimalade-j7-318.img`). Home with the Mali 25 s after zygote.
+
+| what | result | proof / limit |
+|---|---|---|
+| Java heap | `heapgrowthlimit` 64m → 128m (j7 only): Lexica, movieflix open | `corpus/run-device-j7-x1.json` to `x3`, 6 of 7 clean in each |
+| psyjournal | **still OutOfMemory**: a 3826x3383 picture in `drawable/` (= mdpi) is doubled at 320 dpi, 207 MB at once. Android 8+ keeps pixels outside the Java heap, 4.2.2 does not | not fixed |
+| kdeconnect, pahoehoe, beacon.locator, bootboi | clean in three runs each on this phone: flaky. kdeconnect's crash is a real race (`NsdManager`), fixed in `aosp-art` (**not built yet**) | `mdnsd` now runs (netd starts it) |
+| iptables, ip6tables | build for arm64 (`patches/iptables-a64.patch`); the `bw_`/`fw_` chains exist, no "BOOT FAILURE" lines | no traffic: nothing joined |
+| data counting | `/proc/net/xt_qtaguid` owners as AOSP's `init.rc` (`devsetup.sh`) | `setKernelCountSet` errors gone |
+| sound | route file has a third field "value when stopped"; `SPK SPK On` 1 while playing, 0 after standby (read with `tinymix`) | **nobody heard it**; headphone, earpiece, microphone still missing |
+| Bluetooth | Settings turns it on and off, firmware `4343A0` patch loads, scan starts and stops | paired with nothing; the list of found devices was not checked by name; the address is a generated `22:22:...` one (the factory one is in EFS, not read); audio over Bluetooth not tried; the inquiry did not end by itself within 28 s in one try |
+
+Trap found on the way: `jbr-a64/audio`'s module is `audio.primary.jbrqemu`; the target `audio.primary.default` is AOSP's silent stub
+(an image with it shows a running track and a closed sound card).
+
+**Bluetooth parts.** `A64_BT=j7 scripts/a64/rom/inner-build.sh` (apps tree) builds `bluetooth.default.so`, `libbt-hci`, `libbt-utils`,
+`libbt-vendor`, `libbluetooth_jni`; also `libpower.so`. `patches/bt-a64.patch`: `UINT32` was `unsigned long` (8 bytes on LP64),
+pointers in log arguments and timer parameters, `-Werror`, a board config file, and `libbt` not switching the chip on because
+`ro.kernel.qemu=1`. Board files: `rom/tree/jbr-a64/bt/j7/` (UART `ttySAC0`). The app is the 32-bit build's `Bluetooth.apk`.
+Firmware `.hcd` must start with the chip's name (`mkimage.sh` drops the `bcm`). Copy into `artifacts/devices/j7/bt/`.
+`ro.kernel.qemu` **must stay 1**: without it the start waits for ever for `vold` (cause not looked for). So `SystemServer` now also
+starts Bluetooth on `ro.jbr.bluetooth=1`. Until the next framework build the image takes `bt/services.jar` (the old jar with the new
+`SystemServer` merged in). `services.jar` is on this image's boot class path, so the boot image was compiled again
+(`bootimg/`, `jars.sha256`): delete `bt/services.jar` and compile the boot image again after the next framework build.
+
+**netd parts.** `iptables`, `ip6tables`, `mdnsd` from the apps tree (goals added with `A64_BT`) in `artifacts/devices/j7/net/`.
+
+#### Mainline 7.4, next start (built, **not started**)
+
+`artifacts/devices/j7/unimalade-j7.img` (24.6 MB; the earlier 07:49 build is `unimalade-j7-0749.img`), built with `EXP=1 scripts/a64/devices/j7-boot.sh`:
+a test start that saves logs to `CACHE` and returns to TWRP by itself, so it needs no USB and no keys when it goes well.
+
+| in it | tested |
+|---|---|
+| battery patch, `brcmfmac` | built only |
+| watchdog node `10170000` (`j7-74-dt.patch`), driver `s3c2410` | built only: **not known whether it resets this board** |
+| Wi-Fi firmware behind stage 1 (`brcmfmac43430a0`/`a1`, the vendor's `bcmdhd_sta.bin_3s` and `nvram.txt_3s`) | built only; `brcmfmac` may refuse the vendor's `bcmdhd` firmware |
+| stage 1 writes `muic-regs.txt` (registers of chip `0x3d`, `jbrtool i2c`) and `stage1-dmesg.log` to `CACHE` | built only; 3.18's values for comparison: `artifacts/devices/j7/muic-regs-318.txt` |
+| USB gadget with adb (dwc3 + configfs), Panfrost | as before: adb **not seen** on the phone; no MUIC driver |
+| system | the same ext4 tree on `SYSTEM` |
+
+QEMU: `test-qemu.sh simplefb j7 kernel/Image` reaches home. `tree j7 kernel/Image` gets to "the system runs from SYSTEM", `/data`
+on `USERDATA` and the start of Android, **not home**: this kernel has no virtual framebuffer, so that test has no display.
+
+Start (owner at the phone, charged):
+```
+adb -s unimalade-j7 shell /sbin/jbrtool recovery              # from the running 3.18 system to TWRP
+sh scripts/device/j7-write-boot.sh artifacts/devices/j7/unimalade-j7.img
+# in TWRP: Reboot > System. Wait up to 8 minutes; the phone should come back to TWRP by itself.
+adb shell 'mount /cache; ls /cache'                           # TWRP; pull system-logcat.log system-dmesg.log screen.png
+                                                              # surfaceflinger.txt muic-regs.txt stage1*.log
+```
+Way back (do this after every 7.4 try; "Reboot > System" would start 7.4 again):
+```
+sh scripts/device/j7-write-boot.sh artifacts/devices/j7/unimalade-j7-318.img
+```
+If it does not come back to TWRP: hold Volume Down + Power until dark, then at once Volume Up + Home + Power (TWRP), then the
+line above. A kernel that dies before stage 1 is not caught by anything and may loop: the same keys. For a normal start (with adb,
+no return to TWRP) build without `EXP=1`.
 
 
 ### 1.1 Plan

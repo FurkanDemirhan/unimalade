@@ -1,5 +1,7 @@
 # Back to Samsung's software
 
+*[Türkçe](Samsung-yazilimina-donus)*
+
 This deletes all apps and settings, and may delete internal storage. Copy your files first.
 
 1. Get the official firmware for the GT-I8200Q and your country. It is one zip with several files.

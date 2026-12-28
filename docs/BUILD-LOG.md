@@ -1002,3 +1002,19 @@ What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `jav
 | the HAL does not open the card | the base `build.prop` says `ro.jbr.audio.pcm=none`; the first line wins | `mkimage.sh` removes it |
 | `tinymix 'name' value` "works" but sets nothing | 4.2.2 `tinymix` takes numbers: a name is control 0 | route by name in the HAL |
 | Wi-Fi/QEMU: home never reached in `test-qemu.sh tree` | the 3.18 QEMU kernel cannot enforce "no INTERNET permission" and zygote refuses such apps | not fixed (test limit) |
+
+## 2026-12-28 evening: J7 firewall, sound route, Bluetooth on arm64
+| failure | cause | fix |
+|---|---|---|
+| iptables: `unknown type name '__aligned_u64'`, `redefinition of 'struct xt_error_target'` | private old `linux/types.h`; newer `ip_tables.h` turns `ipt_error_target` into an alias | `patches/iptables-a64.patch` |
+| J7 image: running audio track, sound card stays closed | built the goal `audio.primary.default` = AOSP's stub (our HAL is `audio.primary.jbrqemu`) | build that; `mkimage.sh` installs it as `default` |
+| bluedroid: `-Werror` stops; thousands of pointer-to-int warnings | 2012 code; log macros and timers carry pointers in `UINT32`, which was `unsigned long` | `patches/bt-a64.patch` (also `TIMER_PARAM_TYPE`, `UINT32`/`SINT32` = `int`) |
+| patched header had no effect, objects stayed old | header changes not picked up by the dependencies | delete the module's `obj/*_intermediates` |
+| overlay file full of zeros after `cp` from a macOS bind mount | virtiofs reports holes, coreutils `cp` copies a hole | `cat src >dst` |
+| `patch` in the builder rejects the `bt_trace.h` hunks | same zeroed file (not the patch) | as above; `setup.sh` also passes `--binary` |
+| HAL: `dlopen failed: library "libpower.so" not found` | not in the module goals | built and added |
+| Bluetooth: "No Bluetooh Service (emulator)" | `ro.kernel.qemu=1` in our images | `SystemServer` also looks at `ro.jbr.bluetooth` |
+| start hangs in `waitForAsecScan` without `ro.kernel.qemu=1` | not looked for (no `vold`) | keep `qemu=1` |
+| chip silent on `ttySAC0` (12 bytes sent, 0 received) | 4.2.2 `libbt` leaves power alone when `ro.kernel.qemu=1` | `upio.c`, in `bt-a64.patch` |
+| `vendor lib preload failed to locate firmware patch file` | files are `bcm4343A0_*.hcd`, the chip says `4343A0` | renamed in `mkimage.sh` |
+| new `services.jar` has no effect | it is on this image's boot class path (`boot.oat`) | boot image compiled again on the phone |

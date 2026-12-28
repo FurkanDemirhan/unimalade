@@ -1,5 +1,7 @@
 # Install on the GT-I8200Q
 
+*[Türkçe](Kurulum)*
+
 > **Status, 28 December 2026: the installer files are not released yet.** The installer passes its test in a simulation, the last test on a real phone is
 > still open. When it has passed, the files appear on the [release page](https://github.com/FurkanDemirhan/unimalade/releases). Until then this page shows how it will work.
 
@@ -12,7 +14,7 @@
 - A GT-I8200Q with Samsung's software. Check: Settings, About phone, Model number.
 - A Windows PC with **Odin** 3.09 or newer and Samsung's USB driver. On Linux and macOS, **Heimdall** does the same job.
 - A USB cable that carries data.
-- A microSD card, formatted as **FAT32**, with 1 GB free. exFAT does not work. (SD cards are not tested on our phone yet. Without a card: copy the zip
+- A microSD card, formatted as **FAT32**, with 1 GB free. exFAT does not work. (Without a card: copy the zip
   to the internal storage over USB, and choose "install zip from internal storage" in step 5. The backup in step 4 then needs a PC with adb.)
 - A battery charged to at least 50 %.
 

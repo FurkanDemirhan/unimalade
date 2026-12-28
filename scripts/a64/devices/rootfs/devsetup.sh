@@ -8,6 +8,9 @@ echo unimalade >/sys/power/wake_lock 2>/dev/null   # no suspend: nothing here ca
 # system_server drives these (no vendor init.rc chowns them here). Without them libsuspend 4.2.2 finds no back end, counts itself
 # as set up anyway and the first screen-off calls through a null pointer: system_server dies. The wake lock still holds.
 $b chown 1000:1000 /sys/power/autosleep /sys/power/wakeup_count /sys/power/state 2>/dev/null
+# data counting (Android kernels), as AOSP's init.rc: system_server (net_bw_acct) sets the counter sets, apps read their tags
+$b chown 0:3007 /proc/net/xt_qtaguid/ctrl 2>/dev/null; $b chown 0:3006 /proc/net/xt_qtaguid/stats 2>/dev/null
+$b chmod 644 /dev/xt_qtaguid 2>/dev/null
 # A full phone (the system sits in RAM): the kernel's default heuristic then refuses ART's big reservations, and 64-bit ART
 # searches below 4 GB for ever (am and input spun at 100 % on the J7). Always overcommit, and give it compressed swap.
 echo 1 >/proc/sys/vm/overcommit_memory
@@ -15,6 +18,15 @@ if [ -x /system/bin/wpa_supplicant ]; then   # 1010 wifi, 1014 dhcp
   $b mkdir -p /data/misc/wifi/sockets /data/misc/dhcp /data/system
   $b chown 1010:1010 /data/misc/wifi /data/misc/wifi/sockets; $b chmod 770 /data/misc/wifi /data/misc/wifi/sockets
   $b chown 1014:1014 /data/misc/dhcp
+fi
+# Bluetooth (1002 bluetooth, 3008 net_bt_stack): its data, the chip's power switch (rfkill) and serial port
+if [ -f /system/lib/hw/bluetooth.default.so ]; then
+  $b mkdir -p /data/misc/bluedroid /data/misc/bluetooth
+  $b chown 1002:3008 /data/misc/bluedroid /data/misc/bluetooth; $b chmod 770 /data/misc/bluedroid /data/misc/bluetooth
+  for r in /sys/class/rfkill/rfkill*; do
+    [ "$($b cat $r/type)" != bluetooth ] || { $b chown 1002:1002 $r/state; $b chmod 660 $r/state; }
+  done
+  [ ! -e /dev/ttySAC0 ] || { $b chown 1002:1002 /dev/ttySAC0; $b chmod 660 /dev/ttySAC0; }
 fi
 z=/dev/block/zram0; [ -e $z ] || z=/dev/zram0
 if [ -e $z ]; then

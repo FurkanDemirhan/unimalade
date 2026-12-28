@@ -1,12 +1,14 @@
 # Unimalade — Android 4.2.2 with the ART runtime and Android 5–10 app compatibility
 
+*[Türkçe](README.tr.md)*
+
 *Unimalade (universal + marmalade) was called JB-Reborn until December 2026.*
 
 A custom ROM for the **Samsung Galaxy S3 Mini Value Edition (GT-I8200 / `goldenve3g`, Marvell PXA988, 1 GB RAM)** built from **AOSP 4.2.2 (Jelly Bean MR1)**.
 It keeps the original **Holo** look (an Android 10 style look is optional) and small footprint, but runs the **ART 5.1** runtime and carries a large compatibility layer so that **third-party apps written for Android 5–10 (minSdk 17–29) run**:
 a Java 8 library (java.time, streams, `java.nio.file`, …), Android 5–10 framework APIs, native-library shims for modern NDK apps, a refreshed CA store and time-zone database, and many bug fixes.
 
-`Build.VERSION.SDK_INT` stays **17** by design. Nothing newer than Android 10 is targeted.
+`Build.VERSION.SDK_INT` stays **17** by design. Android 10 is the first goal; useful features of Android 11 to 17 are counted separately below.
 
 ## Why this project exists
 Phones like the Galaxy S3 Mini VE (2013, dual-core Cortex-A9, 1 GB RAM) still work: the screen, radio, battery and sensors are fine. What killed them is **software**: the vendor stopped at Android 4.2.2, and today most apps need Android 5+ (many need 8+), a newer TLS stack, current root certificates and a runtime that can execute modern code. Newer community ROMs rarely exist for such hardware (no kernel/GPU support, not enough RAM for a stock modern Android), so the phone ends up in a drawer.
@@ -84,7 +86,7 @@ Not hosted: AOSP sources, reference trees, **Samsung proprietary blobs and flash
 Related repo: device tree [`android_device_samsung_goldenve3g`](https://github.com/FurkanDemirhan/android_device_samsung_goldenve3g). Release assets (patch bundle, manifests, ART tree diff): see the *Releases* page.
 
 ## Install it
-For the GT-I8200Q: **[wiki/Install.md](wiki/Install.md)**. Status 2026-12-28: the installer passes its simulated test, the test on a real phone is open, the files are not released yet. Problems, what works, and the way back to Samsung's software are in [wiki/](wiki/Home.md).
+For the GT-I8200Q: **[wiki/Install.md](wiki/Install.md)**. Status 2026-12-28: the installer passes its simulated test, the test on a real phone is open, the files are not released yet. Problems, what works, and the way back to Samsung's software are in [wiki/](wiki/Home.md). Türkçe: [wiki/Kurulum.md](wiki/Kurulum.md).
 
 ## Port it to your own device
 Unimalade is meant to travel: only a small device layer is per-device. **[docs/PORTING.md](docs/PORTING.md)** is the step-by-step guide (is the device a candidate, backup, finding or *creating* sources for obscure devices, build, flash, bring-up, tuning), and

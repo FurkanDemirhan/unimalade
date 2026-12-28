@@ -112,4 +112,5 @@ system/core/jbrlogd
 system/core/libsysutils
 external/mdnsresponder
 system/netd
+external/iptables
 external/dhcpcd

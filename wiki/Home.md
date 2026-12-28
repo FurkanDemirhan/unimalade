@@ -1,5 +1,7 @@
 # Unimalade
 
+*[Türkçe](Ana-Sayfa)*
+
 Android 4.2.2 with the look of 2012 and room for apps of today: many apps made for Android 5 to 10 run on it.
 
 | I want to | Page |

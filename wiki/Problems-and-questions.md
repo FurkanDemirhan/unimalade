@@ -1,5 +1,7 @@
 # Problems and questions
 
+*[Türkçe](Sorunlar-ve-sorular)*
+
 ## The installer stops
 | Message | What to do |
 |---|---|
@@ -22,7 +24,7 @@
 | Screen, touch, keys, Wi-Fi, sound from the speaker and headphones, cameras, video | works |
 | Bluetooth | turns on and finds devices |
 | **Calls, SMS, mobile data** | **not tested with a SIM card** |
-| SD card | not tested |
+| SD card | the running system reads it |
 | GPS | not tested outside |
 | Vibration | does not work on our test phone; the motor may be broken there |
 | Google apps | not included; microG replaces a part of Google's services |

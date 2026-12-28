@@ -7,6 +7,15 @@ import re, sys
 
 # (file regex, source line regex, reason)
 HARMLESS = [
+    (r"bluedroid/.*/gki_buffer\.c$", r"& 1", "alignment bit of a pointer"),
+    (r"bluedroid/.*/(sdp_api|btm_acl|bta_jv_act)\.c$", r"TRACE_", "printed in a log line"),
+    # shortcut: a DIR* in 32 bits, only in the OBEX file server, which no Android 4.2 profile starts
+    (r"bluedroid/.*/bta_fs_co\.c$", r"refdata", "file-transfer server, not used"),
+    # bluedroid: slot ids, a socket-thread index and a timeout in ms carried in a void* argument
+    (r"bluedroid/.*/btif_sock_rfc\.c$", r"user_data|rs->id", "a socket slot id as callback cookie"),
+    (r"bluedroid/.*/btif_sock_thread\.c$", r"\(void\*\)h\b|\(int\)arg", "a thread slot index"),
+    (r"bluedroid/.*/uipc\.c$", r"\(int\)param", "a timeout in ms"),
+    (r"bluedroid/bta/.*bta_jv_act\.c$", r"APPL_TRACE_DEBUG", "printed in a log line"),
     # media stack, each line read: a counter as an id, log output, pointer differences and alignment bits, thread exit
     # codes, MTP's 32-bit properties
     (r"libstagefright/omx/OMX\.cpp$", r"mNodeCounter", "a counter used as the node id"),

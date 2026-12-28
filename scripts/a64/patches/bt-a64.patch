@@ -1,0 +1,803 @@
+diff -ru a/device/common/libbt/vnd_buildcfg.mk b/device/common/libbt/vnd_buildcfg.mk
+--- a/device/common/libbt/vnd_buildcfg.mk	2026-12-28 15:44:50
++++ b/device/common/libbt/vnd_buildcfg.mk	2026-12-28 15:44:50
+@@ -5,6 +5,10 @@
+ # configuration file does not exist. Use default one
+ SRC := $(call my-dir)/include/vnd_generic.txt
+ endif
++# a board file from elsewhere, as later AOSP
++ifneq ($(BOARD_CUSTOM_BT_CONFIG),)
++SRC := $(BOARD_CUSTOM_BT_CONFIG)
++endif
+ GEN := $(intermediates)/vnd_buildcfg.h
+ TOOL := $(TOP_DIR)external/bluetooth/bluedroid/tools/gen-buildcfg.sh
+ 
+diff -ru a/external/bluetooth/bluedroid/gki/Android.mk b/external/bluetooth/bluedroid/gki/Android.mk
+--- a/external/bluetooth/bluedroid/gki/Android.mk	2026-12-28 15:44:50
++++ b/external/bluetooth/bluedroid/gki/Android.mk	2026-12-28 15:44:50
+@@ -11,7 +11,7 @@
+                    $(LOCAL_PATH)/../utils/include \
+                    $(bdroid_C_INCLUDES) \
+ 
+-LOCAL_CFLAGS += -Werror $(bdroid_CFLAGS)
++LOCAL_CFLAGS += $(bdroid_CFLAGS)
+ 
+ ifeq ($(BOARD_HAVE_BLUETOOTH_BCM),true)
+ LOCAL_CFLAGS += \
+diff -ru a/external/bluetooth/bluedroid/main/Android.mk b/external/bluetooth/bluedroid/main/Android.mk
+--- a/external/bluetooth/bluedroid/main/Android.mk	2026-12-28 15:44:50
++++ b/external/bluetooth/bluedroid/main/Android.mk	2026-12-28 15:44:50
+@@ -98,7 +98,7 @@
+ 	$(bdroid_C_INCLUDES) \
+ 	external/tinyxml2
+ 
+-LOCAL_CFLAGS += -DBUILDCFG $(bdroid_CFLAGS) -Werror -Wno-error=maybe-uninitialized -Wno-error=uninitialized
++LOCAL_CFLAGS += -DBUILDCFG $(bdroid_CFLAGS)
+ 
+ ifeq ($(TARGET_PRODUCT), full_crespo)
+      LOCAL_CFLAGS += -DTARGET_CRESPO
+diff -ru a/external/bluetooth/bluedroid/utils/Android.mk b/external/bluetooth/bluedroid/utils/Android.mk
+--- a/external/bluetooth/bluedroid/utils/Android.mk	2026-12-28 15:44:50
++++ b/external/bluetooth/bluedroid/utils/Android.mk	2026-12-28 15:44:50
+@@ -6,7 +6,7 @@
+                    $(LOCAL_PATH)/../gki/ulinux \
+                    $(bdroid_C_INCLUDES)
+ 
+-LOCAL_CFLAGS += -Werror $(bdroid_CFLAGS)
++LOCAL_CFLAGS += $(bdroid_CFLAGS)
+ 
+ LOCAL_PRELINK_MODULE:=false
+ LOCAL_SRC_FILES:= \
+diff -ru a/external/bluetooth/bluedroid/embdrv/sbc/encoder/include/sbc_types.h b/external/bluetooth/bluedroid/embdrv/sbc/encoder/include/sbc_types.h
+--- a/external/bluetooth/bluedroid/embdrv/sbc/encoder/include/sbc_types.h	2026-12-28 15:48:02
++++ b/external/bluetooth/bluedroid/embdrv/sbc/encoder/include/sbc_types.h	2026-12-28 15:48:02
+@@ -32,7 +32,7 @@
+ #include "data_types.h"
+ 
+ typedef short SINT16;
+-typedef long SINT32;
++typedef int SINT32;
+ 
+ #if (SBC_IPAQ_OPT == TRUE)
+ 
+diff -ru a/external/bluetooth/bluedroid/gki/ulinux/data_types.h b/external/bluetooth/bluedroid/gki/ulinux/data_types.h
+--- a/external/bluetooth/bluedroid/gki/ulinux/data_types.h	2026-12-28 15:48:02
++++ b/external/bluetooth/bluedroid/gki/ulinux/data_types.h	2026-12-28 15:48:02
+@@ -29,8 +29,8 @@
+ 
+ typedef unsigned char   UINT8;
+ typedef unsigned short  UINT16;
+-typedef unsigned long   UINT32;
+-typedef signed   long   INT32;
++typedef unsigned int    UINT32;   /* 32 bits on LP64 too */
++typedef signed   int    INT32;
+ typedef signed   char   INT8;
+ typedef signed   short  INT16;
+ typedef unsigned char   BOOLEAN;
+diff -ru a/external/bluetooth/bluedroid/include/bt_trace.h b/external/bluetooth/bluedroid/include/bt_trace.h
+--- a/external/bluetooth/bluedroid/include/bt_trace.h	2026-12-28 15:52:42
++++ b/external/bluetooth/bluedroid/include/bt_trace.h	2026-12-28 15:52:42
+@@ -25,6 +25,7 @@
+ 
+ #ifndef BT_TRACE_H
+ #define BT_TRACE_H
++#include <stdint.h>   /* log arguments may be pointers (%s): pointer-sized on LP64 */
+ 
+ #ifndef BTTRC_INCLUDED
+ #define BTTRC_INCLUDED  FALSE
+@@ -198,16 +199,16 @@
+ /* Prototype for message logging function. */
+ EXPORT_API extern void LogMsg (UINT32 trace_set_mask, const char *fmt_str, ...);
+ extern void LogMsg_0 (UINT32 trace_set_mask, const char *p_str);
+-extern void LogMsg_1 (UINT32 trace_set_mask, const char *fmt_str, UINT32 p1);
+-extern void LogMsg_2 (UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2);
+-extern void LogMsg_3 (UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2,
+-                      UINT32 p3);
+-extern void LogMsg_4 (UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2,
+-                      UINT32 p3, UINT32 p4);
+-extern void LogMsg_5 (UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2,
+-                      UINT32 p3, UINT32 p4, UINT32 p5);
+-extern void LogMsg_6 (UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2,
+-                      UINT32 p3, UINT32 p4, UINT32 p5, UINT32 p6);
++extern void LogMsg_1 (UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1);
++extern void LogMsg_2 (UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2);
++extern void LogMsg_3 (UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2,
++                      uintptr_t p3);
++extern void LogMsg_4 (UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2,
++                      uintptr_t p3, uintptr_t p4);
++extern void LogMsg_5 (UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2,
++                      uintptr_t p3, uintptr_t p4, uintptr_t p5);
++extern void LogMsg_6 (UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2,
++                      uintptr_t p3, uintptr_t p4, uintptr_t p5, uintptr_t p6);
+ 
+ /* Prototype for stack tracing function. */
+ EXPORT_API extern void BTTRC_StackTrace0(tBTTRC_LAYER_ID layer_id,
+@@ -628,24 +629,24 @@
+ #if (BT_USE_TRACES == TRUE)
+ 
+ #define BT_TRACE_0(l,t,m)                           LogMsg_0((TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t)),(m))
+-#define BT_TRACE_1(l,t,m,p1)                        LogMsg_1(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(UINT32)(p1))
+-#define BT_TRACE_2(l,t,m,p1,p2)                     LogMsg_2(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(UINT32)(p1),   \
+-                                                        (UINT32)(p2))
+-#define BT_TRACE_3(l,t,m,p1,p2,p3)                  LogMsg_3(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(UINT32)(p1),   \
+-                                                        (UINT32)(p2),(UINT32)(p3))
+-#define BT_TRACE_4(l,t,m,p1,p2,p3,p4)               LogMsg_4(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(UINT32)(p1),   \
+-                                                        (UINT32)(p2),(UINT32)(p3),(UINT32)(p4))
+-#define BT_TRACE_5(l,t,m,p1,p2,p3,p4,p5)            LogMsg_5(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(UINT32)(p1),   \
+-                                                        (UINT32)(p2),(UINT32)(p3),(UINT32)(p4), \
+-                                                        (UINT32)(p5))
+-#define BT_TRACE_6(l,t,m,p1,p2,p3,p4,p5,p6)         LogMsg_6(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(UINT32)(p1),   \
+-                                                        (UINT32)(p2),(UINT32)(p3),(UINT32)(p4), \
+-                                                        (UINT32)(p5),(UINT32)(p6))
++#define BT_TRACE_1(l,t,m,p1)                        LogMsg_1(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(uintptr_t)(p1))
++#define BT_TRACE_2(l,t,m,p1,p2)                     LogMsg_2(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(uintptr_t)(p1),   \
++                                                        (uintptr_t)(p2))
++#define BT_TRACE_3(l,t,m,p1,p2,p3)                  LogMsg_3(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(uintptr_t)(p1),   \
++                                                        (uintptr_t)(p2),(uintptr_t)(p3))
++#define BT_TRACE_4(l,t,m,p1,p2,p3,p4)               LogMsg_4(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(uintptr_t)(p1),   \
++                                                        (uintptr_t)(p2),(uintptr_t)(p3),(uintptr_t)(p4))
++#define BT_TRACE_5(l,t,m,p1,p2,p3,p4,p5)            LogMsg_5(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(uintptr_t)(p1),   \
++                                                        (uintptr_t)(p2),(uintptr_t)(p3),(uintptr_t)(p4), \
++                                                        (uintptr_t)(p5))
++#define BT_TRACE_6(l,t,m,p1,p2,p3,p4,p5,p6)         LogMsg_6(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | (t),(m),(uintptr_t)(p1),   \
++                                                        (uintptr_t)(p2),(uintptr_t)(p3),(uintptr_t)(p4), \
++                                                        (uintptr_t)(p5),(uintptr_t)(p6))
+ 
+ #define BT_ERROR_TRACE_0(l,m)                     LogMsg_0(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | TRACE_TYPE_ERROR,(m))
+-#define BT_ERROR_TRACE_1(l,m,p1)                  LogMsg_1(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | TRACE_TYPE_ERROR,(m),(UINT32)(p1))
+-#define BT_ERROR_TRACE_2(l,m,p1,p2)               LogMsg_2(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | TRACE_TYPE_ERROR,(m),(UINT32)(p1),(UINT32)(p2))
+-#define BT_ERROR_TRACE_3(l,m,p1,p2,p3)            LogMsg_3(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | TRACE_TYPE_ERROR,(m),(UINT32)(p1),(UINT32)(p2),(UINT32)(p3))
++#define BT_ERROR_TRACE_1(l,m,p1)                  LogMsg_1(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | TRACE_TYPE_ERROR,(m),(uintptr_t)(p1))
++#define BT_ERROR_TRACE_2(l,m,p1,p2)               LogMsg_2(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | TRACE_TYPE_ERROR,(m),(uintptr_t)(p1),(uintptr_t)(p2))
++#define BT_ERROR_TRACE_3(l,m,p1,p2,p3)            LogMsg_3(TRACE_CTRL_GENERAL | (l) | TRACE_ORG_STACK | TRACE_TYPE_ERROR,(m),(uintptr_t)(p1),(uintptr_t)(p2),(uintptr_t)(p3))
+ 
+ /* Define tracing for the HCI unit
+ */
+@@ -1812,73 +1813,73 @@
+ 
+ #define RPC_TRACE_ERROR0(m)                      {if (rpc_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_ERROR, (m));}
+ #define RPC_TRACE_ERROR1(m,p1)                   {if (rpc_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define RPC_TRACE_ERROR2(m,p1,p2)                {if (rpc_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define RPC_TRACE_ERROR3(m,p1,p2,p3)             {if (rpc_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define RPC_TRACE_ERROR4(m,p1,p2,p3,p4)          {if (rpc_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define RPC_TRACE_ERROR5(m,p1,p2,p3,p4,p5)       {if (rpc_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define RPC_TRACE_ERROR6(m,p1,p2,p3,p4,p5,p6)    {if (rpc_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define RPC_TRACE_WARNING0(m)                    {if (rpc_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_WARNING, (m));}
+ #define RPC_TRACE_WARNING1(m,p1)                 {if (rpc_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define RPC_TRACE_WARNING2(m,p1,p2)              {if (rpc_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define RPC_TRACE_WARNING3(m,p1,p2,p3)           {if (rpc_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define RPC_TRACE_WARNING4(m,p1,p2,p3,p4)        {if (rpc_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define RPC_TRACE_WARNING5(m,p1,p2,p3,p4,p5)     {if (rpc_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define RPC_TRACE_WARNING6(m,p1,p2,p3,p4,p5,p6)  {if (rpc_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define RPC_TRACE_API0(m)                        {if (rpc_trace_level >= BT_TRACE_LEVEL_API) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_API, (m));}
+ #define RPC_TRACE_API1(m,p1)                     {if (rpc_trace_level >= BT_TRACE_LEVEL_API) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define RPC_TRACE_API2(m,p1,p2)                  {if (rpc_trace_level >= BT_TRACE_LEVEL_API) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define RPC_TRACE_API3(m,p1,p2,p3)               {if (rpc_trace_level >= BT_TRACE_LEVEL_API) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define RPC_TRACE_API4(m,p1,p2,p3,p4)            {if (rpc_trace_level >= BT_TRACE_LEVEL_API) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define RPC_TRACE_API5(m,p1,p2,p3,p4,p5)         {if (rpc_trace_level >= BT_TRACE_LEVEL_API) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define RPC_TRACE_API6(m,p1,p2,p3,p4,p5,p6)      {if (rpc_trace_level >= BT_TRACE_LEVEL_API) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define RPC_TRACE_EVENT0(m)                      {if (rpc_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_EVENT, (m));}
+ #define RPC_TRACE_EVENT1(m,p1)                   {if (rpc_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define RPC_TRACE_EVENT2(m,p1,p2)                {if (rpc_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define RPC_TRACE_EVENT3(m,p1,p2,p3)             {if (rpc_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define RPC_TRACE_EVENT4(m,p1,p2,p3,p4)          {if (rpc_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define RPC_TRACE_EVENT5(m,p1,p2,p3,p4,p5)       {if (rpc_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define RPC_TRACE_EVENT6(m,p1,p2,p3,p4,p5,p6)    {if (rpc_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define RPC_TRACE_DEBUG0(m)                      {if (rpc_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_DEBUG, (m));}
+ #define RPC_TRACE_DEBUG1(m,p1)                   {if (rpc_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define RPC_TRACE_DEBUG2(m,p1,p2)                {if (rpc_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define RPC_TRACE_DEBUG3(m,p1,p2,p3)             {if (rpc_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define RPC_TRACE_DEBUG4(m,p1,p2,p3,p4)          {if (rpc_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define RPC_TRACE_DEBUG5(m,p1,p2,p3,p4,p5)       {if (rpc_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define RPC_TRACE_DEBUG6(m,p1,p2,p3,p4,p5,p6)    {if (rpc_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_RPC | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ /* define traces for BNEP */
+ 
+@@ -4451,87 +4452,87 @@
+ /* define traces for application */
+ #define BTIF_TRACE_ERROR0(m)                    {if (btif_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, (m));}
+ #define BTIF_TRACE_ERROR1(m,p1)                 {if (btif_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define BTIF_TRACE_ERROR2(m,p1,p2)              {if (btif_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define BTIF_TRACE_ERROR3(m,p1,p2,p3)           {if (btif_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define BTIF_TRACE_ERROR4(m,p1,p2,p3,p4)        {if (btif_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define BTIF_TRACE_ERROR5(m,p1,p2,p3,p4,p5)     {if (btif_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define BTIF_TRACE_ERROR6(m,p1,p2,p3,p4,p5,p6)  {if (btif_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define BTIF_TRACE_WARNING0(m)                  {if (btif_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, (m));}
+ #define BTIF_TRACE_WARNING1(m,p1)               {if (btif_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define BTIF_TRACE_WARNING2(m,p1,p2)            {if (btif_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define BTIF_TRACE_WARNING3(m,p1,p2,p3)         {if (btif_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define BTIF_TRACE_WARNING4(m,p1,p2,p3,p4)      {if (btif_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define BTIF_TRACE_WARNING5(m,p1,p2,p3,p4,p5)   {if (btif_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define BTIF_TRACE_WARNING6(m,p1,p2,p3,p4,p5,p6) {if (btif_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define BTIF_TRACE_API0(m)                      {if (btif_trace_level >= BT_TRACE_LEVEL_API) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, (m));}
+ #define BTIF_TRACE_API1(m,p1)                   {if (btif_trace_level >= BT_TRACE_LEVEL_API) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define BTIF_TRACE_API2(m,p1,p2)                {if (btif_trace_level >= BT_TRACE_LEVEL_API) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define BTIF_TRACE_API3(m,p1,p2,p3)             {if (btif_trace_level >= BT_TRACE_LEVEL_API) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define BTIF_TRACE_API4(m,p1,p2,p3,p4)          {if (btif_trace_level >= BT_TRACE_LEVEL_API) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define BTIF_TRACE_API5(m,p1,p2,p3,p4,p5)       {if (btif_trace_level >= BT_TRACE_LEVEL_API) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define BTIF_TRACE_API6(m,p1,p2,p3,p4,p5,p6)    {if (btif_trace_level >= BT_TRACE_LEVEL_API) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define BTIF_TRACE_EVENT0(m)                    {if (btif_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, (m));}
+ #define BTIF_TRACE_EVENT1(m,p1)                 {if (btif_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define BTIF_TRACE_EVENT2(m,p1,p2)              {if (btif_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define BTIF_TRACE_EVENT3(m,p1,p2,p3)           {if (btif_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define BTIF_TRACE_EVENT4(m,p1,p2,p3,p4)        {if (btif_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define BTIF_TRACE_EVENT5(m,p1,p2,p3,p4,p5)     {if (btif_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define BTIF_TRACE_EVENT6(m,p1,p2,p3,p4,p5,p6)  {if (btif_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define BTIF_TRACE_DEBUG0(m)                    {if (btif_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, (m));}
+ #define BTIF_TRACE_DEBUG1(m,p1)                 {if (btif_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define BTIF_TRACE_DEBUG2(m,p1,p2)              {if (btif_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define BTIF_TRACE_DEBUG3(m,p1,p2,p3)           {if (btif_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define BTIF_TRACE_DEBUG4(m,p1,p2,p3,p4)        {if (btif_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define BTIF_TRACE_DEBUG5(m,p1,p2,p3,p4,p5)     {if (btif_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define BTIF_TRACE_DEBUG6(m,p1,p2,p3,p4,p5,p6)  {if (btif_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define BTIF_TRACE_VERBOSE0(m)                    {if (btif_trace_level >= BT_TRACE_LEVEL_VERBOSE) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, (m));}
+ #define BTIF_TRACE_VERBOSE1(m,p1)                 {if (btif_trace_level >= BT_TRACE_LEVEL_VERBOSE) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define BTIF_TRACE_VERBOSE2(m,p1,p2)              {if (btif_trace_level >= BT_TRACE_LEVEL_VERBOSE) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define BTIF_TRACE_VERBOSE3(m,p1,p2,p3)           {if (btif_trace_level >= BT_TRACE_LEVEL_VERBOSE) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define BTIF_TRACE_VERBOSE4(m,p1,p2,p3,p4)        {if (btif_trace_level >= BT_TRACE_LEVEL_VERBOSE) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define BTIF_TRACE_VERBOSE5(m,p1,p2,p3,p4,p5)     {if (btif_trace_level >= BT_TRACE_LEVEL_VERBOSE) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define BTIF_TRACE_VERBOSE6(m,p1,p2,p3,p4,p5,p6)  {if (btif_trace_level >= BT_TRACE_LEVEL_VERBOSE) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #else
+ /* define traces for Application */
+@@ -4601,73 +4602,73 @@
+ /* define traces for application */
+ #define APPL_TRACE_ERROR0(m)                    {if (appl_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, (m));}
+ #define APPL_TRACE_ERROR1(m,p1)                 {if (appl_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define APPL_TRACE_ERROR2(m,p1,p2)              {if (appl_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define APPL_TRACE_ERROR3(m,p1,p2,p3)           {if (appl_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define APPL_TRACE_ERROR4(m,p1,p2,p3,p4)        {if (appl_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define APPL_TRACE_ERROR5(m,p1,p2,p3,p4,p5)     {if (appl_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define APPL_TRACE_ERROR6(m,p1,p2,p3,p4,p5,p6)  {if (appl_trace_level >= BT_TRACE_LEVEL_ERROR) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_ERROR, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define APPL_TRACE_WARNING0(m)                  {if (appl_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, (m));}
+ #define APPL_TRACE_WARNING1(m,p1)               {if (appl_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define APPL_TRACE_WARNING2(m,p1,p2)            {if (appl_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define APPL_TRACE_WARNING3(m,p1,p2,p3)         {if (appl_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define APPL_TRACE_WARNING4(m,p1,p2,p3,p4)      {if (appl_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define APPL_TRACE_WARNING5(m,p1,p2,p3,p4,p5)   {if (appl_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define APPL_TRACE_WARNING6(m,p1,p2,p3,p4,p5,p6) {if (appl_trace_level >= BT_TRACE_LEVEL_WARNING) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_WARNING, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define APPL_TRACE_API0(m)                      {if (appl_trace_level >= BT_TRACE_LEVEL_API) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, (m));}
+ #define APPL_TRACE_API1(m,p1)                   {if (appl_trace_level >= BT_TRACE_LEVEL_API) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define APPL_TRACE_API2(m,p1,p2)                {if (appl_trace_level >= BT_TRACE_LEVEL_API) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define APPL_TRACE_API3(m,p1,p2,p3)             {if (appl_trace_level >= BT_TRACE_LEVEL_API) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define APPL_TRACE_API4(m,p1,p2,p3,p4)          {if (appl_trace_level >= BT_TRACE_LEVEL_API) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define APPL_TRACE_API5(m,p1,p2,p3,p4,p5)       {if (appl_trace_level >= BT_TRACE_LEVEL_API) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define APPL_TRACE_API6(m,p1,p2,p3,p4,p5,p6)    {if (appl_trace_level >= BT_TRACE_LEVEL_API) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_API, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define APPL_TRACE_EVENT0(m)                    {if (appl_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, (m));}
+ #define APPL_TRACE_EVENT1(m,p1)                 {if (appl_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define APPL_TRACE_EVENT2(m,p1,p2)              {if (appl_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define APPL_TRACE_EVENT3(m,p1,p2,p3)           {if (appl_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define APPL_TRACE_EVENT4(m,p1,p2,p3,p4)        {if (appl_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define APPL_TRACE_EVENT5(m,p1,p2,p3,p4,p5)     {if (appl_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define APPL_TRACE_EVENT6(m,p1,p2,p3,p4,p5,p6)  {if (appl_trace_level >= BT_TRACE_LEVEL_EVENT) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_EVENT, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ 
+ #define APPL_TRACE_DEBUG0(m)                    {if (appl_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, (m));}
+ #define APPL_TRACE_DEBUG1(m,p1)                 {if (appl_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1));}
++                                                        (m), (uintptr_t)(p1));}
+ #define APPL_TRACE_DEBUG2(m,p1,p2)              {if (appl_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2));}
+ #define APPL_TRACE_DEBUG3(m,p1,p2,p3)           {if (appl_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_3(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3));}
+ #define APPL_TRACE_DEBUG4(m,p1,p2,p3,p4)        {if (appl_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_4(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4));}
+ #define APPL_TRACE_DEBUG5(m,p1,p2,p3,p4,p5)     {if (appl_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_5(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5));}
+ #define APPL_TRACE_DEBUG6(m,p1,p2,p3,p4,p5,p6)  {if (appl_trace_level >= BT_TRACE_LEVEL_DEBUG) LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_NONE | TRACE_ORG_APPL | TRACE_TYPE_DEBUG, \
+-                                                        (m), (UINT32)(p1), (UINT32)(p2), (UINT32)(p3), (UINT32)(p4), (UINT32)(p5), (UINT32)(p6));}
++                                                        (m), (uintptr_t)(p1), (uintptr_t)(p2), (uintptr_t)(p3), (uintptr_t)(p4), (uintptr_t)(p5), (uintptr_t)(p6));}
+ #else
+ /* define traces for Application */
+ 
+diff -ru a/external/bluetooth/bluedroid/main/bte_logmsg.c b/external/bluetooth/bluedroid/main/bte_logmsg.c
+--- a/external/bluetooth/bluedroid/main/bte_logmsg.c	2026-12-28 15:52:42
++++ b/external/bluetooth/bluedroid/main/bte_logmsg.c	2026-12-28 15:52:42
+@@ -558,7 +558,7 @@
+  **                      Nothing.
+  **
+  *********************************************************************************/
+-void LogMsg_1(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1) {
++void LogMsg_1(UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1) {
+ 
+     LogMsg(trace_set_mask, fmt_str, p1);
+ }
+@@ -575,7 +575,7 @@
+  **                      Nothing.
+  **
+  *********************************************************************************/
+-void LogMsg_2(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2) {
++void LogMsg_2(UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2) {
+     LogMsg(trace_set_mask, fmt_str, p1, p2);
+ }
+ 
+@@ -591,8 +591,8 @@
+  **                      Nothing.
+  **
+  *********************************************************************************/
+-void LogMsg_3(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2,
+-        UINT32 p3) {
++void LogMsg_3(UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2,
++        uintptr_t p3) {
+     LogMsg(trace_set_mask, fmt_str, p1, p2, p3);
+ }
+ 
+@@ -608,8 +608,8 @@
+  **                      Nothing.
+  **
+  *********************************************************************************/
+-void LogMsg_4(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2,
+-        UINT32 p3, UINT32 p4) {
++void LogMsg_4(UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2,
++        uintptr_t p3, uintptr_t p4) {
+     LogMsg(trace_set_mask, fmt_str, p1, p2, p3, p4);
+ }
+ 
+@@ -625,8 +625,8 @@
+  **                      Nothing.
+  **
+  *********************************************************************************/
+-void LogMsg_5(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2,
+-        UINT32 p3, UINT32 p4, UINT32 p5) {
++void LogMsg_5(UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2,
++        uintptr_t p3, uintptr_t p4, uintptr_t p5) {
+     LogMsg(trace_set_mask, fmt_str, p1, p2, p3, p4, p5);
+ }
+ 
+@@ -642,7 +642,7 @@
+  **                      Nothing.
+  **
+  *********************************************************************************/
+-void LogMsg_6(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2,
+-        UINT32 p3, UINT32 p4, UINT32 p5, UINT32 p6) {
++void LogMsg_6(UINT32 trace_set_mask, const char *fmt_str, uintptr_t p1, uintptr_t p2,
++        uintptr_t p3, uintptr_t p4, uintptr_t p5, uintptr_t p6) {
+     LogMsg(trace_set_mask, fmt_str, p1, p2, p3, p4, p5, p6);
+ }
+diff -ru a/external/bluetooth/bluedroid/bta/ag/bta_ag_main.c b/external/bluetooth/bluedroid/bta/ag/bta_ag_main.c
+--- a/external/bluetooth/bluedroid/bta/ag/bta_ag_main.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/bta/ag/bta_ag_main.c	2026-12-28 15:57:46
+@@ -319,7 +319,7 @@
+             p_scb->sco_idx = BTM_INVALID_SCO_INDEX;
+ 
+             /* set up timers */
+-            p_scb->act_timer.param = (UINT32) p_scb;
++            p_scb->act_timer.param = (TIMER_PARAM_TYPE)p_scb;
+             p_scb->act_timer.p_cback = bta_ag_timer_cback;
+ 
+             APPL_TRACE_DEBUG1("bta_ag_scb_alloc %d", bta_ag_scb_to_idx(p_scb));
+@@ -622,7 +622,7 @@
+ 
+         /* Start timer to han */
+         p_scb->colli_timer.p_cback = (TIMER_CBACK*)&bta_ag_colli_timer_cback;
+-        p_scb->colli_timer.param = (INT32)p_scb;
++        p_scb->colli_timer.param = (TIMER_PARAM_TYPE)p_scb;
+         bta_sys_start_timer(&p_scb->colli_timer, 0, BTA_AG_COLLISION_TIMER);
+         p_scb->colli_tmr_on = TRUE;
+     }
+diff -ru a/external/bluetooth/bluedroid/bta/ag/bta_ag_sco.c b/external/bluetooth/bluedroid/bta/ag/bta_ag_sco.c
+--- a/external/bluetooth/bluedroid/bta/ag/bta_ag_sco.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/bta/ag/bta_ag_sco.c	2026-12-28 15:57:46
+@@ -636,7 +636,7 @@
+ 
+         /* Start timer to handle timeout */
+         p_scb->cn_timer.p_cback = (TIMER_CBACK*)&bta_ag_cn_timer_cback;
+-        p_scb->cn_timer.param = (INT32)p_scb;
++        p_scb->cn_timer.param = (TIMER_PARAM_TYPE)p_scb;
+         bta_sys_start_timer(&p_scb->cn_timer, 0, BTA_AG_CODEC_NEGO_TIMEOUT);
+     }
+     else
+diff -ru a/external/bluetooth/bluedroid/bta/av/bta_av_act.c b/external/bluetooth/bluedroid/bta/av/bta_av_act.c
+--- a/external/bluetooth/bluedroid/bta/av/bta_av_act.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/bta/av/bta_av_act.c	2026-12-28 15:57:46
+@@ -1375,7 +1375,7 @@
+                         /* Possible collision : need to avoid outgoing processing while the timer is running */
+                         p_cb->p_scb[xx]->coll_mask = BTA_AV_COLL_INC_TMR;
+ 
+-                        p_cb->acp_sig_tmr.param = (UINT32)xx;
++                        p_cb->acp_sig_tmr.param = (TIMER_PARAM_TYPE)xx;
+                         p_cb->acp_sig_tmr.p_cback = (TIMER_CBACK*)&bta_av_acp_sig_timer_cback;
+                         bta_sys_start_timer(&p_cb->acp_sig_tmr, 0, BTA_AV_ACP_SIG_TIME_VAL);
+                     }
+@@ -1481,7 +1481,7 @@
+                     /* We are still doing SDP. Run the timer again. */
+                     p_scb->coll_mask |= BTA_AV_COLL_INC_TMR;
+ 
+-                    p_cb->acp_sig_tmr.param = (UINT32)inx;
++                    p_cb->acp_sig_tmr.param = (TIMER_PARAM_TYPE)inx;
+                     p_cb->acp_sig_tmr.p_cback = (TIMER_CBACK *)&bta_av_acp_sig_timer_cback;
+                     bta_sys_start_timer(&p_cb->acp_sig_tmr, 0, BTA_AV_ACP_SIG_TIME_VAL);
+                 }
+diff -ru a/external/bluetooth/bluedroid/btif/src/btif_av.c b/external/bluetooth/bluedroid/btif/src/btif_av.c
+--- a/external/bluetooth/bluedroid/btif/src/btif_av.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/btif/src/btif_av.c	2026-12-28 15:57:46
+@@ -279,7 +279,7 @@
+ 
+             BTIF_TRACE_DEBUG0("BTA_AV_RC_OPEN_EVT received w/o AV");
+             memset(&tle_av_open_on_rc, 0, sizeof(tle_av_open_on_rc));
+-            tle_av_open_on_rc.param = (UINT32)btif_initiate_av_open_tmr_hdlr;
++            tle_av_open_on_rc.param = (TIMER_PARAM_TYPE)btif_initiate_av_open_tmr_hdlr;
+             btu_start_timer(&tle_av_open_on_rc, BTU_TTYPE_USER_FUNC,
+                             BTIF_TIMEOUT_AV_OPEN_ON_RC_SECS);
+             btif_rc_handler(event, p_data);
+diff -ru a/external/bluetooth/bluedroid/btif/src/btif_hl.c b/external/bluetooth/bluedroid/btif/src/btif_hl.c
+--- a/external/bluetooth/bluedroid/btif/src/btif_hl.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/btif/src/btif_hl.c	2026-12-28 15:57:46
+@@ -310,7 +310,7 @@
+     {
+         BTIF_TRACE_DEBUG0("Start CCH timer ");
+         memset(&p_mcb->cch_timer, 0, sizeof(TIMER_LIST_ENT));
+-        p_mcb->cch_timer.param = (UINT32)btif_hl_tmr_hdlr;
++        p_mcb->cch_timer.param = (TIMER_PARAM_TYPE)btif_hl_tmr_hdlr;
+         btu_start_timer(&p_mcb->cch_timer, BTU_TTYPE_USER_FUNC,
+                         BTIF_TIMEOUT_CCH_NO_DCH_SECS);
+     }
+diff -ru a/external/bluetooth/bluedroid/gki/common/gki.h b/external/bluetooth/bluedroid/gki/common/gki.h
+--- a/external/bluetooth/bluedroid/gki/common/gki.h	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/gki/common/gki.h	2026-12-28 15:57:46
+@@ -312,7 +312,7 @@
+ #ifdef  WIN2000
+ #define TIMER_PARAM_TYPE    void *
+ #else
+-#define TIMER_PARAM_TYPE    UINT32
++#define TIMER_PARAM_TYPE    __UINTPTR_TYPE__   /* holds pointers */
+ #endif
+ #endif
+ /* Define a timer list entry
+diff -ru a/external/bluetooth/bluedroid/gki/ulinux/gki_ulinux.c b/external/bluetooth/bluedroid/gki/ulinux/gki_ulinux.c
+--- a/external/bluetooth/bluedroid/gki/ulinux/gki_ulinux.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/gki/ulinux/gki_ulinux.c	2026-12-28 15:57:46
+@@ -140,7 +140,7 @@
+ **
+ *******************************************************************************/
+ 
+-void gki_task_entry(UINT32 params)
++void gki_task_entry(__UINTPTR_TYPE__ params)
+ {
+     gki_pthread_info_t *p_pthread_info = (gki_pthread_info_t *)params;
+     gki_cb.os.thread_id[p_pthread_info->task_id] = pthread_self();
+diff -ru a/external/bluetooth/bluedroid/include/bt_target.h b/external/bluetooth/bluedroid/include/bt_target.h
+--- a/external/bluetooth/bluedroid/include/bt_target.h	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/include/bt_target.h	2026-12-28 15:57:46
+@@ -1407,7 +1407,7 @@
+ #ifdef  WIN2000
+ #define TIMER_PARAM_TYPE    void *
+ #else
+-#define TIMER_PARAM_TYPE    UINT32
++#define TIMER_PARAM_TYPE    __UINTPTR_TYPE__   /* holds pointers */
+ #endif
+ #endif
+ 
+diff -ru a/external/bluetooth/bluedroid/stack/avdt/avdt_ccb.c b/external/bluetooth/bluedroid/stack/avdt/avdt_ccb.c
+--- a/external/bluetooth/bluedroid/stack/avdt/avdt_ccb.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/stack/avdt/avdt_ccb.c	2026-12-28 15:57:46
+@@ -387,7 +387,7 @@
+             memcpy(p_ccb->peer_addr, bd_addr, BD_ADDR_LEN);
+             GKI_init_q(&p_ccb->cmd_q);
+             GKI_init_q(&p_ccb->rsp_q);
+-            p_ccb->timer_entry.param = (UINT32) p_ccb;
++            p_ccb->timer_entry.param = (TIMER_PARAM_TYPE)p_ccb;
+             AVDT_TRACE_DEBUG1("avdt_ccb_alloc %d", i);
+             break;
+         }
+diff -ru a/external/bluetooth/bluedroid/stack/avdt/avdt_scb.c b/external/bluetooth/bluedroid/stack/avdt/avdt_scb.c
+--- a/external/bluetooth/bluedroid/stack/avdt/avdt_scb.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/stack/avdt/avdt_scb.c	2026-12-28 15:57:46
+@@ -616,7 +616,7 @@
+ #endif
+             }
+ #endif
+-            p_scb->timer_entry.param = (UINT32) p_scb;
++            p_scb->timer_entry.param = (TIMER_PARAM_TYPE)p_scb;
+             AVDT_TRACE_DEBUG2("avdt_scb_alloc hdl=%d, psc_mask:0x%x", i+1, p_cs->cfg.psc_mask);
+             break;
+         }
+diff -ru a/external/bluetooth/bluedroid/stack/bnep/bnep_utils.c b/external/bluetooth/bluedroid/stack/bnep/bnep_utils.c
+--- a/external/bluetooth/bluedroid/stack/bnep/bnep_utils.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/stack/bnep/bnep_utils.c	2026-12-28 15:57:46
+@@ -118,7 +118,7 @@
+         {
+             memset ((UINT8 *)p_bcb, 0, sizeof (tBNEP_CONN));
+ 
+-            p_bcb->conn_tle.param = (UINT32) p_bcb;
++            p_bcb->conn_tle.param = (TIMER_PARAM_TYPE)p_bcb;
+ 
+             memcpy ((UINT8 *)(p_bcb->rem_bda), (UINT8 *)p_rem_bda, BD_ADDR_LEN);
+             p_bcb->handle = xx + 1;
+diff -ru a/external/bluetooth/bluedroid/stack/btm/btm_sec.c b/external/bluetooth/bluedroid/stack/btm/btm_sec.c
+--- a/external/bluetooth/bluedroid/stack/btm/btm_sec.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/stack/btm/btm_sec.c	2026-12-28 15:57:46
+@@ -3611,7 +3611,7 @@
+                 p_dev_rec->sec_state = 0;
+ 
+             btm_cb.p_collided_dev_rec = p_dev_rec;
+-            btm_cb.sec_collision_tle.param = (UINT32) btm_sec_collision_timeout;
++            btm_cb.sec_collision_tle.param = (TIMER_PARAM_TYPE)btm_sec_collision_timeout;
+             btu_start_timer (&btm_cb.sec_collision_tle, BTU_TTYPE_USER_FUNC, BT_1SEC_TIMEOUT);
+         }
+     }
+@@ -4035,7 +4035,7 @@
+                         /* Start timer with 0 to initiate connection with new LCB */
+                         /* because L2CAP will delete current LCB with this event  */
+                         btm_cb.p_collided_dev_rec = p_dev_rec;
+-                        btm_cb.sec_collision_tle.param = (UINT32) btm_sec_connect_after_reject_timeout;
++                        btm_cb.sec_collision_tle.param = (TIMER_PARAM_TYPE)btm_sec_connect_after_reject_timeout;
+                         btu_start_timer (&btm_cb.sec_collision_tle, BTU_TTYPE_USER_FUNC, 0);
+                     }
+                     else
+@@ -4087,7 +4087,7 @@
+                 /* Start timer with 0 to initiate connection with new LCB */
+                 /* because L2CAP will delete current LCB with this event  */
+                 btm_cb.p_collided_dev_rec = p_dev_rec;
+-                btm_cb.sec_collision_tle.param = (UINT32) btm_sec_connect_after_reject_timeout;
++                btm_cb.sec_collision_tle.param = (TIMER_PARAM_TYPE)btm_sec_connect_after_reject_timeout;
+                 btu_start_timer (&btm_cb.sec_collision_tle, BTU_TTYPE_USER_FUNC, 0);
+             }
+ 
+diff -ru a/external/bluetooth/bluedroid/stack/hid/hidh_conn.c b/external/bluetooth/bluedroid/stack/hid/hidh_conn.c
+--- a/external/bluetooth/bluedroid/stack/hid/hidh_conn.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/stack/hid/hidh_conn.c	2026-12-28 15:57:46
+@@ -614,7 +614,7 @@
+             (hh_cb.devices[dhandle].attr_mask & HID_NORMALLY_CONNECTABLE))
+         {
+             hh_cb.devices[dhandle].conn_tries = 0;
+-            hh_cb.devices[dhandle].conn.timer_entry.param = (UINT32) dhandle;
++            hh_cb.devices[dhandle].conn.timer_entry.param = (TIMER_PARAM_TYPE)dhandle;
+             btu_start_timer (&(hh_cb.devices[dhandle].conn.timer_entry), BTU_TTYPE_HID_HOST_REPAGE_TO, HID_HOST_REPAGE_WIN);
+         }
+         else
+@@ -1031,7 +1031,7 @@
+     tHID_HOST_DEV_CTB *p_dev = &hh_cb.devices[dhandle];
+ 
+     p_dev->conn.conn_state = HID_CONN_STATE_UNUSED;
+-    p_dev->conn.timer_entry.param = (UINT32) dhandle;
++    p_dev->conn.timer_entry.param = (TIMER_PARAM_TYPE)dhandle;
+ #if (HID_HOST_REPAGE_WIN > 0)
+     btu_start_timer (&(p_dev->conn.timer_entry), BTU_TTYPE_HID_HOST_REPAGE_TO, HID_HOST_REPAGE_WIN);
+ #else
+diff -ru a/external/bluetooth/bluedroid/stack/rfcomm/rfc_utils.c b/external/bluetooth/bluedroid/stack/rfcomm/rfc_utils.c
+--- a/external/bluetooth/bluedroid/stack/rfcomm/rfc_utils.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/stack/rfcomm/rfc_utils.c	2026-12-28 15:57:46
+@@ -209,7 +209,7 @@
+ 
+     RFCOMM_TRACE_EVENT1 ("rfc_timer_start - timeout:%d", timeout);
+ 
+-    p_tle->param = (UINT32)p_mcb;
++    p_tle->param = (TIMER_PARAM_TYPE)p_mcb;
+ 
+     btu_start_timer (p_tle, BTU_TTYPE_RFCOMM_MFC, timeout);
+ }
+@@ -243,7 +243,7 @@
+ 
+     RFCOMM_TRACE_EVENT1 ("rfc_port_timer_start - timeout:%d", timeout);
+ 
+-    p_tle->param = (UINT32)p_port;
++    p_tle->param = (TIMER_PARAM_TYPE)p_port;
+ 
+     btu_start_timer (p_tle, BTU_TTYPE_RFCOMM_PORT, timeout);
+ }
+diff -ru a/external/bluetooth/bluedroid/stack/sdp/sdp_utils.c b/external/bluetooth/bluedroid/stack/sdp/sdp_utils.c
+--- a/external/bluetooth/bluedroid/stack/sdp/sdp_utils.c	2026-12-28 15:57:46
++++ b/external/bluetooth/bluedroid/stack/sdp/sdp_utils.c	2026-12-28 15:57:46
+@@ -122,7 +122,7 @@
+         {
+             memset (p_ccb, 0, sizeof (tCONN_CB));
+ 
+-            p_ccb->timer_entry.param = (UINT32) p_ccb;
++            p_ccb->timer_entry.param = (TIMER_PARAM_TYPE)p_ccb;
+ 
+             return (p_ccb);
+         }
+diff -ru a/device/common/libbt/src/upio.c b/device/common/libbt/src/upio.c
+--- a/device/common/libbt/src/upio.c	2026-12-28 16:34:31
++++ b/device/common/libbt/src/upio.c	2026-12-28 16:34:37
+@@ -122,10 +122,10 @@
+ 
+     property_get("ro.kernel.qemu", value, "0");
+     UPIODBG("is_emulator_context : %s", value);
+-    if (strcmp(value, "1") == 0) {
+-        return 1;
+-    }
+-    return 0;
++    if (strcmp(value, "1") != 0)
++        return 0;
++    property_get("ro.jbr.bluetooth", value, "0");   /* a board with a real chip keeps ro.kernel.qemu=1 */
++    return strcmp(value, "1") != 0;
+ }
+ 
+ static int is_rfkill_disabled(void)

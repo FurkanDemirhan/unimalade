@@ -1,5 +1,5 @@
---- a/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts
-+++ b/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts
+--- a/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts	2026-12-28 13:20:25.833629716 +0000
++++ b/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts	2026-12-28 13:20:25.836629715 +0000
 @@ -42,6 +42,12 @@
  		};
  	};
@@ -13,13 +13,10 @@
  	gpio-keys {
  		compatible = "gpio-keys";
  		label = "GPIO Keys";
-@@ -330,6 +336,23 @@
- 				regulator-boot-on;
- 			};
- 		};
-+	};
-+};
-+
+@@ -333,6 +339,23 @@
+ 	};
+ };
+ 
 +&i2c0 {
 +	status = "okay";
 +
@@ -34,9 +31,12 @@
 +		pinctrl-names = "default";
 +
 +		monitored-battery = <&battery>;
- 	};
- };
- 
++	};
++};
++
+ &i2c1 {
+ 	samsung,i2c-sda-delay = <100>;
+ 	samsung,i2c-max-bus-freq = <400000>;
 @@ -351,6 +374,11 @@
  	};
  };
@@ -49,3 +49,23 @@
  &mmc0 {
  	pinctrl-0 = <&sd0_clk &sd0_cmd &sd0_rdqs &sd0_bus1 &sd0_bus4 &sd0_bus8>;
  	pinctrl-names = "default";
+@@ -495,3 +523,19 @@
+ 
+ 	status = "okay";
+ };
++
++/*
++ * Hardware watchdog, as Samsung's 3.18 tree has it (watchdog@10170000, "samsung,exynos7-wdt", SPI 100): a kernel hang
++ * resets the board once jbrtool dog runs. Never run on this phone with mainline.
++ */
++&soc {
++	watchdog@10170000 {
++		compatible = "samsung,exynos7-wdt";
++		reg = <0x10170000 0x100>;
++		interrupts = <GIC_SPI 100 IRQ_TYPE_LEVEL_HIGH>;
++		clocks = <&cmu_peri CLK_GOUT_PERI_WDT_CPUCL0_PCLK>;
++		clock-names = "watchdog";
++		timeout-sec = <30>;
++		samsung,syscon-phandle = <&pmu_system_controller>;
++	};
++};
