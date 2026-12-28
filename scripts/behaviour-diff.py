@@ -12,17 +12,19 @@ Hit types (one TSV row each):
 
 Usage:
   behaviour-diff.py run [--newer 10|17|5.1|7.1] [--pkg NAME ...] [--out FILE]
+  behaviour-diff.py stubs [FILE]          our methods that can only answer null, 0 or nothing where Android 10 cannot
   behaviour-diff.py verify-csv FILE        check every path:line in a tracker CSV
   behaviour-diff.py check-urls FILE        GET every https URL in a tracker CSV
 
 Only this file and docs/behaviour-tracker/ are written. Trees are read-only.
 guard_added is filtered: conditions on things our file does not have, or on a subject we already null-check,
-are dropped; default_changed only looks at real fields. Private and package methods are not compared.
+are dropped; default_changed only looks at real fields. Private and package methods: run --private (only those a public one of the file reaches).
 shortcut: regex parser, not javac. Overloads with the same erased types, anonymous
 classes and lambdas can alias; duplicate keys are counted and the first one is kept.
 """
 import bisect
 import csv
+import glob
 import os
 import re
 import sys
@@ -80,6 +82,13 @@ METHOD_RE = re.compile(
     r'(?m)^[ \t]*((?:@\w+(?:\([^)]*\))?\s+)*)'
     r'((?:public|protected)\s+(?:(?:static|final|abstract|synchronized|native|strictfp)\s+)*)'
     r'(?:<[^>]*>\s*)?([\w.<>\[\], ?]+?)\s+(\w+)\s*\(([^)]*)\)\s*(?:throws\s+[\w.,\s]+)?\{')
+# --private: package and private methods too (no modifier needed, so keywords that look like declarations are excluded)
+ANY_METHOD_RE = re.compile(
+    r'(?m)^[ \t]*((?:@\w+(?:\([^)]*\))?\s+)*)'
+    r'((?:(?:public|protected|private|static|final|abstract|synchronized|native|strictfp)\s+)*)'
+    r'(?:<[^>\n]*>[ \t]*)?(?!(?:new|else|return)\b)([A-Za-z_][\w.<>\[\], ?]*?)\s+(?!(?:if|for|while|switch|catch|synchronized)\b)'
+    r'(\w+)\s*\(([^)]*)\)\s*(?:throws\s+[\w.,\s]+)?\{')
+CALL_RE = re.compile(r'\b([a-zA-Z_]\w*)\s*\(')
 CTOR_RE = re.compile(
     r'(?m)^[ \t]*((?:@\w+(?:\([^)]*\))?\s+)*)public\s+(\w+)\s*\(([^)]*)\)\s*(?:throws\s+[\w.,\s]+)?\{')
 FIELD_RE = re.compile(
@@ -91,9 +100,17 @@ THROW_RE = re.compile(r'\bthrow\s+new\s+([\w.]+)')
 CATCH_RE = re.compile(r'\bcatch\s*\(\s*(?:final\s+)?([\w.|\s]+?)\s+\w+\s*\)')
 
 
+ANNOTATION = re.compile(r'@(?!interface\b)[\w.]+(?:\((?:[^()]|\([^()]*\))*\))?')
+
+
+def blank(m):
+    return re.sub(r'[^\n]', ' ', m.group(0))
+
+
 def strip_text(src):
-    """Blank comments and literals, keep newlines so offsets and lines still match."""
-    return COMMENT_OR_STRING.sub(lambda m: re.sub(r'[^\n]', ' ', m.group(0)), src)
+    """Blank comments, literals and annotations (`public @NonNull String x()` must still parse), keep newlines
+    so offsets and lines still match."""
+    return ANNOTATION.sub(blank, COMMENT_OR_STRING.sub(blank, src))
 
 
 def match_brace(s, open_idx):
@@ -165,7 +182,7 @@ def norm_literal(v):
     return re.sub(r'<[\w,.?\[\] ]*>', '', re.sub(r'\s+', '', v)).replace('java.util.', '')
 
 
-def parse_file(path, rel, tree_name):
+def parse_file(path, rel, tree_name, private=False):
     with open(path, encoding='utf-8', errors='replace') as f:
         src = f.read()
     s = strip_text(src)
@@ -190,16 +207,31 @@ def parse_file(path, rel, tree_name):
         return '.'.join(chain)
 
     methods = []  # dict per method
-    for m in METHOD_RE.finditer(s):
+    for m in (ANY_METHOD_RE if private else METHOD_RE).finditer(s):
         ob = m.end() - 1
         cb = match_brace(s, ob)
         methods.append({'name': m.group(4), 'params': m.group(5), 'start': m.start(4),
-                        'body': (ob, cb), 'cls': enclosing_class(m.start())})
+                        'body': (ob, cb), 'cls': enclosing_class(m.start()),
+                        'pub': bool(re.search(r'\b(public|protected)\b', m.group(2))), 'mods': m.group(2), 'ret': m.group(3)})
     for m in CTOR_RE.finditer(s):
         ob = m.end() - 1
         cb = match_brace(s, ob)
         methods.append({'name': '<init>', 'params': m.group(3), 'start': m.start(2),
-                        'body': (ob, cb), 'cls': enclosing_class(m.start())})
+                        'body': (ob, cb), 'cls': enclosing_class(m.start()), 'pub': True, 'mods': 'public', 'ret': ''})
+    if private:  # keep what a public or protected method of the same file can reach, by name
+        by_name = {}
+        for md in methods:
+            by_name.setdefault(md['name'], []).append(md)
+        todo = [md for md in methods if md['pub']]
+        reach = {id(md) for md in todo}
+        while todo:
+            ob, cb = todo.pop()['body']
+            for name in set(CALL_RE.findall(s[ob:cb + 1])):
+                for md in by_name.get(name, []):
+                    if id(md) not in reach:
+                        reach.add(id(md))
+                        todo.append(md)
+        methods = [md for md in methods if id(md) in reach]
 
     src_lines = src.split('\n')
     file_idents = set(re.findall(r'\b[A-Za-z_]\w*', s))
@@ -232,8 +264,10 @@ def parse_file(path, rel, tree_name):
         hdr = line_of(md['start'])
         # jbr compat stubs are marked in a comment just above the header (see docs/04)
         stub = any('compat stub' in src_lines[i] for i in range(max(0, hdr - 6), hdr))
-        results[key] = {'line': hdr, 'feats': feats, 'stub': stub, 'body': body,
-                        'end': line_of(cb), 'idents': file_idents}
+        head_at = max(s.rfind(c, 0, md['start']) for c in ';{}') + 1
+        results[key] = {'head': COMMENT_OR_STRING.sub(blank, src[head_at:md['start']]), 'raw_params': md['params'],
+                        'mods': md['mods'], 'ret': md['ret'], 'line': hdr, 'feats': feats, 'stub': stub, 'body': body,
+                        'end': line_of(cb), 'idents': file_idents, 'pub': md['pub']}
     # class-level field initialisers
     fields = {}
     for fm in FIELD_RE.finditer(s):
@@ -247,10 +281,11 @@ def parse_file(path, rel, tree_name):
     return results, fields, dups
 
 
-def collect(tree_name, roots_rel, pkg_dirs):
+def collect(tree_name, roots_rel, pkg_dirs, private=False):
     """Return {key: info}, {field_key: info} for the given tree and package dirs."""
     fw_root, lc_roots = TREES[tree_name]
     out_m, out_f, dup_total, files_total = {}, {}, 0, 0
+    replaced = set(open(os.path.join(REPO, 'aosp-art/libcore/jbr-java8/overlap.list')).read().split())
     for pkg, kind, dirs in PACKAGES:
         if pkg_dirs and pkg not in pkg_dirs:
             continue
@@ -267,8 +302,10 @@ def collect(tree_name, roots_rel, pkg_dirs):
                         continue
                     path = os.path.join(full, fn)
                     rel = os.path.relpath(path, REPO)
+                    if tree_name == 'ours' and kind == 'lc' and '%s/%s.class' % (d, fn[:-5]) in replaced:
+                        continue  # core.jar takes this class from java8.jar: this source does not run
                     files_total += 1
-                    m, f, dups = parse_file(path, rel, tree_name)
+                    m, f, dups = parse_file(path, rel, tree_name, private)
                     dup_total += dups
                     for k, v in m.items():
                         out_m[(pkg,) + k] = dict(v, file=rel)
@@ -282,11 +319,11 @@ def key_without_file(k):
     return (k[0], k[2], k[3], k[4] if len(k) == 5 else '')
 
 
-def run(newer, pkg_filter, out_path):
+def run(newer, pkg_filter, out_path, private=False):
     print('collecting ours ...', file=sys.stderr)
-    ours_m, ours_f, _, ours_files = collect('ours', None, pkg_filter)
+    ours_m, ours_f, _, ours_files = collect('ours', None, pkg_filter, private)
     print('collecting %s ...' % newer, file=sys.stderr)
-    new_m, new_f, _, new_files = collect(newer, None, pkg_filter)
+    new_m, new_f, _, new_files = collect(newer, None, pkg_filter, private)
     # map key with the newer file path ignored, since file paths differ across trees
     ours_by = {}
     for k, v in ours_m.items():
@@ -299,7 +336,7 @@ def run(newer, pkg_filter, out_path):
     chain_upto = CHAIN[:CHAIN.index(newer)] if newer in CHAIN else []
     earlier = {}
     for t in chain_upto:
-        m, _, _, _ = collect(t, None, pkg_filter)
+        m, _, _, _ = collect(t, None, pkg_filter, private)
         earlier[t] = {}
         for k, v in m.items():
             earlier[t].setdefault(key_without_file(k), v)
@@ -317,6 +354,8 @@ def run(newer, pkg_filter, out_path):
         nm = newer_by.get(key)
         if nm is None:
             continue
+        if private and om['pub']:
+            continue  # the public ones are in the run without --private
         matched += 1
         pkg, cls, name, params = key
         o_feats, n_feats = om['feats'], nm['feats']
@@ -365,6 +404,86 @@ def run(newer, pkg_filter, out_path):
     from collections import Counter
     c = Counter(r[0] for r in rows)
     print('methods compared: %d, fields compared: %d, hits: %d %s' % (matched, fields_matched, len(rows), dict(c)))
+    print('written: ' + out_path)
+
+
+# `stubs`: the other direction, which no text comparison shows. Our trivial answers against what Android 10 declares.
+CALLBACKISH = re.compile(r'Callback|Listener|Consumer|Receiver|Runnable|Executor|OnResult|Promise')
+PRIMITIVE = {'int', 'long', 'float', 'double', 'short', 'byte', 'char'}
+
+
+def source_files(patterns):
+    """package-relative path -> [absolute paths]"""
+    out = {}
+    for pat in patterns:
+        for root in sorted(glob.glob(os.path.join(REPO, pat))):
+            for d, _, files in os.walk(root):
+                for fn in files:
+                    if fn.endswith('.java'):
+                        out.setdefault(os.path.relpath(os.path.join(d, fn), root), []).append(os.path.join(d, fn))
+    return out
+
+
+def trivial(body):
+    """'null' / 'zero' / 'empty' when the method body can only give that answer, else None."""
+    rets = [' '.join(r.split()) for r in re.findall(r'\breturn\b([^;]*);', body)]
+    if not rets:
+        inner = re.sub(r'\bif\s*\((?:[^()]|\([^()]*\))*\)\s*\{?\s*throw\b[^;]*;\s*\}?', '', body[1:-1])
+        return 'empty' if not inner.strip() else None
+    if all(r == 'null' for r in rets):
+        return 'null'
+    if all(re.fullmatch(r'0[LlFfDd]?|0\.0[fd]?|-1L?', r) for r in rets):
+        return 'zero'
+    return None
+
+
+def stubs(out_path):
+    ours = source_files(['aosp-art/frameworks/base/*/java', 'overlay/jbr-*src', 'overlay/jbr-saf',
+                         'aosp-art/libcore/luni/src/main/java', 'aosp-art/libcore/libart/src/main/java'])
+    newer = source_files(['ref/android-10/frameworks/base/*/java', 'ref/android-10/libcore/ojluni/src/main/java',
+                          'ref/android-10/libcore/luni/src/main/java'])
+    rows = []
+    for rel in sorted(set(ours) & set(newer)):
+        nm, nf = {}, {}
+        for path in newer[rel]:
+            m, f, _ = parse_file(path, os.path.relpath(path, REPO), '10')
+            for k, v in m.items():
+                nm.setdefault(k[1:], v)
+            for k, v in f.items():
+                nf.setdefault(k[1:], v)
+        for path in ours[rel]:
+            short = os.path.relpath(path, REPO)
+            m, f, _ = parse_file(path, short, 'ours')
+            for key, om in m.items():
+                n = nm.get(key[1:])
+                kind = trivial(om['body']) if n else None
+                if not kind:
+                    continue
+                head, ret = n['head'], om['ret'].split()[-1] if om['ret'] else ''
+                why = None
+                if kind == 'null' and '@Nullable' not in head:
+                    if '@NonNull' in head:
+                        why = 'null, Android 10 says @NonNull'
+                    elif trivial(n['body']) != 'null' and not re.search(r'\breturn\s+null\b|\?\s*null\b|:\s*null\b', n['body']):
+                        why = 'null, Android 10 has no return null (check by reading)'
+                elif kind == 'zero' and ret in PRIMITIVE:
+                    r = re.search(r'@IntRange\s*\(\s*from\s*=\s*(-?\d+)', head)
+                    if r and int(r.group(1)) > 0:
+                        why = '0 or -1, Android 10 says @IntRange(from=%s)' % r.group(1)
+                elif kind == 'empty' and CALLBACKISH.search(om['raw_params']) and trivial(n['body']) != 'empty':
+                    why = 'does nothing with a callback'
+                if why:
+                    rows.append((why, key[1], key[2], key[3], short, om['line'], n['line'], 'stub' if om['stub'] else ''))
+            for k, v in f.items():
+                n = nf.get(k[1:])
+                if n and v[1] == 'null' and n[1] != 'null':
+                    rows.append(('field is null, Android 10 sets it', k[1], k[2][len('<field>'):], n[1][:60], short, v[0], n[0], ''))
+    with open(out_path, 'w', encoding='utf-8') as fh:
+        fh.write('wrong\tclass\tmethod\tparams\tours_file\tours_line\tnewer_line\tmarked_stub\n')
+        for r in rows:
+            fh.write('\t'.join(str(x) for x in r) + '\n')
+    from collections import Counter
+    print(dict(Counter(r[0] for r in rows)))
     print('written: ' + out_path)
 
 
@@ -419,6 +538,7 @@ def main(argv):
     if cmd == 'run':
         newer = '10'
         pkgs = []
+        private = False
         out = os.path.join(REPO, 'docs/behaviour-tracker/raw-hits.tsv')
         i = 2
         while i < len(argv):
@@ -426,11 +546,16 @@ def main(argv):
                 newer = argv[i + 1]; i += 2
             elif argv[i] == '--pkg':
                 pkgs.append(argv[i + 1]); i += 2
+            elif argv[i] == '--private':
+                private = True; i += 1
             elif argv[i] == '--out':
                 out = argv[i + 1]; i += 2
             else:
                 print('unknown arg ' + argv[i]); return 2
-        run(newer, pkgs, out)
+        run(newer, pkgs, out, private)
+        return 0
+    if cmd == 'stubs':
+        stubs(argv[2] if len(argv) > 2 else os.path.join(REPO, 'docs/behaviour-tracker/stubs-10.tsv'))
         return 0
     if cmd == 'verify-csv':
         return 1 if verify_csv(argv[2]) else 0

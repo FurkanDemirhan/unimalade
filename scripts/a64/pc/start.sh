@@ -17,7 +17,8 @@ if [ "$(getprop sys.boot_completed)" != 1 ]; then
   setprop ctl.stop zygote; setprop ctl.stop surfaceflinger; $b sleep 2
   T=/dev/tty1
   # what was typed while Android had the screen must not reach the shell
-  $b stty -F $T -icanon -echo min 0 time 3; $b cat $T >/dev/null; $b stty -F $T sane
+  # one open for all three: the settings of a terminal go back to normal when its last user closes it
+  { $b stty -icanon -echo min 0 time 3; $b cat >/dev/null; $b stty sane; } <$T
   $b chvt 1
   { echo; echo "Android did not start within 5 minutes. Last errors:"; logcat -d -v brief | $b grep -E "^[EF]/" | $b tail -n 20
     echo "Logs: folder logs/ on the stick's EFI partition. This is a root shell; 'poweroff -f' switches off."; } > $T 2>&1

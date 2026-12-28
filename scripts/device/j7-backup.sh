@@ -29,7 +29,7 @@ one() {   # file name, block device, dd options
   echo "$want  $1.img" >>"$BACKUP/SHA256SUMS.new"
 }
 for p in $names; do
-  case $p in SYSTEM|USERDATA|DATA|CACHE) echo "  $p left out"; continue;; *[!A-Za-z0-9_]*) die "odd partition name $p";; esac
+  case $p in SYSTEM|USERDATA|DATA|CACHE) echo "  $p left out"; continue;; *[!A-Za-z0-9_-]*) die "odd partition name $p";; esac
   one "$(echo $p | tr A-Z a-z)" $BYNAME/$p ""
 done
 one gpt-head /dev/block/mmcblk0 "bs=1048576 count=4"

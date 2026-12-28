@@ -402,7 +402,7 @@ public class PackageInstaller {
         public int getParentSessionId() { return INVALID_ID; }
         public int[] getChildSessionIds() { return new int[0]; }
         public int getStagedSessionErrorCode() { return 0; }
-        public String getStagedSessionErrorMessage() { return null; }
+        public String getStagedSessionErrorMessage() { return ""; }
         public Intent createDetailsIntent() {
             return new Intent(ACTION_SESSION_DETAILS).putExtra(EXTRA_SESSION_ID, sessionId).setPackage(installerPackageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }

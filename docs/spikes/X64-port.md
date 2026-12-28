@@ -122,6 +122,7 @@ A converted source that stops being converted keeps its old object in an old `OU
 | other disk | internal NVMe disk: read-only, same sha256 after every run |
 
 | corpus, first 100 | 81 of 100 (first image), 83 of the first 102 (sound fixed): no app lost against 2026-12-27 (`run-x64-pc2-100.json`) |
+| corpus, all | 326 of 375 run (time ran out): 258 clean; the same apps had 256 on 2026-12-27; none lost, 2 gained (`run-x64-pc-full.json`) |
 | arm64 | a fresh tree with these scripts builds and boots on 7.4: `HOME PASS, crashes: 0` |
 
 The error console was proven with an image without `app_process`: after 5 minutes the screen shows the last errors (netd's
@@ -135,6 +136,9 @@ Nothing below was done on real hardware. The image was only started in virtual m
 
 **You need:** a PC with UEFI firmware (about 2012 or newer), a USB stick of 8 GB or more (USB 3 is much nicer), an Ethernet
 cable, and the file `artifacts/scratch/x64/unimalade-x86_64.img`. Everything on the stick is erased.
+
+On the Mac, `scripts/a64/devices/write-stick.sh diskN "MEDIA NAME" BYTES artifacts/scratch/x64/unimalade-x86_64.img` does these
+checks and reads the stick back. By hand:
 
 **1. Find the stick, and check that it is the stick.** Writing to the wrong disk destroys it. Run the list command once
 without the stick and once with it: the disk that appears is the stick. Its size must be the stick's size.
@@ -184,6 +188,8 @@ firmware.
 | Wi-Fi | every Wi-Fi chip needs firmware, so **no Wi-Fi with the default image**; with firmware untested on hardware |
 | sound | HDA (proven with QEMU's card), USB audio. Laptops that need SOF firmware (many Intel ones from 12th generation on with digital microphones) will have no sound: SOF is not built |
 | not there | suspend, lid, brightness keys, battery level of a laptop, more than one screen, Bluetooth, camera |
+
+**Small Celeron laptops (N4020, 2 cores, 4 GB, no AVX):** the same image starts and opens apps in a VM with `-cpu Denverton-v3` (same family, no AVX), 2 CPUs and 3.9 GB (2026-12-28, `artifacts/scratch/x64/n4020-c.png`). Drawing by a real N4020 will be slow; not tried on hardware.
 
 ### Firmware
 Not in the repository and not in the image. `FIRMWARE=/path/to/linux-firmware scripts/a64/x86-disk.sh ...` copies the files

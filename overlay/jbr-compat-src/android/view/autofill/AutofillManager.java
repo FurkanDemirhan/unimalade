@@ -535,7 +535,7 @@ public final class AutofillManager {
     public android.service.autofill.UserData getUserData() { return null; }
     /** @hide */
     public void setUserData(android.service.autofill.UserData userData) { }
-    public java.util.List<String> getAvailableFieldClassificationAlgorithms() { return null; }
+    public java.util.List<String> getAvailableFieldClassificationAlgorithms() { return java.util.Collections.emptyList(); }
     public String getDefaultFieldClassificationAlgorithm() { return null; }
     public boolean isFieldClassificationEnabled() { return false; }
     public void notifyViewClicked(View view) { }

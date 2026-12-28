@@ -1,0 +1,474 @@
+From 6425855160bf7329cffac4e0aba766846160eb42 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Mon, 28 Dec 2026 05:43:22 +0300
+Subject: [PATCH] AC255: behaviour differences round 2, stubs with impossible
+ answers, Parcel double free
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I16ae6846fbcd18aa37e62b3f690db4e2fd6ae619
+---
+ .../android/app/SharedElementCallback.java    |  2 +-
+ .../android/app/SharedPreferencesImpl.java    |  2 +-
+ .../android/bluetooth/BluetoothAdapter.java   |  4 ++--
+ .../android/bluetooth/BluetoothDevice.java    |  4 ++--
+ .../bluetooth/le/BluetoothLeAdvertiser.java   | 13 +++++++++----
+ .../android/content/pm/PackageInstaller.java  |  2 +-
+ .../android/content/res/ColorStateList.java   |  2 +-
+ core/java/android/os/Build.java               |  4 ++--
+ core/java/android/os/Environment.java         |  4 ++--
+ .../android/provider/ContactsContract.java    |  8 +++++---
+ core/java/android/se/omapi/SEService.java     | 19 ++++++++++++++-----
+ .../view/autofill/AutofillManager.java        |  2 +-
+ core/java/android/widget/LinearLayout.java    |  4 ++--
+ core/java/android/widget/RelativeLayout.java  |  3 ++-
+ core/java/android/widget/TextView.java        |  1 +
+ media/java/android/media/AudioRecord.java     |  8 +++++++-
+ media/java/android/media/AudioTrack.java      |  2 +-
+ media/java/android/media/MediaCodec.java      |  4 ++--
+ media/java/android/media/MediaCodecInfo.java  |  6 +++++-
+ media/java/android/media/MediaExtractor.java  |  2 +-
+ media/java/android/media/MediaPlayer.java     |  2 +-
+ media/java/android/media/MediaRecorder.java   |  2 +-
+ .../android/media/audiofx/AudioEffect.java    |  2 +-
+ .../android/net/wifi/p2p/WifiP2pManager.java  |  5 ++++-
+ 24 files changed, 69 insertions(+), 38 deletions(-)
+
+diff --git a/core/java/android/app/SharedElementCallback.java b/core/java/android/app/SharedElementCallback.java
+index 32f43c3c..0d4c07ca 100644
+--- a/core/java/android/app/SharedElementCallback.java
++++ b/core/java/android/app/SharedElementCallback.java
+@@ -14,7 +14,7 @@ public abstract class SharedElementCallback {
+     public void onRejectSharedElements(java.util.List<android.view.View> p0) {  }
+     public void onSharedElementEnd(java.util.List<java.lang.String> p0, java.util.List<android.view.View> p1, java.util.List<android.view.View> p2) {  }
+     public void onSharedElementStart(java.util.List<java.lang.String> p0, java.util.List<android.view.View> p1, java.util.List<android.view.View> p2) {  }
+-    public void onSharedElementsArrived(java.util.List<java.lang.String> p0, java.util.List<android.view.View> p1, android.app.SharedElementCallback.OnSharedElementsReadyListener p2) {  }
++    public void onSharedElementsArrived(java.util.List<java.lang.String> p0, java.util.List<android.view.View> p1, android.app.SharedElementCallback.OnSharedElementsReadyListener p2) { p2.onSharedElementsReady(); }
+     /**
+      * jbr [compat stub]. @hide
+      */
+diff --git a/core/java/android/app/SharedPreferencesImpl.java b/core/java/android/app/SharedPreferencesImpl.java
+index 86fd7b97..b55efc45 100644
+--- a/core/java/android/app/SharedPreferencesImpl.java
++++ b/core/java/android/app/SharedPreferencesImpl.java
+@@ -421,7 +421,7 @@ final class SharedPreferencesImpl implements SharedPreferences {
+                     for (Map.Entry<String, Object> e : mModified.entrySet()) {
+                         String k = e.getKey();
+                         Object v = e.getValue();
+-                        if (v == this) {  // magic value for a removal mutation
++                        if (v == this || v == null) {  // magic value for a removal mutation; null removes too (Android 4.3+)
+                             if (!mMap.containsKey(k)) {
+                                 continue;
+                             }
+diff --git a/core/java/android/bluetooth/BluetoothAdapter.java b/core/java/android/bluetooth/BluetoothAdapter.java
+index c59f99a9..100d7ff3 100755
+--- a/core/java/android/bluetooth/BluetoothAdapter.java
++++ b/core/java/android/bluetooth/BluetoothAdapter.java
+@@ -1580,11 +1580,11 @@ public final class BluetoothAdapter {
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.bluetooth.BluetoothServerSocket listenUsingInsecureL2capChannel() throws java.io.IOException { return null; }
++    public android.bluetooth.BluetoothServerSocket listenUsingInsecureL2capChannel() throws java.io.IOException { throw new java.io.IOException("L2CAP channels are not supported"); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.bluetooth.BluetoothServerSocket listenUsingL2capChannel() throws java.io.IOException { return null; }
++    public android.bluetooth.BluetoothServerSocket listenUsingL2capChannel() throws java.io.IOException { throw new java.io.IOException("L2CAP channels are not supported"); }
+     // jbr-stubgen end
+ }
+diff --git a/core/java/android/bluetooth/BluetoothDevice.java b/core/java/android/bluetooth/BluetoothDevice.java
+index 7ba04c50..e3b3e27e 100755
+--- a/core/java/android/bluetooth/BluetoothDevice.java
++++ b/core/java/android/bluetooth/BluetoothDevice.java
+@@ -1264,12 +1264,12 @@ public final class BluetoothDevice implements Parcelable {
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.bluetooth.BluetoothSocket createInsecureL2capChannel(int p0) throws java.io.IOException { return null; }
++    public android.bluetooth.BluetoothSocket createInsecureL2capChannel(int p0) throws java.io.IOException { throw new java.io.IOException("L2CAP channels are not supported"); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.bluetooth.BluetoothSocket createL2capChannel(int p0) throws java.io.IOException { return null; }
++    public android.bluetooth.BluetoothSocket createL2capChannel(int p0) throws java.io.IOException { throw new java.io.IOException("L2CAP channels are not supported"); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java b/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java
+index 519e9acd..1cf06ee8 100644
+--- a/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java
++++ b/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java
+@@ -12,12 +12,17 @@ public final class BluetoothLeAdvertiser {
+         new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { cb.onStartFailure(5 /* ADVERTISE_FAILED_FEATURE_UNSUPPORTED */); } });
+     }
+ 
++    private static void jbrFail(final android.bluetooth.le.AdvertisingSetCallback cb) {
++        if (cb == null) return;
++        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { cb.onAdvertisingSetStarted(null, 0, 5 /* ADVERTISE_FAILED_FEATURE_UNSUPPORTED */); } });
++    }
++
+     public void startAdvertising(android.bluetooth.le.AdvertiseSettings p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseCallback p2) { jbrFail(p2); }
+     public void startAdvertising(android.bluetooth.le.AdvertiseSettings p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.AdvertiseCallback p3) { jbrFail(p3); }
+-    public void startAdvertisingSet(android.bluetooth.le.AdvertisingSetParameters p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.PeriodicAdvertisingParameters p3, android.bluetooth.le.AdvertiseData p4, android.bluetooth.le.AdvertisingSetCallback p5) {  }
+-    public void startAdvertisingSet(android.bluetooth.le.AdvertisingSetParameters p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.PeriodicAdvertisingParameters p3, android.bluetooth.le.AdvertiseData p4, android.bluetooth.le.AdvertisingSetCallback p5, android.os.Handler p6) {  }
+-    public void startAdvertisingSet(android.bluetooth.le.AdvertisingSetParameters p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.PeriodicAdvertisingParameters p3, android.bluetooth.le.AdvertiseData p4, int p5, int p6, android.bluetooth.le.AdvertisingSetCallback p7) {  }
+-    public void startAdvertisingSet(android.bluetooth.le.AdvertisingSetParameters p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.PeriodicAdvertisingParameters p3, android.bluetooth.le.AdvertiseData p4, int p5, int p6, android.bluetooth.le.AdvertisingSetCallback p7, android.os.Handler p8) {  }
++    public void startAdvertisingSet(android.bluetooth.le.AdvertisingSetParameters p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.PeriodicAdvertisingParameters p3, android.bluetooth.le.AdvertiseData p4, android.bluetooth.le.AdvertisingSetCallback p5) { jbrFail(p5); }
++    public void startAdvertisingSet(android.bluetooth.le.AdvertisingSetParameters p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.PeriodicAdvertisingParameters p3, android.bluetooth.le.AdvertiseData p4, android.bluetooth.le.AdvertisingSetCallback p5, android.os.Handler p6) { jbrFail(p5); }
++    public void startAdvertisingSet(android.bluetooth.le.AdvertisingSetParameters p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.PeriodicAdvertisingParameters p3, android.bluetooth.le.AdvertiseData p4, int p5, int p6, android.bluetooth.le.AdvertisingSetCallback p7) { jbrFail(p7); }
++    public void startAdvertisingSet(android.bluetooth.le.AdvertisingSetParameters p0, android.bluetooth.le.AdvertiseData p1, android.bluetooth.le.AdvertiseData p2, android.bluetooth.le.PeriodicAdvertisingParameters p3, android.bluetooth.le.AdvertiseData p4, int p5, int p6, android.bluetooth.le.AdvertisingSetCallback p7, android.os.Handler p8) { jbrFail(p7); }
+     public void stopAdvertising(android.bluetooth.le.AdvertiseCallback p0) {  }
+     public void stopAdvertisingSet(android.bluetooth.le.AdvertisingSetCallback p0) {  }
+ }
+diff --git a/core/java/android/content/pm/PackageInstaller.java b/core/java/android/content/pm/PackageInstaller.java
+index 95dcda2a..f54976f7 100644
+--- a/core/java/android/content/pm/PackageInstaller.java
++++ b/core/java/android/content/pm/PackageInstaller.java
+@@ -402,7 +402,7 @@ public class PackageInstaller {
+         public int getParentSessionId() { return INVALID_ID; }
+         public int[] getChildSessionIds() { return new int[0]; }
+         public int getStagedSessionErrorCode() { return 0; }
+-        public String getStagedSessionErrorMessage() { return null; }
++        public String getStagedSessionErrorMessage() { return ""; }
+         public Intent createDetailsIntent() {
+             return new Intent(ACTION_SESSION_DETAILS).putExtra(EXTRA_SESSION_ID, sessionId).setPackage(installerPackageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+         }
+diff --git a/core/java/android/content/res/ColorStateList.java b/core/java/android/content/res/ColorStateList.java
+index 7dee40dc..dff89f85 100644
+--- a/core/java/android/content/res/ColorStateList.java
++++ b/core/java/android/content/res/ColorStateList.java
+@@ -465,7 +465,7 @@ public class ColorStateList implements Parcelable {
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public static android.content.res.ColorStateList createFromXml(android.content.res.Resources p0, org.xmlpull.v1.XmlPullParser p1, android.content.res.Resources.Theme p2) throws java.io.IOException, org.xmlpull.v1.XmlPullParserException { return null; }
++    public static android.content.res.ColorStateList createFromXml(android.content.res.Resources p0, org.xmlpull.v1.XmlPullParser p1, android.content.res.Resources.Theme p2) throws java.io.IOException, org.xmlpull.v1.XmlPullParserException { return createFromXml(p0, p1); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/core/java/android/os/Build.java b/core/java/android/os/Build.java
+index 8b02ed2a..9755364f 100644
+--- a/core/java/android/os/Build.java
++++ b/core/java/android/os/Build.java
+@@ -245,7 +245,7 @@ public class Build {
+      * jbr [compat stub]: API 18-29 field, default value only.
+      * @hide
+      */
+-    public static final String BASE_OS = null;
++    public static final String BASE_OS = SystemProperties.get("ro.build.version.base_os", "");
+     /**
+      * jbr [compat stub]: API 18-29 field, default value only.
+      * @hide
+@@ -255,7 +255,7 @@ public class Build {
+      * jbr [compat stub]: API 18-29 field, default value only.
+      * @hide
+      */
+-    public static final String SECURITY_PATCH = null;
++    public static final String SECURITY_PATCH = SystemProperties.get("ro.build.version.security_patch", "");
+     // jbr-stubgen end
+ }
+ 
+diff --git a/core/java/android/os/Environment.java b/core/java/android/os/Environment.java
+index 7ee70e3a..dce8d512 100644
+--- a/core/java/android/os/Environment.java
++++ b/core/java/android/os/Environment.java
+@@ -750,11 +750,11 @@ public class Environment {
+      * jbr [compat stub]: API 18-29 field, default value only.
+      * @hide
+      */
+-    public static String DIRECTORY_AUDIOBOOKS = null;
++    public static String DIRECTORY_AUDIOBOOKS = "Audiobooks";
+     /**
+      * jbr [compat stub]: API 18-29 field, default value only.
+      * @hide
+      */
+-    public static String DIRECTORY_SCREENSHOTS = null;
++    public static String DIRECTORY_SCREENSHOTS = "Screenshots";
+     // jbr-stubgen end
+ }
+diff --git a/core/java/android/provider/ContactsContract.java b/core/java/android/provider/ContactsContract.java
+index eace5369..f3c096e3 100755
+--- a/core/java/android/provider/ContactsContract.java
++++ b/core/java/android/provider/ContactsContract.java
+@@ -685,7 +685,7 @@ public final class ContactsContract {
+      * jbr [compat stub]: API 18-29 field, default value only.
+      * @hide
+      */
+-    public static final android.net.Uri ENTERPRISE_CONTENT_URI = null;
++    public static final android.net.Uri ENTERPRISE_CONTENT_URI = CONTENT_URI;
+     // jbr-stubgen end
+ }
+ 
+@@ -2038,7 +2038,9 @@ public final class ContactsContract {
+                 InputStream inputStream;
+                 try {
+                     AssetFileDescriptor fd = cr.openAssetFileDescriptor(displayPhotoUri, "r");
+-                    return fd.createInputStream();
++                    if (fd != null) {
++                        return fd.createInputStream();
++                    }
+                 } catch (IOException e) {
+                     // fallback to the thumbnail code
+                 }
+@@ -5913,7 +5915,7 @@ public final class ContactsContract {
+      * jbr [compat stub]: API 18-29 field, default value only.
+      * @hide
+      */
+-    public static final android.net.Uri ENTERPRISE_CONTENT_LOOKUP_URI = null;
++    public static final android.net.Uri ENTERPRISE_CONTENT_LOOKUP_URI = CONTENT_LOOKUP_URI;
+     // jbr-stubgen end
+ }
+ 
+diff --git a/core/java/android/se/omapi/SEService.java b/core/java/android/se/omapi/SEService.java
+index 83d969b5..16bc8e4e 100644
+--- a/core/java/android/se/omapi/SEService.java
++++ b/core/java/android/se/omapi/SEService.java
+@@ -1,4 +1,4 @@
+-/* Generated by scripts/api-stubgen-classes.py. Licensed under the Apache License, Version 2.0. */
++/* Hand-edited copy of the generated stub (overlay/jbr-compat-src wins): the listener is called. Generated by scripts/api-stubgen-classes.py. Licensed under the Apache License, Version 2.0. */
+ 
+ package android.se.omapi;
+ 
+@@ -7,11 +7,20 @@ package android.se.omapi;
+  * @hide
+  */
+ public final class SEService {
+-    public SEService(android.content.Context p0, java.util.concurrent.Executor p1, android.se.omapi.SEService.OnConnectedListener p2) { }
++    private volatile boolean mJbrConnected;
++
++    // no secure element here: the service connects and offers no readers, as Android 10 does on such a device
++    public SEService(android.content.Context p0, final java.util.concurrent.Executor p1, final android.se.omapi.SEService.OnConnectedListener p2) {
++        if (p0 == null || p1 == null || p2 == null) throw new NullPointerException("Arguments must not be null");
++        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() {
++            mJbrConnected = true;
++            p1.execute(new Runnable() { public void run() { p2.onConnected(); } });
++        } });
++    }
+     public android.se.omapi.Reader[] getReaders() { return new android.se.omapi.Reader[0]; }
+-    public String getVersion() { return null; }
+-    public boolean isConnected() { return false; }
+-    public void shutdown() {  }
++    public String getVersion() { return "3.3"; }
++    public boolean isConnected() { return mJbrConnected; }
++    public void shutdown() { mJbrConnected = false; }
+     /**
+      * jbr [compat stub]. @hide
+      */
+diff --git a/core/java/android/view/autofill/AutofillManager.java b/core/java/android/view/autofill/AutofillManager.java
+index c9127308..cd952131 100644
+--- a/core/java/android/view/autofill/AutofillManager.java
++++ b/core/java/android/view/autofill/AutofillManager.java
+@@ -535,7 +535,7 @@ public final class AutofillManager {
+     public android.service.autofill.UserData getUserData() { return null; }
+     /** @hide */
+     public void setUserData(android.service.autofill.UserData userData) { }
+-    public java.util.List<String> getAvailableFieldClassificationAlgorithms() { return null; }
++    public java.util.List<String> getAvailableFieldClassificationAlgorithms() { return java.util.Collections.emptyList(); }
+     public String getDefaultFieldClassificationAlgorithm() { return null; }
+     public boolean isFieldClassificationEnabled() { return false; }
+     public void notifyViewClicked(View view) { }
+diff --git a/core/java/android/widget/LinearLayout.java b/core/java/android/widget/LinearLayout.java
+index 5a3f7bf4..e2f7b6c0 100644
+--- a/core/java/android/widget/LinearLayout.java
++++ b/core/java/android/widget/LinearLayout.java
+@@ -932,7 +932,7 @@ public class LinearLayout extends ViewGroup {
+                 MeasureSpec.EXACTLY);
+         for (int i = 0; i< count; ++i) {
+            final View child = getVirtualChildAt(i);
+-           if (child.getVisibility() != GONE) { 
++           if (child != null && child.getVisibility() != GONE) { 
+                LinearLayout.LayoutParams lp = ((LinearLayout.LayoutParams)child.getLayoutParams());
+                
+                if (lp.width == LayoutParams.MATCH_PARENT) {
+@@ -1353,7 +1353,7 @@ public class LinearLayout extends ViewGroup {
+                 MeasureSpec.EXACTLY);
+         for (int i = 0; i < count; ++i) {
+            final View child = getVirtualChildAt(i);
+-           if (child.getVisibility() != GONE) { 
++           if (child != null && child.getVisibility() != GONE) { 
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
+                
+                if (lp.height == LayoutParams.MATCH_PARENT) {
+diff --git a/core/java/android/widget/RelativeLayout.java b/core/java/android/widget/RelativeLayout.java
+index a23aa06e..d1eabcab 100644
+--- a/core/java/android/widget/RelativeLayout.java
++++ b/core/java/android/widget/RelativeLayout.java
+@@ -967,7 +967,8 @@ public class RelativeLayout extends ViewGroup {
+             while (v.getVisibility() == View.GONE) {
+                 rules = ((LayoutParams) v.getLayoutParams()).getRules(v.getLayoutDirection());
+                 node = mGraph.mKeyNodes.get((rules[relation]));
+-                if (node == null) return null;
++                // a GONE view that names itself would loop for ever (Android 10)
++                if (node == null || v == node.view) return null;
+                 v = node.view;
+             }
+ 
+diff --git a/core/java/android/widget/TextView.java b/core/java/android/widget/TextView.java
+index a307b1f6..41e1f879 100644
+--- a/core/java/android/widget/TextView.java
++++ b/core/java/android/widget/TextView.java
+@@ -3772,6 +3772,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
+             mTransformed = text;
+         } else {
+             mTransformed = mTransformation.getTransformation(text, this);
++            if (mTransformed == null) mTransformed = "";   // Android 10
+         }
+ 
+         final int textLength = text.length();
+diff --git a/media/java/android/media/AudioRecord.java b/media/java/android/media/AudioRecord.java
+index c67c4b46..9d7e6da7 100644
+--- a/media/java/android/media/AudioRecord.java
++++ b/media/java/android/media/AudioRecord.java
+@@ -697,6 +697,9 @@ public class AudioRecord implements AudioRouting   // jbr [compat API 24]
+      *  {@link #ERROR_INVALID_OPERATION} 
+      */
+     public int setNotificationMarkerPosition(int markerInFrames) {
++        if (mState == STATE_UNINITIALIZED) {
++            return ERROR_INVALID_OPERATION;
++        }
+         return native_set_marker_pos(markerInFrames);
+     }
+ 
+@@ -709,6 +712,9 @@ public class AudioRecord implements AudioRouting   // jbr [compat API 24]
+      * @return error code or success, see {@link #SUCCESS}, {@link #ERROR_INVALID_OPERATION}
+      */
+     public int setPositionNotificationPeriod(int periodInFrames) {
++        if (mState == STATE_UNINITIALIZED) {
++            return ERROR_INVALID_OPERATION;
++        }
+         return native_set_pos_update_period(periodInFrames);
+     }
+ 
+@@ -1078,7 +1084,7 @@ public class AudioRecord implements AudioRouting   // jbr [compat API 24]
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.os.PersistableBundle getMetrics() { return null; }
++    public android.os.PersistableBundle getMetrics() { return new android.os.PersistableBundle(); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/media/java/android/media/AudioTrack.java b/media/java/android/media/AudioTrack.java
+index 150726da..85909a4e 100644
+--- a/media/java/android/media/AudioTrack.java
++++ b/media/java/android/media/AudioTrack.java
+@@ -1389,7 +1389,7 @@ public class AudioTrack implements AudioRouting   // jbr [compat API 24]
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.os.PersistableBundle getMetrics() { return null; }
++    public android.os.PersistableBundle getMetrics() { return new android.os.PersistableBundle(); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/media/java/android/media/MediaCodec.java b/media/java/android/media/MediaCodec.java
+index ebd17e15..b81ae48e 100644
+--- a/media/java/android/media/MediaCodec.java
++++ b/media/java/android/media/MediaCodec.java
+@@ -835,7 +835,7 @@ final public class MediaCodec {
+         public static final int ERROR_RECLAIMED = 1101;
+         CodecException() { }
+         CodecException(Throwable cause) { super(cause); }
+-        public String getDiagnosticInfo() { return null; }
++        public String getDiagnosticInfo() { return ""; }
+         public int getErrorCode() { return 0; }
+         public boolean isRecoverable() { return false; }
+         public boolean isTransient() { return false; }
+@@ -971,7 +971,7 @@ final public class MediaCodec {
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.os.PersistableBundle getMetrics() { return null; }
++    public android.os.PersistableBundle getMetrics() { return new android.os.PersistableBundle(); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/media/java/android/media/MediaCodecInfo.java b/media/java/android/media/MediaCodecInfo.java
+index 6447cce2..b08c41cd 100644
+--- a/media/java/android/media/MediaCodecInfo.java
++++ b/media/java/android/media/MediaCodecInfo.java
+@@ -176,7 +176,11 @@ public final class MediaCodecInfo {
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.media.MediaFormat getDefaultFormat() { return null; }
++    public android.media.MediaFormat getDefaultFormat() {
++            MediaFormat f = new MediaFormat();
++            if (mJbrMime != null) f.setString(MediaFormat.KEY_MIME, mJbrMime);
++            return f;
++        }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/media/java/android/media/MediaExtractor.java b/media/java/android/media/MediaExtractor.java
+index e1111a93..82722402 100644
+--- a/media/java/android/media/MediaExtractor.java
++++ b/media/java/android/media/MediaExtractor.java
+@@ -432,7 +432,7 @@ final public class MediaExtractor {
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.os.PersistableBundle getMetrics() { return null; }
++    public android.os.PersistableBundle getMetrics() { return new android.os.PersistableBundle(); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/media/java/android/media/MediaPlayer.java b/media/java/android/media/MediaPlayer.java
+index e44bc409..00b62119 100644
+--- a/media/java/android/media/MediaPlayer.java
++++ b/media/java/android/media/MediaPlayer.java
+@@ -2745,7 +2745,7 @@ public class MediaPlayer implements AudioRouting
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.os.PersistableBundle getMetrics() { return null; }
++    public android.os.PersistableBundle getMetrics() { return new android.os.PersistableBundle(); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/media/java/android/media/MediaRecorder.java b/media/java/android/media/MediaRecorder.java
+index d01b44d0..5ff34e86 100644
+--- a/media/java/android/media/MediaRecorder.java
++++ b/media/java/android/media/MediaRecorder.java
+@@ -1172,7 +1172,7 @@ public class MediaRecorder implements AudioRouting
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public android.os.PersistableBundle getMetrics() { return null; }
++    public android.os.PersistableBundle getMetrics() { return new android.os.PersistableBundle(); }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+diff --git a/media/java/android/media/audiofx/AudioEffect.java b/media/java/android/media/audiofx/AudioEffect.java
+index 82b5148e..70c2163e 100644
+--- a/media/java/android/media/audiofx/AudioEffect.java
++++ b/media/java/android/media/audiofx/AudioEffect.java
+@@ -1383,6 +1383,6 @@ public class AudioEffect {
+      * jbr [compat stub]: API 18-29 field, default value only.
+      * @hide
+      */
+-    public static final java.util.UUID EFFECT_TYPE_LOUDNESS_ENHANCER = null;
++    public static final java.util.UUID EFFECT_TYPE_LOUDNESS_ENHANCER = java.util.UUID.fromString("fe3199be-aed0-413f-87bb-11260eb63cf1");
+     // jbr-stubgen end
+ }
+diff --git a/wifi/java/android/net/wifi/p2p/WifiP2pManager.java b/wifi/java/android/net/wifi/p2p/WifiP2pManager.java
+index b0ee1be1..e619d34f 100644
+--- a/wifi/java/android/net/wifi/p2p/WifiP2pManager.java
++++ b/wifi/java/android/net/wifi/p2p/WifiP2pManager.java
+@@ -1568,7 +1568,10 @@ public class WifiP2pManager {
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+      */
+-    public void createGroup(android.net.wifi.p2p.WifiP2pManager.Channel p0, android.net.wifi.p2p.WifiP2pConfig p1, android.net.wifi.p2p.WifiP2pManager.ActionListener p2) {  }
++    public void createGroup(android.net.wifi.p2p.WifiP2pManager.Channel p0, android.net.wifi.p2p.WifiP2pConfig p1, final android.net.wifi.p2p.WifiP2pManager.ActionListener p2) {
++        // a group with a chosen name and passphrase is not supported; the caller waits for an answer
++        if (p2 != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { p2.onFailure(P2P_UNSUPPORTED); } });
++    }
+     /**
+      * jbr [compat stub]: API 18-29 method, default behaviour only.
+      * @hide
+-- 
+2.56.1
+

@@ -1,11 +1,11 @@
 #!/bin/bash
 # Make a GitHub release like v2026.12.09: patches tarball (patches + overlay + kernel-patches), aosp-art.diff.xz, the two manifests.
-#   usage: GH_TOKEN=<token> publish/make-release.sh [--dry-run]     run publish/update-github.sh first (the tag points at main)
+#   usage: RELNOTE_IMAGE=r170 GH_TOKEN=<token> publish/make-release.sh [--dry-run]   (text: publish/release-notes.md, @SHA@ = commit)     run publish/update-github.sh first (the tag points at main)
 # Everything is scrubbed like update-github.sh (serial, local user, e-mail). No blobs, no images. Token only in curl headers.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OWNER=FurkanDemirhan; REPO=unimalade; D=$(date +%Y-%m-%d); TAG="v${D//-/.}"; DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
-NAME="Unimalade $D (${RELNOTE_IMAGE:-r101} sources)"
+NAME="Unimalade $D (${RELNOTE_IMAGE:?set RELNOTE_IMAGE, for example r170} sources)"
 W=$(mktemp -d /private/tmp/jbr-release.XXXXXX)
 SHA=$(git rev-parse HEAD); mkdir "$W/src"; git archive "$SHA" | tar -x -C "$W/src"
 scrub() { perl -pi -e 's/<DEVICE_SERIAL>/<DEVICE_SERIAL>/g; s/user/user/g; s/noreply@users.noreply.github.com/noreply\@users.noreply.github.com/g' "$@"; }
@@ -21,10 +21,8 @@ for pat in '<DEVICE_SERIAL>' 'user' 'gmail\.com' 'gh[pousr]_[A-Za-z0-9]{30}' 'gi
 done
 ls -l "$A" | awk 'NR>1 {printf "   %-34s %.1f MB\n", $9, $5/1048576}'
 [ $bad = 0 ] || { echo "STOP: secret-like text in the assets"; exit 3; }
-BODY="Patches (our commits for every AOSP project, as git-am patches), overlay, kernel patch library, the local manifest (device tree + upstream kernel), the AOSP default manifest and aosp-art.diff.xz (the ART 5.1 tree as a diff against the patched AOSP 4.2.2 tree). Build recipe: docs/BUILD-ART-IMAGE.md. No proprietary vendor blobs and no flashable images (they contain Samsung blobs).
-
-State at this release (source commit ${SHA:0:7}): image r101 on the GT-I8200, phone self-test 10,306 checks, 319 of 375 corpus apps start cleanly (QEMU), 83.8% of the Android 10 public API present and 5,029 of 6,550 calls identical to real Android 10 (chart in the README). New since 2026-12-09: Android 10 behaviour checks and signature checks, real value classes for print/audio/keystore/text-classifier/companion/BLE scan records, profile-guided AOT, Settings > Unimalade > Compatibility (API level shown to apps, system-wide or per app, off by default), scripts/cycle (build/flash/test loop), Apple TV 3 research and port prompt (docs/DEVICE-RESEARCH-APPLETV3.md)."
-if [ $DRY = 1 ]; then echo "dry run done (nothing published): tag $TAG, name '$NAME'"; exit 0; fi
+BODY=$(sed "s/@SHA@/${SHA:0:7}/" publish/release-notes.md)
+if [ $DRY = 1 ]; then echo "dry run done (nothing published): tag $TAG, name '$NAME'"; echo "$BODY"; exit 0; fi
 : "${GH_TOKEN:?set GH_TOKEN}"
 api() { curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
 if api "https://api.github.com/repos/$OWNER/$REPO/releases/tags/$TAG" | grep -q '"id"'; then echo "release $TAG already exists"; exit 4; fi

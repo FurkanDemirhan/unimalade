@@ -20,7 +20,9 @@ exec docker run --rm -i --name "jbr-a64-gfx-image$VM" --platform linux/arm64 --u
 M=/work/gfx/mesa-dest$S/system/lib; T=$(mktemp -d /tmp/gfx.XXXXXX); chmod 755 $T; cd $T
 zcat $BASE/initrd-rom.gz | cpio -idm --quiet
 mkdir -p system/lib/egl $OUT
-! grep -q iris $M/../../drivers 2>/dev/null || GFX_PROPS="$GFX_PROPS ro.jbr.mesa.hw=1"
+# the kernel drivers this Mesa can draw for (pc/stage1.sh)
+G=; ! grep -q iris $M/../../drivers 2>/dev/null || G=i915; ! grep -q radeonsi $M/../../drivers 2>/dev/null || G=$G,amdgpu
+[ -z "$G" ] || GFX_PROPS="$GFX_PROPS ro.jbr.mesa.gpu=$G"
 for f in $M/*.so; do case $f in *_mesa.so) d=system/lib/egl;; *) d=system/lib;; esac; cp $f $d/; llvm-strip-19 $d/$(basename $f); done
 # the zink driver's Vulkan library, when built (scripts/a64/gfx/vrooom.sh)
 case "$GFX_PROPS" in *zink*) cp /work/gfx/vk-dest$S/*.so system/lib/;; esac   # not by default: apps would find a libvulkan.so without WSI

@@ -1,0 +1,42 @@
+From 1001dd990919877f2ed0adffafc87f2e3d25d792 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Mon, 28 Dec 2026 05:43:23 +0300
+Subject: [PATCH] AC255: behaviour differences round 2, stubs with impossible
+ answers, Parcel double free
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I9d8ba1a4338699d87dc6a1c017e9ebd3c9efca48
+---
+ libs/binder/Parcel.cpp | 16 ++++++++++++----
+ 1 file changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/libs/binder/Parcel.cpp b/libs/binder/Parcel.cpp
+index 069b9be..caf4ede 100644
+--- a/libs/binder/Parcel.cpp
++++ b/libs/binder/Parcel.cpp
+@@ -1480,10 +1480,18 @@ status_t Parcel::continueWrite(size_t desired)
+                 }
+                 release_object(proc, *flat, this);
+             }
+-            binder_offset_t* objects =
+-                (binder_offset_t*)realloc(mObjects, objectsSize*sizeof(binder_offset_t));
+-            if (objects) {
+-                mObjects = objects;
++            if (objectsSize == 0) {
++                // realloc(p, 0) frees p; keeping the old pointer freed it a second time later
++                free(mObjects);
++                mObjects = NULL;
++                mObjectsCapacity = 0;
++            } else {
++                binder_offset_t* objects =
++                    (binder_offset_t*)realloc(mObjects, objectsSize*sizeof(binder_offset_t));
++                if (objects) {
++                    mObjects = objects;
++                    mObjectsCapacity = objectsSize;
++                }
+             }
+             mObjectsSize = objectsSize;
+             mNextObjectHint = 0;
+-- 
+2.56.1
+

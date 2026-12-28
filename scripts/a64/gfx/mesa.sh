@@ -23,8 +23,9 @@ fi
 export PATH=/work/host/bin:$PATH; [ -z "$S" ] || export PATH=/work/host-x86/bin:$PATH
 CA="-include /w/scripts/a64/gfx/compat.h"
 DRIVERS=${DRIVERS:-llvmpipe,softpipe,zink,v3d,vc4,panfrost,virgl}; CLC="-Dmesa-clc=system -Dprecomp-compiler=system"
-# x86_64 has no panfrost/v3d/vc4; iris (Intel), radeonsi (AMD), nouveau (older NVIDIA) for real PCs
-[ -z "$S" ] || DRIVERS=llvmpipe,softpipe,zink,virgl,iris,radeonsi,nouveau
+# x86_64 has no panfrost/v3d/vc4; iris (Intel) and nouveau (older NVIDIA) for real PCs. radeonsi (AMD) needs a libelf for the
+# target, which this cross build does not have (LLVM's AMDGPU back end and libdrm_amdgpu are built).
+[ -z "$S" ] || DRIVERS=llvmpipe,softpipe,zink,virgl,iris,nouveau
 [ -f $B/build.ninja ] || meson setup $B $SRC --cross-file $T/cross.ini --prefix=/system --libdir=lib \
   --buildtype=release -Db_ndebug=true -Dplatforms=android -Dplatform-sdk-version=25 -Dandroid-stub=true -Dandroid-libbacktrace=disabled \
   -Dgallium-drivers=$DRIVERS -Dvulkan-drivers= -Degl=enabled -Dgles1=enabled -Dgles2=enabled -Dopengl=true -Dglx=disabled -Dgbm=disabled \

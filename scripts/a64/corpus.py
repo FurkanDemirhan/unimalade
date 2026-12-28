@@ -47,7 +47,7 @@ class Vm:
     def start_x64(self):
         """q35 on the KVM machine; adb and QMP are forwarded to the same localhost ports here"""
         self.qport = int(os.environ.get("QPORT", "6700")) + self.i
-        env = dict(os.environ, ADB=self.serial.split(":")[1], QMP=str(self.qport), VMNAME="corpus%d" % self.i,
+        env = dict(os.environ, ADB=self.serial.split(":")[1], QMP=str(self.qport), VMNAME="corpus%s%d" % (os.environ.get("VM", ""), self.i),
                    DATA=W + "/data.pristine.img")
         self.p = subprocess.Popen(
             [REPO + "/scripts/a64/kvm.sh", A64 + "/out/" + os.environ.get("KERNEL", "bzImage-7.4"), W + "/initrd.gz",

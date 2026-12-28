@@ -18,6 +18,8 @@
 #define memfd_create(name, flags) ((int)syscall(__NR_memfd_create, name, flags))
 #endif
 #if __ANDROID_API__ < 23
+#include <sys/stat.h>   /* mkfifoat (API 23): Intel's measure tool, never switched on */
+#define mkfifoat(dir, path, mode) mknodat(dir, path, (mode) | S_IFIFO, 0)
 struct jbr_memstream { char **buf; size_t *size, pos; };
 static inline int jbr_ms_write(void *c, const char *data, int len) {
    struct jbr_memstream *m = (struct jbr_memstream *)c;
