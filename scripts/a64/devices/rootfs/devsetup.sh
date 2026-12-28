@@ -11,6 +11,11 @@ $b chown 1000:1000 /sys/power/autosleep /sys/power/wakeup_count /sys/power/state
 # A full phone (the system sits in RAM): the kernel's default heuristic then refuses ART's big reservations, and 64-bit ART
 # searches below 4 GB for ever (am and input spun at 100 % on the J7). Always overcommit, and give it compressed swap.
 echo 1 >/proc/sys/vm/overcommit_memory
+if [ -x /system/bin/wpa_supplicant ]; then   # 1010 wifi, 1014 dhcp
+  $b mkdir -p /data/misc/wifi/sockets /data/misc/dhcp /data/system
+  $b chown 1010:1010 /data/misc/wifi /data/misc/wifi/sockets; $b chmod 770 /data/misc/wifi /data/misc/wifi/sockets
+  $b chown 1014:1014 /data/misc/dhcp
+fi
 z=/dev/block/zram0; [ -e $z ] || z=/dev/zram0
 if [ -e $z ]; then
   echo lz4 >/sys/block/zram0/comp_algorithm 2>/dev/null
@@ -24,7 +29,22 @@ gpu=; for r in /sys/class/drm/renderD*; do
   d=$($b basename "$($b readlink $r/device/driver)"); case $d in v3d|panfrost|lima) gpu=$d;; esac
 done
 setprop ro.jbr.drm.mode "$(arg mode)"
-if [ "$(arg gfx)" != soft ] && [ -n "$gpu" ]; then
+# The J7's Mali (mkimage.sh puts the library and its parts into the image). Software drawing instead: kernel line or jbr.conf
+# gfx=soft, the file /data/jbr-gfx-soft, or a start with the GPU that did not reach home (/data/jbr-gfx-trying, which
+# test.sh removes at home). /data/jbr-gfx-break: a test of that way back.
+mali=
+if [ -f /system/mali/gralloc.so ] && [ -e /dev/mali0 ] && [ "$(arg gfx)" != soft ] && [ ! -e /data/jbr-gfx-soft ]; then
+  if [ -e /data/jbr-gfx-trying ]; then say "the last start with the GPU did not reach home: software drawing (rm /data/jbr-gfx-trying to try again)"
+  else : >/data/jbr-gfx-trying; $b sync; mali=1; fi
+fi
+if [ -n "$mali" ]; then
+  $b chmod 666 /dev/mali0 /dev/ion /dev/sw_sync
+  $b mount -o bind /system/mali/egl.cfg /system/lib/egl/egl.cfg
+  $b mount -o bind /system/mali/gralloc.so /system/lib/hw/gralloc.default.so
+  [ ! -e /data/jbr-gfx-break ] || $b mount -o bind /system/mali/egl.cfg /system/lib/egl/libGLES_mali.so
+  setprop ro.zygote.disable_gl_preload true   # the library opens the GPU: not in zygote, before the fork
+  say "Mali draws (software instead: touch /data/jbr-gfx-soft); connectors: $kms"
+elif [ "$(arg gfx)" != soft ] && [ -n "$gpu" ]; then
   setprop ro.jbr.gralloc.dmabuf 1
   say "GPU driver $gpu: Mesa draws with the hardware; connectors: $kms"
 else
@@ -32,3 +52,4 @@ else
   say "$([ -n "$gpu" ] && echo "software drawing asked for" || echo "no GPU driver came up") : software drawing (llvmpipe); connectors: $kms"
 fi
 setprop ctl.start surfaceflinger
+: >/dev/devsetup-done   # test.sh lets zygote go after this

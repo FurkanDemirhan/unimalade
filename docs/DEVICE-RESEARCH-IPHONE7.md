@@ -1,6 +1,6 @@
-# iPhone 7 (A10, D10/D101): OrchardLinux, a Gentoo edition, and JB-Reborn
+# iPhone 7 (A10, D10/D101): OrchardLinux, a Gentoo edition, and Unimalade
 
-Research only, 2026-12-25, web and GitHub reading. No device, no adb, nothing run from downloads. Marks: **[R]** read in a source (a contributor's device
+Research only, 2026-12-25, section 6.1 rewritten 2026-12-28 (Orchard's issues in the text were still open then); web and GitHub reading. No device, no adb, nothing run from downloads. Marks: **[R]** read in a source (a contributor's device
 result is still [R] here), **[G]** guess or inference. Nothing was measured by us.
 
 Link shorthands: `O/x` = https://github.com/OrchardLinux/x
@@ -11,8 +11,9 @@ Link shorthands: `O/x` = https://github.com/OrchardLinux/x
 |---|---|
 | OrchardLinux on iPhone 7 | **Works today as a tethered Wi-Fi pocket computer. Not a phone.** |
 | Gentoo edition | **Feasible, no Orchard code change needed for a first install** [R+G] |
-| JB-Reborn on A10 | **No** (16 KB pages; 32-bit code only on the fast cores) |
-| JB-Reborn on A5/A6 devices | **Partly: a real research port**, much better fit than A10 |
+| Unimalade on A10, arm64 build | **Possible, not started**: our side runs on 16 KB pages in a VM; starting guide in 6.1 |
+| Unimalade on A10, 32-bit ROM | **No** (16 KB pages; 32-bit code only on the fast cores) |
+| Unimalade on A5/A6 devices | **Partly: a real research port**, much better fit than A10 |
 | Apple TV 3 plan | Three statements in `DEVICE-RESEARCH-APPLETV3.md` are outdated (section 7) |
 
 ## 1. What OrchardLinux is
@@ -90,16 +91,57 @@ O/tools#356 (relaunch times out after whole-disk install, D10) [R].
 - Effort [G]: console boot in one or two evenings; desktop with GPU, kernel updates and ssh, one to two weeks of spare time.
 - First step with a stop point: boot the stock Alpine or Omarchy first. If launch is not reliable with the owner's computer and cable, stop there.
 
-## 6. JB-Reborn (AOSP 4.2.2, 32-bit)
+## 6. Unimalade (AOSP 4.2.2 with ART)
 
-### 6.1 On the A10: no
+### 6.1 On the A10: the arm64 build, a starting guide
+
+**Nobody has started Unimalade on an iPhone.** Marks as above, plus **[V]** = seen running by us in a VM or on another phone.
+
+What exists on our side:
+
+| Need | State | Where |
+|---|---|---|
+| 16 KB pages (the A10 has no others) | [V] 288 of 375 corpus apps open (292 with 4 KB), Linux 7.4, VM | `docs/spikes/A64-page16k.md`, build with `A64_PAGE16=1` |
+| Mainline Linux 7.4 userspace | [V] VM; home screen on a Galaxy J7 2016 | `docs/spikes/A64-kernel74.md` |
+| Software drawing through KMS | [V] llvmpipe, VM | `docs/spikes/A64-mesa.md` |
+| Zink (OpenGL on Vulkan) | [V] on a software Vulkan driver only, never on PowerVR | same |
+| Root file system for a phone, stage 1, adb over USB | [V] J7 | `scripts/a64/devices/mkimage.sh`, `rootfs/` |
+| Order of work and pitfalls on a real phone | [V] J7 | `docs/spikes/DEVICES-MAINLINE.md` |
+
+**Kernel: `orchard_apple16k_defconfig` is not enough** [R, read 2026-12-28, 7.4.0]:
+
+| Option | In Orchard | Needed |
+|---|---|---|
+| binder | `CONFIG_ANDROID_BINDER_IPC=y`, **which has no effect**: 7.4 has only the Rust driver (`drivers/android/Kconfig`) | `CONFIG_RUST=y`, `CONFIG_ANDROID_BINDER_IPC_RUST=y`, `CONFIG_ANDROID_BINDER_DEVICES="binder"`, and a Rust toolchain for the build |
+| FUSE (`/sdcard`) | module | built in, or load it before the `sdcard` service |
+| 16 KB pages, ext4, uinput, configfs with FunctionFS (adb), brcmfmac, PowerVR | there | nothing, but PowerVR and brcmfmac are modules: load them in stage 1 |
+
+`scripts/a64/kernel74.fragment` is our list; leave out its 4 KB line and the QEMU parts.
+
+**Start:** a root without pacman, apk, dpkg or rpm gets Orchard's kernel, modules and initrd as plain files (`docs/boot-contract.md`) [R].
+For the first tries a RAM boot of our own initramfs with Orchard's kernel and device tree is simpler and writes nothing to the phone [G].
+
+**Suggested order, each with a stop point** [G]:
+1. Stock Orchard Alpine starts reliably with this phone, cable and computer. If not, stop.
+2. Orchard's kernel rebuilt with the options above; its own system still starts, and binderfs mounts.
+3. Our 16 KB root as initramfs, RAM boot: adb shell over USB. Nothing Apple-specific is expected here.
+4. Home screen with software drawing. Touch arrives as a normal input device [R, D10 page], so it may just work.
+5. Data on a partition of its own (never format iOS's), Wi-Fi: brcmfmac with `wpa_supplicant` (nl80211).
+6. GPU: Orchard's Mesa (PowerVR Vulkan) built for our bionic, then Zink. **The largest unknown**: buffers must go through our gralloc
+   (`ro.jbr.gralloc.dmabuf`), and that Vulkan driver was only used with glibc or musl.
+7. Sound (CS42L71 through ALSA), Bluetooth, sensors, cameras: one HAL each. Orchard has the drivers [R]; we have none of these HALs for this phone.
+
+**Will not work:** calls and mobile data (D10: SIM not seen; D101: section 3), Touch ID, vibration; apps with only 32-bit libraries (5 of our 375).
+4 KB-aligned arm64 libraries of apps need the converter in `docs/spikes/A64-page16k.md` (more memory per app). Every cold start needs a computer.
+
+**Why the 32-bit ROM stays out:**
 
 - **Pages**: Orchard builds A9+ with `apple-16k` (`chips/t8010.toml`, page size from XNU) [R]. Nick Chan, author of the mainline A7-A11 work: the A10 family
   "only supports 16KB page size" [R] https://lkml.iu.edu/hypermail/linux/kernel/2409.2/00565.html.
 - **32-bit EL0**: exists, but only on the performance cores; the A10 switches between fast and slow cores with frequency [R, same mail; O/orchard#1038 measured
   the switch between 637 and 756 MHz]. Upstream did not want to carry a fix (Marinas, `.../2409.2/00719.html`) [R]. Orchard's 16K config has `COMPAT=y` [R], so a
   program could crash if the CPU drops to a slow core unless the minimum frequency is pinned [G].
-- **4.2.2 needs 4 KB**: on 16 KB, only binaries with 16 KB-aligned segments run (arm64 `Kconfig` help) [R]. bionic, linker, Dalvik/ART assume 4096
+- **The 32-bit ROM needs 4 KB**: on 16 KB, only binaries with 16 KB-aligned segments run (arm64 `Kconfig` help) [R]. bionic, linker, Dalvik/ART assume 4096
   (`bionic/libc/kernel/arch-arm/asm/page.h`: `PAGE_SHIFT 12`) [R]. We could rebuild our side, but apps' prebuilt `armeabi-v7a` libraries are 4 KB-aligned: the point
   of the ROM (app compatibility, D-012) is lost [G].
 - Proof from others: Project Sandcastle's Android 10 for iPhone 7 is arm64 only, `PAGE_SIZE 16384`, ARMv7-only APKs do not work

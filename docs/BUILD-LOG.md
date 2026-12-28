@@ -987,3 +987,18 @@ What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `jav
 | x86_64 build recompiled with arm64 ART libraries | started without `A64_SUB=x64` (`/work` was the arm64 tree) | stopped; use `A64_SUB=x64 A=/work/apps/rom` and a new `OUT_DIR` |
 | `test-qemu.sh stored`: "mark cleared" passed without mounting | `/dev/vda2` is `/dev/block/vda2` after the hand-over | the test exits if the mount fails |
 
+## 2026-12-28: J7 from storage, Mali on the screen, Wi-Fi
+| failure | cause | fix |
+|---|---|---|
+| `dex2oat` aborts at once in a plain Linux container | no ashmem | boot image compiled on a device and copied (`mkext4.sh`) |
+| `mke2fs: not found` | the slim images have none | `e2fsprogs` in `devices/Dockerfile` |
+| Mali: `new_window_surface` returns `EGL_BAD_NATIVE_WINDOW` | Android 11 calls `perform` 30 (`SET_USAGE64`) and `query` 12 (dataspace) | `patches/gfx-mali.patch` (libgui) |
+| apps: "Could not create an EGL context ... EGL_SUCCESS" | `EGLConfig` is a 64-bit pointer, Java keeps an `int` (`EGL_BAD_CONFIG`, swallowed by libEGL's log check) | libEGL gives out tagged small numbers; logs the real error |
+| Mali: red and blue swapped in the framebuffer | SurfaceFlinger takes the first framebuffer-target config (RGBA) on a BGRA screen | visual id first (SurfaceFlinger) |
+| `su`, `cat /dev/graphics/fb0` give nothing | DECON has no `read()` | `jbrtool fb DEV read` (mmap) |
+| boot stops in `system_server` (netd wanted) | the new service was in class `main`, this `init.rc` starts only `core` | `class core` |
+| Wi-Fi: `dongle image file download failed` | the driver asks for `/vendor/etc/wifi/*_3s` | files there |
+| `mkimage.sh` ends silently with 1 | its check counts `disabled` services after new ones were appended | append after the check |
+| the HAL does not open the card | the base `build.prop` says `ro.jbr.audio.pcm=none`; the first line wins | `mkimage.sh` removes it |
+| `tinymix 'name' value` "works" but sets nothing | 4.2.2 `tinymix` takes numbers: a name is control 0 | route by name in the HAL |
+| Wi-Fi/QEMU: home never reached in `test-qemu.sh tree` | the 3.18 QEMU kernel cannot enforce "no INTERNET permission" and zygote refuses such apps | not fixed (test limit) |

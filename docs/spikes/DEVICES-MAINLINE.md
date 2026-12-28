@@ -102,7 +102,7 @@ Files of <https://github.com/Exynos7870-Revived-Beta>, under `artifacts/devices/
 |---|---|---|
 | GPU | **draws off-screen**: `GL_RENDERER Mali-T830`, `OpenGL ES 3.2 v1.r28p0-01rel0`, 720x1280 shaded triangle 2.2 ms/frame, pixel correct (`devices/mali/glprobe.c`, `build.sh`). User r28p0 on kernel r29p0 (the project's pair; it ships no r29 library) | the screen: a gralloc whose buffer handle the blob knows (the blob checks it). The project builds it from `android_hardware_samsung_slsi-linaro_graphics`: port that to our gralloc HAL, then `egl.cfg` |
 | Wi-Fi | **scan works**: firmware 7.119.13 loads (chip bcm4343S), `wpa_supplicant` (nl80211, now built for arm64) lists 17 networks, all 2.4 GHz (`shots/78-wifi-scan.txt`). Files: `/vendor/etc/wifi/bcmdhd_sta.bin_3s`, `nvram.txt_3s` | none joined; in the framework: files in the image, `netd`, `dhcpcd`, init services |
-| sound | speaker route from `mixer_paths_rev03.xml` sets (30 controls), `tinyplay` runs, DMA pointer advances (`shots/79-audio.txt`). **Nobody heard it** | an audio HAL: the project's source `universal7870-common/audio/` (Android 11 HAL API: needs porting to 4.2.2's) |
+| sound | `tinyplay` runs, DMA pointer advances (`shots/79-audio.txt`). The route was **not** set then: this `tinymix` takes numbers only and every name went to control 0 | an audio HAL: the project's source `universal7870-common/audio/` (Android 11 HAL API: needs porting to 4.2.2's) |
 | Bluetooth | not tried. Kernel has `rfkill` `bcm43xx` and `ttySAC`; firmware `.hcd` fetched | the project's Bluetooth parts are 32-bit and HIDL: useless here. Build bluedroid and Broadcom `libbt` (AOSP `hardware/broadcom/libbt`) for arm64 |
 
 Bridges the GPU library needed (both in the repository): the web view's newer linker and libc (`webview/build-bionic.sh`: packed
@@ -132,6 +132,76 @@ To port for 7.4, no driver yet: sound, modem, sensors, camera, Bluetooth.
 Blobs: never from this phone's `VENDOR` partition (another phone's port), only from the Exynos project; never into the repository.
 
 **Open:** screen off leaves the panel powered (black, not blanked); modem, sensors, camera; suspend (held off by a wake lock); drivers: 1.0.1.
+
+### 1.0.2 The running system (2026-12-28, afternoon)
+
+The J7 now runs from storage, draws with the Mali and shows networks in Settings. Image: the web view set (`/work/apps/wv-out`).
+
+| what | before (RAM, software) | now |
+|---|---|---|
+| `adb reboot` to home | 108 s (two starts) | **64 s** (30 s of it waits for a host) |
+| `MemAvailable`, 60 s after home | 611 MB (small set) | **1158 MB** (web set) |
+| `Shmem` / used on `/` | 542 MB / 505 MB | 4 MB / 3 MB |
+| home, frame interval while swiping (median / mean) | 49.7 / 56.6 ms | **33.3 / 35.9 ms** |
+| Settings scrolling (median / mean) | 49.7 / 66.1 ms | **16.7 / 27.6 ms** |
+
+Frame times: `dumpsys SurfaceFlinger --latency` of the window during 6 swipes (`input swipe`).
+
+**Storage.** `devices/mkext4.sh` turns `rootfs.cpio.gz` + the compiled boot image into an ext4 image (1.38 GB of 3000 MiB);
+`scripts/device/j7-install-system.sh system.ext4` writes it to `SYSTEM` from TWRP and reads it back. Stage 1 mounts it read-only,
+copies the few files beside `/system` into a tmpfs and bind-mounts `/system`. Ways back, in order: the tree is unusable: the
+packed `unimalade/rootfs.cpio.gz` on the same partition is unpacked into RAM, as before; a pushed system still works; the mark on
+`CACHE` and the watchdog are unchanged. The boot image is compiled once on a device and copied (`artifacts/devices/j7/bootimg`,
+with the checksums of its jars; `mkext4.sh` refuses other jars): a plain container has no ashmem for `dex2oat`.
+
+**GPU.** `GL_RENDERER Mali-T830`, `OpenGL ES-CM 1.1 v1.r28p0`; SurfaceFlinger, apps (hwui) and the web view. Screen and
+framebuffer: `shots/80-mali-screencap.png`, `shots/80-mali-fb0.png` (`jbrtool fb DEV read`: the shown page, red at bit 16).
+- `devices/mali/gralloc_exynos.c`: our own small gralloc, not a port of Samsung's: ION buffers, Samsung's `private_handle_t`
+  layout (the library checks it), and `post` **copies** the finished frame into fb0 (no dma-buf export on DECON).
+  shortcut: one CPU copy a frame; DECON window config would be zero copy (probably the rest of the home screen's 33 ms: not measured).
+- `patches/gfx-mali.patch`: libgui answers what the library (Android 11) asks of a window (queries 10 to 13, perform 30);
+  libEGL gives out small numbers for its 64-bit `EGLConfig` pointers (Java keeps them in an `int`); SurfaceFlinger takes the
+  config with the framebuffer's channel order first. Also: the newer linker, `ro.zygote.disable_gl_preload=true`.
+- Switch: `touch /data/jbr-gfx-soft` (or `gfx=soft` in `jbr.conf`), then reboot. By itself: a start with the GPU that shows no
+  home screen within 240 s goes on in software in the same start and stays there (`/data/jbr-gfx-trying`; remove it to try
+  again; logs `mali-logcat.log` on `CACHE`). Test of that: `touch /data/jbr-gfx-break`.
+- `devices/mali/winprobe.c`: logs every call the library makes on a window (how the missing answers were found).
+- Not checked: video, camera preview, games (ES 2/3 apps), long runs, heat.
+
+**Wi-Fi.** Settings lists networks (`shots/81-wifi-settings.png`; it shows neighbours' names, stays in `artifacts/`). In the
+image: firmware at `/vendor/etc/wifi/` (the driver asks there, not at the kernel config's `/etc/wifi/`), `wpa_supplicant`,
+`netd`, `dhcpcd`, their services. **Nothing was joined**, so DHCP, DNS and data are not tested. `netd` has no `iptables`
+(external/iptables does not build against the 5.1 headers: `__aligned_u64`, `struct xt_error_target`), so `system_server`
+logs "BOOT FAILURE making Network Managment / Connectivity Service ready" and goes on: no firewall, no data-use counting.
+
+**QEMU** (`test-qemu.sh tree j7 <3.18 arm64 Image>`): stage 1 takes the tree, `/system` is ext4 read-only, `/data` on
+`USERDATA`, zygote and `system_server` start. **Home is not reached there**: that 3.18 kernel cannot enforce "no INTERNET
+permission" and zygote then refuses such apps (`patches/net-permission.patch`); the test's mark steps did not run. On the phone
+home is reached.
+
+**Sound.** MediaServer opens the card through `audio.primary.default` (the PC's tinyalsa HAL, `rom/tree/jbr-a64/audio`, 48 kHz)
+and the DMA pointer moves while the Music preview plays (`hw_ptr` 0, 8192 ... 37888). The route comes from
+`devices/rootfs/j7-audio.route` (speaker volume 1 of 15), applied by the HAL when it opens the card. **Nobody heard it.** Open:
+the route stays on after playback (amplifier powered), no headphone / earpiece / microphone, no jack switching; volume keys act on
+the samples only. The earlier "30 controls set" was wrong: this `tinymix` takes numbers only.
+
+**State left (2026-12-28, about 13:30).** `BOOT` = `unimalade-j7-318.img` (stage 1 of this section; the one before:
+`unimalade-j7-318-ram.img`), `SYSTEM` = `system.ext4`, `/data` on `USERDATA`, TWRP untouched. Back to TWRP:
+`adb -s unimalade-j7 shell /sbin/jbrtool recovery`.
+
+**Rebuild:**
+```
+scripts/a64/devices/mali/build.sh          # gralloc, shim, linker into artifacts/devices/j7/mali
+# libgui, libEGL, libsurfaceflinger, audio HAL: rom/inner-build.sh on the apps tree with A64_GFX=1 (setup.sh applies
+# gfx-mali.patch); copied to artifacts/devices/j7/{mali,audio}. Wi-Fi: firmware and wpa_supplicant in artifacts/devices/j7/wifi
+BASE=/work/apps/wv-out/initrd-rom.gz scripts/a64/devices/mkimage.sh j7
+scripts/a64/devices/mkext4.sh artifacts/devices/j7/{rootfs.cpio.gz,bootimg,system.ext4}
+scripts/device/j7-install-system.sh        # TWRP
+```
+Downloads of this round (git-ignored, `artifacts/devices/src/exynos-graphics/`, branch `lineage-19.1`):
+`android_hardware_samsung_slsi-linaro_{graphics (46a2b18, 7.6 MB), exynos (1c210e8, 128 MB), exynos5 (dd2f911, 0.6 MB),
+config}` of <https://github.com/Exynos7870-Revived-Beta>; Debian's `e2fsprogs` in the `jbr-a64-devtools` image.
+
 
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.

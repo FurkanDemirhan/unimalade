@@ -1,0 +1,24 @@
+# J7 2016 (Exynos 7870, Cirrus codec): media to the loudspeaker. "control|value", applied by jbr-a64/audio when it opens the
+# card. After mixer_paths_rev03.xml of Exynos7870-Revived-Beta/android_device_samsung_j7xelte (defaults, route-ap-tx,
+# dev-speaker). Speaker Volume 0..15: Samsung uses 3 to 7; 1 = very quiet, not heard by anybody yet.
+AudioMixer SRC2 En|Off
+AudioMixer SRC3 En|Off
+AudioMixer RMIX1 En|Off
+AudioMixer RMIX2 En|Off
+AudioMixer CH3 Rec En|Off
+AudioMixer CH1 DOUT Select|DMIX_OUT
+AudioMixer CH2 DOUT Select|DMIX_OUT
+AudioMixer CH3 DOUT Select|DMIX_OUT
+Chargepump Mode|CLASS-G-A
+DNC Max Gain|6
+FM Link|None
+AudioMixer Mixer En|On
+AudioMixer CH1 Mixer En|On
+AudioMixer CH2 Mixer En|Off
+AudioMixer CH3 Mixer En|Off
+AudioMixer CH4 Mixer En|Off
+MonoMix Mode|Disable
+HP HP On|0
+EP EP On|0
+Speaker Volume|1
+SPK SPK On|1

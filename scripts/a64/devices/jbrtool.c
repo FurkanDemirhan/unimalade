@@ -3,7 +3,7 @@
  *   jbrtool guard SECS KEEP ASK [LOG]   reboot to recovery after SECS unless file KEEP exists, or at once when file ASK
  *                                       exists ("-" = no such file); LOG: kernel log copied there every 5 s
  *   jbrtool dog SECS                    start and feed the hardware watchdog: a hang resets the board after SECS
- *   jbrtool fb DEV [on|order]           unblank, backlight, and colour bars read back; "on": no bars; "order": only the
+ *   jbrtool fb DEV [on|order|read]      unblank, backlight, and colour bars read back; "on": no bars; "order": only the
  *                                       channel order below */
 #include <fcntl.h>
 #include <linux/fb.h>
@@ -103,6 +103,12 @@ static int fb(const char *dev, const char *mode) {
     int fd = open(dev, O_RDWR);
     if (fd < 0 || ioctl(fd, FBIOGET_VSCREENINFO, &v) || ioctl(fd, FBIOGET_FSCREENINFO, &x)) { say("fb: cannot open"); return 1; }
     if (!strcmp(mode, "order")) { channel_order(fd, &v); return 0; }
+    if (!strcmp(mode, "read")) {   /* the page on the screen to stdout: the driver has no read() */
+        size_t page = (size_t)x.line_length * v.yres;
+        unsigned char *p = mmap(0, (size_t)x.line_length * v.yres_virtual, PROT_READ, MAP_SHARED, fd, 0);
+        if (p == MAP_FAILED) return 1;
+        return fwrite(p + (size_t)v.yoffset * x.line_length, 1, page, stdout) != page;
+    }
     /* Samsung's DECON starts in an "init" state that answers the first unblank with EBUSY and leaves the panel as the boot
      * loader left it: power down and up, as TWRP does */
     ioctl(fd, FBIOBLANK, FB_BLANK_UNBLANK);
@@ -153,6 +159,6 @@ int main(int argc, char **argv) {
     }
     if (argc == 3 && !strcmp(argv[1], "dog")) return dog(atoi(argv[2]));
     if (argc >= 3 && !strcmp(argv[1], "fb")) return fb(argv[2], argc > 3 ? argv[3] : "");
-    fputs("usage: jbrtool recovery | guard SECS KEEP ASK [LOG] | dog SECS | fb DEV [on|order]\n", stderr);
+    fputs("usage: jbrtool recovery | guard SECS KEEP ASK [LOG] | dog SECS | fb DEV [on|order|read]\n", stderr);
     return 2;
 }

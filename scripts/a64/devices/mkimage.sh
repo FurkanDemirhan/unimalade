@@ -11,7 +11,7 @@ for dev in "$@"; do
   docker run --rm --name jbrdev-tool --platform linux/arm64 --ulimit core=0 --network none -v "$R/scripts/a64/devices:/s:ro" \
     -v "$R/artifacts/devices/$dev:/o" jbr-a64-devtools gcc -static -Os -s -Wall -o /o/jbrtool /s/jbrtool.c
   docker run --rm -i --name jbrdev-image-$dev --platform linux/arm64 --ulimit core=0 -v jbr-a64:/work:ro \
-    -v "$R/scripts/a64/devices/rootfs:/s:ro" -v "$R/artifacts/devices/$dev:/o" \
+    -v "$R/scripts/a64/devices/rootfs:/s:ro" -v "$R/artifacts/devices/$dev:/o" -v "$R/artifacts/devices/$dev/mali:/mali:ro" -v "$R/artifacts/devices/$dev/wifi:/wifi:ro" -v "$R/artifacts/devices/$dev/audio:/audio:ro" \
     -e DPI=$dpi -e CONF="$CONF" -e DEV=$dev -e BASE="${BASE:-/work/p16/gfx/out/initrd-rom.gz}" jbr-a64-gfx sh -es <<'IN'
 T=$(mktemp -d); chmod 755 $T; cd $T
 zcat $BASE | cpio -idm --quiet
@@ -20,6 +20,23 @@ mkdir -p config
 cp /o/jbrtool sbin/jbrtool
 printf 'device=%s\nserial=unimalade-%s\n' $DEV $DEV >jbr.conf
 for kv in $CONF; do echo $kv; done >>jbr.conf   # e.g. CONF="proof=1 wait=60"
+# the J7's GPU (scripts/a64/devices/mali/build.sh; libgui, libEGL and libsurfaceflinger built with patches/gfx-mali.patch):
+# the newer linker loads the library; devsetup.sh binds egl.cfg and the gralloc over the software ones
+if [ -f /mali/libGLES_mali.so ]; then
+  cp /mali/linker64 system/bin/linker64
+  cp /mali/libnativewindow.so /mali/libgui.so /mali/libEGL.so /mali/libsurfaceflinger.so system/lib/
+  cp /mali/libGLES_mali.so system/lib/egl/; chmod 644 system/lib/*.so system/lib/egl/*
+  mkdir -p system/mali; cp /mali/gralloc.exynos7870.so system/mali/gralloc.so; echo "0 1 mali" >system/mali/egl.cfg
+  chmod 644 system/mali/*; chmod 755 system/bin/linker64
+fi
+# the J7's sound: the PC's tinyalsa HAL (built from rom/tree/jbr-a64/audio, copied to artifacts/devices/j7/audio) with the
+# codec's route from a file instead of "everything on at 80 %"
+if [ $DEV = j7 ] && [ -f /audio/audio.primary.default.so ]; then
+  cp /audio/audio.primary.default.so system/lib/hw/; cp /s/j7-audio.route system/etc/jbr-audio.route
+  chmod 644 system/lib/hw/audio.primary.default.so system/etc/jbr-audio.route
+  sed -i '/^ro\.jbr\.audio\./d' system/build.prop   # the base says pcm=none, and the first line wins
+  printf 'ro.jbr.audio.pcm=0,0\nro.jbr.audio.rate=48000\n' >>system/build.prop
+fi
 # no disk: /data lives in RAM; SurfaceFlinger and adbd wait for devsetup.sh and gadget.sh
 sed -i -e 's|^    mount ext4 /dev/block/vda .*|    mount tmpfs tmpfs /data nosuid nodev|' \
   -e 's|^service surfaceflinger /system/bin/surfaceflinger$|&\n    disabled|' -e 's|^service adbd /sbin/adbd$|&\n    disabled|' init.rc
@@ -34,6 +51,34 @@ service usbgadget /sbin/busybox sh /gadget.sh
 RC
 ! grep -q '/dev/block' init.rc
 [ $(grep -c '^    disabled' init.rc) = 2 ]
+# the J7's Wi-Fi: Samsung's firmware (git-ignored, artifacts/devices/j7/wifi), netd (without iptables: no firewall), and
+# the services the 4.2.2 framework starts by name
+if [ -f /wifi/nvram.txt_3s ]; then
+  mkdir -p vendor/etc/wifi system/etc/wifi   # the driver asks for /vendor/etc/wifi/NAME_3s
+  for s in "" _3s; do cp /wifi/bcmdhd_sta.bin$s /wifi/nvram.txt$s vendor/etc/wifi/; done
+  cp /wifi/wpa_supplicant /wifi/wpa_cli system/bin/; chmod 755 system/bin/wpa_*
+  printf 'ctrl_interface=wlan0\nupdate_config=1\n' >system/etc/wifi/wpa_supplicant.conf
+  chmod 755 vendor vendor/etc vendor/etc/wifi; chmod 644 vendor/etc/wifi/* system/etc/wifi/*
+  sed -i '/^system_init.startnetd=/d' system/build.prop
+  echo wifi.interface=wlan0 >>system/build.prop
+  cat >>init.rc <<'RC'
+
+service netd /system/bin/netd
+    class core
+    socket netd stream 0660 root system
+    socket dnsproxyd stream 0660 root inet
+    socket mdns stream 0660 root system
+
+service wpa_supplicant /system/bin/wpa_supplicant -iwlan0 -Dnl80211 -c/data/misc/wifi/wpa_supplicant.conf
+    socket wpa_wlan0 dgram 660 wifi wifi
+    disabled
+    oneshot
+
+service dhcpcd_wlan0 /system/bin/dhcpcd -aABDKL
+    disabled
+    oneshot
+RC
+fi
 sed -i '/^service m2test /,/^$/{/^    console$/d}' init.rc
 sed -i -e "s/^ro.sf.lcd_density=.*/ro.sf.lcd_density=$DPI/" -e '/^service.adb.tcp.port=/d' default.prop
 sed -i '/^mesa.android.no.kms.swrast=/d' system/build.prop

@@ -5,6 +5,7 @@
 #   test-qemu.sh simplefb DEV K    two-stage start (stage1 + push) of DEV's image with kernel Image K, no GPU at all, only
 #                                  a simple-framebuffer in RAM (the fallback); e.g. simplefb j7 artifacts/devices/j7/kernel/Image
 #   test-qemu.sh fbdev DEV K         the same two-stage start on an old kernel (3.18): vfb as /dev/graphics/fb0, no DRM
+#   test-qemu.sh stored|tree DEV K  start without a host from SYSTEM (packed file | mkext4.sh's tree), mark and way back
 #   test-qemu.sh usb2stage          Pi 5 kernel: stage1, the push and the hand-over, all over the dummy USB cable
 # Results in artifacts/devices/test/. ADB_PORT (6891). KEEP=1 leaves the VM running (pid printed).
 set -e
@@ -142,21 +143,27 @@ guard)   # no host: stage 1 must restart with the reason "recovery" by itself (Q
   waitlog "reboot to recovery: time limit" 90
   n=0; while kill -0 $Q 2>/dev/null; do [ $n -lt 30 ] || { echo "FAIL: did not restart"; exit 1; }; sleep 1; n=$((n+1)); done
   grep -a -E "UNIMALADE|Restarting" $T/guard.log | tr -d '\r' ;;
-stored)   # no host: stage 1 takes the system from the SYSTEM partition and /data lives on USERDATA
-  dev=$2; kernel=$3
-  prep $dev
-  docker run --rm -i --name jbrdev-testdisk --platform linux/amd64 --ulimit core=0 --network none -v "$T:/t" -v "$H:/h:ro" jbr-builder sh -es <<'IN'
-W=$(mktemp -d); cd $W; truncate -s 700M sys.img; truncate -s 32M cache.img; truncate -s 1024M userdata.img
-for f in sys cache userdata; do mke2fs -q -F -t ext4 $f.img; done
-printf 'mkdir unimalade\ncd unimalade\nwrite /t/stored-rootfs.cpio.gz rootfs.cpio.gz\n' >cmds; debugfs -w -f cmds sys.img >/dev/null 2>&1
+stored|tree)   # no host: stage 1 takes the system from the SYSTEM partition and /data lives on USERDATA
+  # tree: SYSTEM holds mkext4.sh's image (needs artifacts/devices/j7/bootimg), else the packed file
+  dev=$2; kernel=$3; w=$mode; mode=stored; prep $dev
+  [ $w != tree ] || sh $R/scripts/a64/devices/mkext4.sh $T/stored-rootfs.cpio.gz $D/j7/bootimg $T/sys-tree.img
+  docker run --rm -i --name jbrdev-testdisk --platform linux/amd64 --ulimit core=0 --network none -e W=$w -v "$T:/t" -v "$H:/h:ro" jbr-builder sh -es <<'IN'
+W2=$(mktemp -d); cd $W2; truncate -s 32M cache.img; truncate -s 1024M userdata.img
+for f in cache userdata; do mke2fs -q -F -t ext4 $f.img; done
+if [ $W = tree ]; then cp /t/sys-tree.img sys.img; else
+  truncate -s 700M sys.img; mke2fs -q -F -t ext4 sys.img
+  printf 'mkdir unimalade\ncd unimalade\nwrite /t/stored-rootfs.cpio.gz rootfs.cpio.gz\n' >cmds; debugfs -w -f cmds sys.img >/dev/null 2>&1
+fi
 python3 -I /h/mkgpt.py /t/stored.img SYSTEM=sys.img CACHE=cache.img USERDATA=userdata.img
 IN
   boot $kernel $D/$dev/stage1.cpio.gz "$base androidboot.jbr.device=$dev androidboot.jbr.serial=unimalade-$dev androidboot.jbr.part_SYSTEM=/dev/vda1 androidboot.jbr.part_CACHE=/dev/vda2 androidboot.jbr.part_USERDATA=/dev/vda3 video=vfb:720x1280M-32 video=720x1280M-32 vfb.videomemorysize=8421376" \
     -drive file=$T/stored.img,if=none,id=d0,format=raw -device virtio-blk-device,drive=d0
   waitlog "UNIMALADE no host: the stored system" 90
   waitlog "UNIMALADE /data on USERDATA" 60
-  waitlog "HOME reached" 600
+  [ $w != tree ] || waitlog "the system runs from SYSTEM" 10
+  waitlog "HOME reached" ${HOME_WAIT:-600}
   connect
+  [ $w != tree ] || ash 'busybox grep " /system " /proc/mounts; busybox free -m'
   ash 'busybox grep " /data " /proc/mounts' | tee $T/stored.txt; grep -q "ext4" $T/stored.txt
   # stage 1's mark: gone at home; a start that finds it goes to recovery
   sleep 5; ash 'busybox mkdir -p /cache; busybox mount -t ext4 /dev/block/vda2 /cache || exit 1; [ -f /cache/unimalade-starting ] && echo MARK-LEFT || echo MARK-CLEARED; : >/cache/unimalade-starting; busybox umount /cache; sync' | tee -a $T/stored.txt

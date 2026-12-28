@@ -134,3 +134,16 @@ Same script, PSS and private dirty of apps 40 s after leaving them (kB, mean of 
 | Calendar | 13,076 / 9,828 | 12,639 / 9,123 |
 
 Twelve apps in a row, three rounds (`tests/perf/manyapps.sh`, r159): limit 28: 24 processes killed by the limit, 0 by low memory; limit 60: nothing killed, 475 MB available, no crash. Chosen: 36 (AC242). r159 itself still had the limit 12 (source changed during the build), so its return times equal r158's.
+
+### 2026-12-28: Galaxy J7 2016 (arm64, 2 GB): run from storage, draw with the Mali
+| what | before | after |
+|---|---|---|
+| `adb reboot` to home (30 s host wait included) | 108 s, 108 s | 64 s |
+| `MemAvailable` 60 s after home | 611 MB (small app set) | 1158 MB (web view set, netd, Wi-Fi off) |
+| `Shmem` | 542 MB | 4 MB |
+| home swipe, frame interval median / mean | 49.7 / 56.6 ms (llvmpipe) | 33.3 / 35.9 ms (Mali) |
+| Settings scroll, median / mean | 49.7 / 66.1 ms | 16.7 / 27.6 ms |
+
+Corpus not run (device-only changes; `patches/gfx-mali.patch` changes libEGL, libgui, SurfaceFlinger of 64-bit graphics builds:
+run the corpus before it goes into the shared images).
+

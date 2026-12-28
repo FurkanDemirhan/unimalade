@@ -15,7 +15,7 @@
 #include <hardware/audio.h>
 #include <tinyalsa/asoundlib.h>
 
-#define RATE 44100
+static int RATE = 44100;   /* ro.jbr.audio.rate: a board whose codec wants another */
 #define PERIOD 1024
 #define PERIODS 4
 
@@ -59,6 +59,35 @@ static int find_pcm(int* card, int* dev)
     return found;
 }
 
+/* A board whose codec needs routing has /system/etc/jbr-audio.route ("control name|value" lines): that and nothing else is
+ * set, also no volumes (a phone's amplifier at 80 % is far too loud). */
+static int route(struct mixer* m)
+{
+    char line[128], *v;
+    unsigned int j;
+    FILE* f = fopen("/system/etc/jbr-audio.route", "r");
+    if (!f)
+        return 0;
+    while (fgets(line, sizeof(line), f)) {
+        line[strcspn(line, "\n")] = 0;
+        if (line[0] == '#' || !(v = strchr(line, '|')))
+            continue;
+        *v++ = 0;
+        struct mixer_ctl* c = mixer_get_ctl_by_name(m, line);
+        if (!c) {
+            ALOGE("route: no control \"%s\"", line);
+            continue;
+        }
+        if (*v < '0' || *v > '9')
+            mixer_ctl_set_enum_by_string(c, v);
+        else
+            for (j = 0; j < mixer_ctl_get_num_values(c); j++)
+                mixer_ctl_set_value(c, j, atoi(v));
+    }
+    fclose(f);
+    return 1;
+}
+
 /* codecs start muted: every playback switch on, every playback volume to 80 % (the volume keys act on the samples) */
 static void unmute(int card)
 {
@@ -66,7 +95,7 @@ static void unmute(int card)
     unsigned int i, j;
     if (!m)
         return;
-    for (i = 0; i < mixer_get_num_ctls(m); i++) {
+    for (i = route(m) ? mixer_get_num_ctls(m) : 0; i < mixer_get_num_ctls(m); i++) {
         struct mixer_ctl* c = mixer_get_ctl(m, i);
         const char* n = mixer_ctl_get_name(c);
         int on = strstr(n, "Playback Switch") != NULL, vol = strstr(n, "Playback Volume") != NULL;
@@ -243,6 +272,9 @@ static int adev_close(hw_device_t* dev) { free(dev); return 0; }
 
 static int adev_open(const hw_module_t* module, const char* name, hw_device_t** device)
 {
+    char r[PROPERTY_VALUE_MAX];
+    if (property_get("ro.jbr.audio.rate", r, "") > 0 && atoi(r) > 0)
+        RATE = atoi(r);
     struct audio_hw_device* a;
     if (strcmp(name, AUDIO_HARDWARE_INTERFACE))
         return -EINVAL;

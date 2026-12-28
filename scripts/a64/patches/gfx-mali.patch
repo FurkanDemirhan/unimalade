@@ -1,0 +1,167 @@
+--- a/frameworks/native/libs/gui/SurfaceTextureClient.cpp	2026-12-28 12:00:32
++++ b/frameworks/native/libs/gui/SurfaceTextureClient.cpp	2026-12-28 12:00:32
+@@ -318,6 +318,11 @@
+     { // scope for the lock
+         Mutex::Autolock lock(mMutex);
+         switch (what) {
++            // jbr: newer vendor GPU libraries (the Exynos Mali, Android 11) refuse the window when these fail:
++            // consumer usage (10), sticky transform (11), default dataspace (12), buffer age (13); 0 = none or unknown
++            case 10: case 11: case 12: case 13:
++                *value = 0;
++                return NO_ERROR;
+             case NATIVE_WINDOW_FORMAT:
+                 if (mReqFormat) {
+                     *value = mReqFormat;
+@@ -376,6 +381,9 @@
+     case NATIVE_WINDOW_SET_USAGE:
+         res = dispatchSetUsage(args);
+         break;
++    case 30:   // jbr: NATIVE_WINDOW_SET_USAGE64 of newer vendor GPU libraries
++        res = setUsage(uint32_t(va_arg(args, uint64_t)));
++        break;
+     case NATIVE_WINDOW_SET_CROP:
+         res = dispatchSetCrop(args);
+         break;
+--- a/frameworks/native/opengl/libs/EGL/eglApi.cpp	2026-12-28 12:04:54
++++ b/frameworks/native/opengl/libs/EGL/eglApi.cpp	2026-12-28 12:07:25
+@@ -314,7 +314,29 @@
+ // ----------------------------------------------------------------------------
+ // configuration
+ // ----------------------------------------------------------------------------
++
++// jbr: android.opengl and javax.microedition keep an EGLConfig in a Java int. Mesa's configs fit; the Mali library's are
++// real 64-bit pointers, so those leave here as small tagged numbers and come back through jbrIn().
++static EGLConfig jbrConfigs[256];
++static int jbrConfigCount;
++static pthread_mutex_t jbrConfigLock = PTHREAD_MUTEX_INITIALIZER;
++#define JBR_CONFIG_TAG 0x40000000u
+ 
++static EGLConfig jbrOut(EGLConfig c) {
++    if (uintptr_t(c) <= 0x7fffffffu) return c;
++    pthread_mutex_lock(&jbrConfigLock);
++    int i = 0;
++    while (i < jbrConfigCount && jbrConfigs[i] != c) i++;
++    if (i == jbrConfigCount && i < 256) jbrConfigs[jbrConfigCount++] = c;
++    pthread_mutex_unlock(&jbrConfigLock);
++    return i < 256 ? EGLConfig(uintptr_t(JBR_CONFIG_TAG + 1 + i)) : c;
++}
++
++static EGLConfig jbrIn(EGLConfig c) {
++    uintptr_t i = uintptr_t(c) - JBR_CONFIG_TAG - 1;
++    return i < uintptr_t(jbrConfigCount) ? jbrConfigs[i] : c;
++}
++
+ EGLBoolean eglGetConfigs(   EGLDisplay dpy,
+                             EGLConfig *configs,
+                             EGLint config_size, EGLint *num_config)
+@@ -335,12 +357,13 @@
+     if (cnx->dso) {
+         res = cnx->egl.eglGetConfigs(
+                 dp->disp.dpy, configs, config_size, num_config);
++        for (int i = 0; res && configs && i < *num_config; i++) configs[i] = jbrOut(configs[i]);
+     }
+ 
+     return res;
+ }
+ 
+-EGLBoolean eglChooseConfig( EGLDisplay dpy, const EGLint *attrib_list,
++static EGLBoolean jbrChooseConfig( EGLDisplay dpy, const EGLint *attrib_list,
+                             EGLConfig *configs, EGLint config_size,
+                             EGLint *num_config)
+ {
+@@ -436,6 +459,7 @@
+ EGLBoolean eglGetConfigAttrib(EGLDisplay dpy, EGLConfig config,
+         EGLint attribute, EGLint *value)
+ {
++    config = jbrIn(config);
+     clearError();
+ 
+     egl_connection_t* cnx = NULL;
+@@ -450,6 +474,15 @@
+     return r;
+ }
+ 
++EGLBoolean eglChooseConfig( EGLDisplay dpy, const EGLint *attrib_list,
++                            EGLConfig *configs, EGLint config_size,
++                            EGLint *num_config)
++{
++    EGLBoolean res = jbrChooseConfig(dpy, attrib_list, configs, config_size, num_config);
++    for (int i = 0; res && configs && i < *num_config; i++) configs[i] = jbrOut(configs[i]);
++    return res;
++}
++
+ // ----------------------------------------------------------------------------
+ // surfaces
+ // ----------------------------------------------------------------------------
+@@ -458,6 +491,7 @@
+                                     NativeWindowType window,
+                                     const EGLint *attrib_list)
+ {
++    config = jbrIn(config);
+     clearError();
+ 
+     egl_connection_t* cnx = NULL;
+@@ -510,6 +544,7 @@
+                                     NativePixmapType pixmap,
+                                     const EGLint *attrib_list)
+ {
++    config = jbrIn(config);
+     clearError();
+ 
+     egl_connection_t* cnx = NULL;
+@@ -529,6 +564,7 @@
+ EGLSurface eglCreatePbufferSurface( EGLDisplay dpy, EGLConfig config,
+                                     const EGLint *attrib_list)
+ {
++    config = jbrIn(config);
+     clearError();
+ 
+     egl_connection_t* cnx = NULL;
+@@ -630,6 +666,7 @@
+ EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config,
+                             EGLContext share_list, const EGLint *attrib_list)
+ {
++    config = jbrIn(config);
+     clearError();
+ 
+     egl_connection_t* cnx = NULL;
+@@ -706,11 +743,11 @@
+ #endif
+             return c;
+         } else {
+-            EGLint error = eglGetError();
+-            ALOGE_IF(error == EGL_SUCCESS,
+-                    "eglCreateContext(%p, %p, %p, %p) returned EGL_NO_CONTEXT "
+-                    "but no EGL error!",
+-                    dpy, config, share_list, attrib_list);
++            // jbr: eglGetError() takes the error away from the caller, so say what it was
++            EGLint error = cnx->egl.eglGetError();
++            ALOGE("eglCreateContext(%p, %p, %p, %p) returned EGL_NO_CONTEXT, error %#x",
++                    dpy, config, share_list, attrib_list, error);
++            return setError(error, EGL_NO_CONTEXT);
+         }
+     }
+     return EGL_NO_CONTEXT;
+@@ -1336,6 +1373,7 @@
+           EGLDisplay dpy, EGLenum buftype, EGLClientBuffer buffer,
+           EGLConfig config, const EGLint *attrib_list)
+ {
++    config = jbrIn(config);
+     clearError();
+ 
+     egl_connection_t* cnx = NULL;
+--- a/frameworks/native/services/surfaceflinger/SurfaceFlinger.cpp	2026-12-28 12:10:22
++++ b/frameworks/native/services/surfaceflinger/SurfaceFlinger.cpp	2026-12-28 12:10:22
+@@ -364,6 +364,12 @@
+     attribs[EGL_RED_SIZE]                   = 8;
+     attribs[EGL_GREEN_SIZE]                 = 8;
+     attribs[EGL_BLUE_SIZE]                  = 8;
++
++    // jbr: the framebuffer's own channel order first. The Mali library has RGBA and BGRA framebuffer configs, and the
++    // first one found showed red and blue swapped on a BGRA screen.
++    err = selectConfigForAttribute(display, attribs, EGL_NATIVE_VISUAL_ID, nativeVisualId, &config);
++    if (!err)
++        goto success;
+ 
+     err = selectConfigForAttribute(display, attribs, EGL_NONE, EGL_NONE, &config);
+     if (!err)

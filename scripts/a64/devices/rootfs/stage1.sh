@@ -20,6 +20,7 @@ part() {   # part NAME: the device node of the partition with that name (QEMU's 
   done
 }
 stored=
+packed=/sysimg/unimalade/rootfs.cpio.gz
 if [ "$(arg device)" = j7 ]; then
   /sbin/jbrtool dog 30 &   # the hardware watchdog: a kernel hang resets the phone (docs/spikes/DEVICES-MAINLINE.md)
   n=0; while [ -z "$(part CACHE)" ] && [ $n -lt 10 ]; do $b sleep 1; n=$((n+1)); done   # mainline finds the eMMC late
@@ -37,7 +38,10 @@ if [ "$(arg device)" = j7 ]; then
   # a system kept on SYSTEM (start.sh j7 install), for starts without a host
   $b mkdir -p /sysimg
   [ -z "$(part SYSTEM)" ] || $b mount -t ext4 -o ro $(part SYSTEM) /sysimg 2>/dev/null
-  [ ! -f /sysimg/unimalade/rootfs.cpio.gz ] || [ -n "$(arg proof)" ] || stored=/sysimg/unimalade/rootfs.cpio.gz
+  # the tree itself on SYSTEM (mkext4.sh) runs from there; else the packed file on it is unpacked into RAM
+  if [ -n "$(arg proof)" ]; then :
+  elif [ -x /sysimg/init ]; then stored=tree
+  elif [ -f /sysimg/unimalade/rootfs.cpio.gz ]; then stored=$packed; fi
 fi
 say "stage 1: kernel $($b uname -r); waiting for the system over adb"
 case $($b uname -r) in 3.*)   # no text console on these: colour bars say "the ramdisk runs"
@@ -54,9 +58,16 @@ while [ ! -f /tmp/go ]; do
   if [ -n "$stored" ] && [ ! -f /tmp/host ] && [ $($b cut -d. -f1 /proc/uptime) -ge 30 ]; then src=$stored; say "no host: the stored system"; break; fi
   $b sleep 1
 done
-say "unpacking"
 $b mkdir -p /newroot; $b mount -t tmpfs -o size=75% tmpfs /newroot
-(cd /newroot && $b zcat $src | $b cpio -idm 2>/dev/null)
+unpack() { say "unpacking"; (cd /newroot && $b zcat $src | $b cpio -idm 2>/dev/null); }
+tree() {   # /system stays on SYSTEM (read-only); the little rest is copied, init writes beside it
+  for f in /sysimg/*; do case $f in */system|*/data|*/unimalade|*/lost+found) ;; *) $b cp -a $f /newroot/ || return 1;; esac; done
+  $b mkdir -p /newroot/system /newroot/data && $b mount -o bind /sysimg/system /newroot/system && [ -x /newroot/system/bin/app_process ]
+}
+if [ $src != tree ]; then unpack
+elif tree; then say "the system runs from SYSTEM"
+else say "the tree on SYSTEM is not usable"; $b umount /newroot/system 2>/dev/null; src=$packed; unpack
+fi
 if [ ! -x /newroot/init ]; then say "the file is not the system image"; [ $src = /tmp/rootfs.gz ] || /sbin/jbrtool recovery; $b rm /tmp/go; $b rm -f /cache/unimalade-starting; $b umount /newroot; $b killall jbrtool; exec /sbin/sh /init; fi
 # the stored system keeps /data on USERDATA; a pushed one stays in RAM
 if [ $src != /tmp/rootfs.gz ] && [ -n "$(part USERDATA)" ] && $b mount -t ext4 -o noatime,nosuid,nodev $(part USERDATA) /newroot/data; then
