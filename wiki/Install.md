@@ -62,7 +62,7 @@ Copy the folder `jbr-backup` from the card to your PC later. `efs.img` holds you
 ## 5. Install Unimalade
 1. Choose **install zip from SD card**, then the zip.
 2. It says that the zip is not signed. Choose **Yes**, if you got it from our release page.
-3. Wait. It takes about 10 minutes. Do not take the battery out.
+3. Wait. It takes about 5 minutes. Do not take the battery out.
 4. At the end it says **"Done. Unimalade is installed."**
 5. Choose **wipe data (keeps internal storage)**. Without this the phone may not start.
 6. Choose **reboot system now**. The first start takes some minutes.

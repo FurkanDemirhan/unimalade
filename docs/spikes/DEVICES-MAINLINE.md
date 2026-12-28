@@ -266,6 +266,48 @@ line above. A kernel that dies before stage 1 is not caught by anything and may 
 no return to TWRP) build without `EXP=1`.
 
 
+### 1.0.4 Wi-Fi dialog crash fixed; crash reports; play-testing (2026-12-28, night)
+
+**Crash.** Tapping a network killed Settings (`SIGSEGV`, `0x7f0f0045`). Not Mali, not the dialog: a 64-bit bug in resource
+lookup. `utils/Errors.h` wrote `BAD_TYPE` as `0x80000001`, which is positive on LP64, so `ResTable::getEntry()`'s error was
+read as an offset (`docs/BUILD-LOG.md`, row of this date; `scripts/a64/rom/hand-native.py`). Proof on the J7 with the new
+`libandroidfw.so`: the dialog opened 10 times over 9 networks in one Settings process, dummy text typed and shown, rotated,
+Cancel; no crash line. Nothing was joined. One `getEntry failing ... entryIndex 129` warning stays (a split package has fewer
+entries; the lookup now goes on, as on 32 bit).
+
+**Crash reports.** `/system/bin/debuggerd` (`scripts/a64/devices/crashd.c`): `/data/tombstones/tombstone_00..09` and tag
+`DEBUG` in the log: registers, frame-pointer backtrace with symbols, code addresses on the stack, maps. Libraries on the
+image are stripped, so static functions show as offsets (match them in `symbols/` of the build tree).
+
+**Play-testing** (`scripts/phone_ops.py` refuses in code: resets, erasing, Wi-Fi/Bluetooth joining, accounts, calls, texts,
+screen lock, USB debugging, date, language, uninstall, any switch or confirming button in Settings; `phone_ops.py selftest`):
+```
+python3 scripts/play-walk.py --serial unimalade-j7            # random walk, no model: every Settings page and launcher app
+scripts/local-llm.sh play "open every menu of the Calendar" 20   # the local model drives (JBR_SERIAL picks the phone)
+```
+Findings (log, screen text, steps, tombstone): `artifacts/logs/play/` (git-ignored: screen text has neighbours' network names).
+It does not see pictures: a wrong or empty drawing is not found.
+
+**Found by the walk** (two runs over 27 Settings pages and the launcher apps, then a 44-step session of the local model: no finding):
+
+| where | what | state on the J7 |
+|---|---|---|
+| Wi-Fi network tap | `libandroidfw` crash (above) | fixed, proven |
+| Settings > Storage | NPE: unmount row missing for a fixed volume; then NPE on a folder that was not measured | fixed, opens |
+| Wireless > Mobile networks | `ActivityNotFoundException`: no phone app | fixed: row hidden |
+| Settings > Security | `AssertionError: 5`: no `keystore` daemon on arm64 | fixed: built (`keystore`, `keystore.default.so`), service added |
+| Language > Add a language | `UnsupportedOperationException` (our `JbrLanguages`) | fixed, list opens (nothing picked) |
+| About > Status | `PhoneFactory` without a phone app | fixed, opens |
+| Legal > Open source licenses | no web view in a system-uid process (`libwebcore` not there) | no crash now; **the text is still not shown** |
+| `am`/`input`/`uiautomator` from the shell | ART dies at start, about 5 of 2000 starts: `InstallImplicitProtection` SIGSEGV, or bionic "No [stack] line" (kernel 3.18) | **open** |
+
+**On the phone now:** `SYSTEM` patched in place (`mount -o remount,rw /system`; it refuses to go back to `ro`, a reboot does):
+`libandroidfw.so`, `libkeystore_client.so`, `hw/keystore.default.so`, `bin/keystore`, `bin/debuggerd`, `app/Settings.apk`, two
+services in `/init.rc`. Originals: `artifacts/devices/j7/fixlib-orig/`. The same files are in `artifacts/devices/j7/fixlib/`,
+which `mkimage.sh` lays over the base image (delete after the next base build). Built in `/work/wififix/out` (symbols for
+tombstones) with `M4=m4-wififix`. **Not yet rebuilt:** other libraries that include `Errors.h` (`libandroid_runtime`,
+`libbinder`, ...) and `libnbaio`; a full build takes them (new `A` and `OUT_DIR`).
+
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.
 - **Our kernel goes into BOOT** (32 MB). Nothing else is written. The system stays in RAM (later SYSTEM/DATA).

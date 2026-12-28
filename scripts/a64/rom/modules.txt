@@ -114,3 +114,7 @@ external/mdnsresponder
 system/netd
 external/iptables
 external/dhcpcd
+
+# the key store (Settings > Security asks it in onResume and dies without it)
+system/security/keystore
+system/security/softkeymaster

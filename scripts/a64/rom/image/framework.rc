@@ -14,6 +14,7 @@ on init
     mkdir /data/resource-cache 0771 system system
     mkdir /data/data 0771 system system
     mkdir /data/misc 0771 system system
+    mkdir /data/misc/keystore 0700 keystore keystore
     mkdir /data/local 0771 system system
     mkdir /data/local/tmp 0771 system system
     mkdir /data/anr 0771 system system
@@ -28,3 +29,10 @@ service installd /system/bin/installd
     class core
     socket installd stream 600 system system
     oneshot
+
+# Settings > Security asks the key store in onResume and dies without it
+service keystore /system/bin/keystore /data/misc/keystore
+    class core
+    user keystore
+    group keystore drmrpc
+    socket keystore stream 666

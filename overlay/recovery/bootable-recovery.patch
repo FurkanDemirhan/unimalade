@@ -63,7 +63,7 @@ diff -urN a/bootable/recovery/common.h b/bootable/recovery/common.h
 diff -urN a/bootable/recovery/default_device.cpp b/bootable/recovery/default_device.cpp
 --- a/bootable/recovery/default_device.cpp	2026-12-24 09:56:19
 +++ b/bootable/recovery/default_device.cpp	2026-12-24 09:56:19
-@@ -15,28 +15,60 @@
+@@ -15,28 +15,59 @@
   */
  
  #include <linux/input.h>
@@ -92,7 +92,6 @@ diff -urN a/bootable/recovery/default_device.cpp b/bootable/recovery/default_dev
 +                               "apply update from ADB (sideload)",
 +                               "wipe data (keeps internal storage)",
                                 "wipe cache partition",
-+                               "format data (ERASES internal storage)",
 +                               "backup kernel, recovery, EFS to SD card",
 +                               "reboot recovery",
 +                               "reboot to download mode",
@@ -131,7 +130,7 @@ diff -urN a/bootable/recovery/default_device.cpp b/bootable/recovery/default_dev
          return ENQUEUE;
      }
  };
-@@ -61,6 +93,8 @@
+@@ -61,6 +92,8 @@
                  return kHighlightUp;
  
                case KEY_ENTER:
@@ -140,7 +139,7 @@ diff -urN a/bootable/recovery/default_device.cpp b/bootable/recovery/default_dev
                  return kInvokeItem;
              }
          }
-@@ -71,11 +105,22 @@
+@@ -71,11 +104,22 @@
      BuiltinAction InvokeMenuItem(int menu_position) {
          switch (menu_position) {
            case 0: return REBOOT;
@@ -157,11 +156,11 @@ diff -urN a/bootable/recovery/default_device.cpp b/bootable/recovery/default_dev
 +            }
 +            return NO_ACTION;
 +          case 5: return WIPE_CACHE;
-+          case 6: return WIPE_DATA;
-+          case 7: run_script(ui, "/sbin/jbr-backup"); return NO_ACTION;
-+          case 8: android_reboot(ANDROID_RB_RESTART2, 0, (char*) "recovery"); break;
-+          case 9: android_reboot(ANDROID_RB_RESTART2, 0, (char*) "download"); break;
-+          case 10: android_reboot(ANDROID_RB_POWEROFF, 0, 0); break;
++          // no "format data": one tap would erase the photos too, they live on the same partition as the apps
++          case 6: run_script(ui, "/sbin/jbr-backup"); return NO_ACTION;
++          case 7: android_reboot(ANDROID_RB_RESTART2, 0, (char*) "recovery"); break;
++          case 8: android_reboot(ANDROID_RB_RESTART2, 0, (char*) "download"); break;
++          case 9: android_reboot(ANDROID_RB_POWEROFF, 0, 0); break;
          }
 +        return NO_ACTION;
      }

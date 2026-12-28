@@ -198,7 +198,7 @@ Environment: Colima 0.10.3, `--vm-type vz --vz-rosetta --mount-type virtiofs --c
   - Root cause: `libcameraengine.so` opens `/dev/video1`, which `ueventd.pxa988.rc:35` set to `0660 system system` (AOSP `service media` runs without `system` group).
   - Device fix: updated `device/samsung/goldenve3g/rootdir/ueventd.pxa988.rc` (`/dev/video1 0660 media camera`) and `init.pxa988.rc` (`chown media camera /sys/class/camera/rear/rear_flash`) in commit `6a36b70` on `jbr-dev`; built `artifacts/device/out/boot.img` (`4.0M`). Not yet flashed (`mmcblk0p10` requires Odin/Heimdall or recovery permissions).
 - **Browser / WebView `256x256` tile graphical corruption (`TransferQueue` `GpuUpload` on Vivante GC1000)**:
-  - Observed over Wi-Fi (`"Net"`) on `https://www.google.com` and `"Webpage not available"`: exact `256x256` WebView tiles show diagonal stride/tiling shear while Chrome UI chrome, `Settings`, `LatinIME`, and non-WebView surfaces remain clean.
+  - Observed over Wi-Fi (`"<wifi>"`) on `https://www.google.com` and `"Webpage not available"`: exact `256x256` WebView tiles show diagonal stride/tiling shear while Chrome UI chrome, `Settings`, `LatinIME`, and non-WebView surfaces remain clean.
   - Stock `libwebcore.so` (`0x1cb064..0x1cb950`) removed `"GpuUpload"` and forces `m_currentUploadType = CpuUpload (0)` in constructor and `TransferQueue::setTextureUploadType()`, bypassing `GPU_UPLOAD_WITHOUT_DRAW` (`SurfaceTexture` `GL_TEXTURE_2D` + FBO `glCopyTexSubImage2D`).
   - Live verification: enabled Browser `about:debug` → `Enable Cpu Upload Path` (`enable_cpu_upload_path`); Google home, search input + `LatinIME` keyboard + autocomplete, scrolling, and error tiles all render cleanly with zero corruption. Documented ROM-side fix (`external/webkit` `TransferQueue.h`/`.cpp`) in `docs/SHARED-NOTES.md` (`D-025`).
 
@@ -1018,3 +1018,14 @@ What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `jav
 | chip silent on `ttySAC0` (12 bytes sent, 0 received) | 4.2.2 `libbt` leaves power alone when `ro.kernel.qemu=1` | `upio.c`, in `bt-a64.patch` |
 | `vendor lib preload failed to locate firmware patch file` | files are `bcm4343A0_*.hcd`, the chip says `4343A0` | renamed in `mkimage.sh` |
 | new `services.jar` has no effect | it is on this image's boot class path (`boot.oat`) | boot image compiled again on the phone |
+
+## 2026-12-28: J7, Settings died on the Wi-Fi dialog; stale converter cache
+
+| symptom | cause | fix |
+|---|---|---|
+| Settings: tap a network → SIGSEGV, fault `0x7f0f0045`, in `ResTable` (libandroidfw); log before it: `getEntry failing because entryIndex 129 is beyond type entryCount 3` | `utils/Errors.h`: `UNKNOWN_ERROR = 0x80000000`, `BAD_TYPE = 0x80000001`. On LP64 the enum is 64 bit and these are **positive**: `getEntry()` returned `BAD_TYPE` as `ssize_t`, the caller took it for an offset and copied from an unset pointer | `scripts/a64/rom/hand-native.py`: the four codes as `INT32_MIN + n` (and the three of `NBAIO.h`, returned as frame counts). Same bits on 32 bit |
+| no backtrace for a native crash on arm64 ("Unable to open connection to debuggerd") | 4.2.2's debuggerd has no arm64 code; the newer linker of the Mali image asks on `@android:debuggerd64` | `scripts/a64/devices/crashd.c` → `/system/bin/debuggerd`, tombstones with registers, frame-pointer backtrace, symbols |
+| a rebuilt `libandroidfw` lost a whole feature (`CANNOT LINK ... addAssetPathAsSharedLibrary`); zygote did not start | `setup.sh` applies "aosp-art → converted copy" as a diff; the default cache `m4` was older than `aosp-art`, so the diff **put the old file back** over newer changes, silently | `setup.sh` now stops when a converted file is older than its source. Refresh: `M4=name sh scripts/a64/rom/java.sh`, new `A` and `OUT_DIR` |
+| keystore on arm64: `narrowing conversion` errors | `char` command codes and `size_t` into byte arrays; C++11 in gcc 4.9 | `-Wno-narrowing` for `keystore` and `libkeystore_client` (`hand-native.py`); goals and `framework.rc` service added |
+| `uiautomator: not found` on the J7 | the images have `uiautomator.jar` but not the script | `phone_ops.py` calls `app_process` |
+| `am start <package>`: "unable to resolve" for Browser, F-Droid | launcher filters have no category `DEFAULT` | `phone_ops.py` takes the component from `dumpsys package` |

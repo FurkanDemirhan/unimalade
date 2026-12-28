@@ -44,6 +44,8 @@ busybox 1.36.1 (GPL-2.0, `external/busybox`; publish that source together with o
 - "Wipe data" run for real: apps and settings gone, all 166 files of internal storage kept. "Format data" run for real: new file systems on USER and CACHE, the same 16 partitions bit-identical again, Android starts. After a wipe the phone asks again to allow USB debugging.
 - Sideload failed: the service runs as shell and `/tmp` was root-only (AOSP's and Samsung's init.rc set 0775 root:shell). Fixed and tested (unsigned test zip: asks, installs; garbage file: stops at "No"); a failed transfer returns to the menu, Home or Power cancels (keys not yet tried).
 
+- **2026-12-28: "format data" removed from the menu** (owner: photos and apps share one partition, one tap would erase both). A broken `/data` is repaired by flashing Samsung's firmware (`wiki/Back-to-stock.md`).
+
 ## Installer zip
 
 `publish/installer/make-installer.sh FREE_IMG publish/injector/samsung-files.txt BOOT_IMG OUT.zip`. The zip holds the blanked system image. On the phone it finds the Samsung files by sha1: folder or zip `samsung-files` on the SD card, then the installed

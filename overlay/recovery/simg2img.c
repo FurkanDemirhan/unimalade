@@ -91,17 +91,19 @@ int main(int argc, char **argv)
         return 0;
     }
     errno = 0;
-    if (h.major != 1 || h.fhdr != 28 || h.chdr != 12 || h.blk == 0 || h.blk % 4) die("unsupported sparse format");
+    if (h.major != 1 || h.fhdr < 28 || h.fhdr > sizeof(buf) || h.chdr < 12 || h.chdr > sizeof(buf) || h.blk == 0 || h.blk % 4) die("unsupported sparse format");
+    need(in, buf, h.fhdr - sizeof(h));    /* Samsung: 32 and 16 bytes instead of 28 and 12 */
     total = (uint64_t)h.blk * h.blocks;
     fits(total, isblk, out);
 
     for (i = 0; i < h.chunks; i++) {
         need(in, &c, sizeof(c));
+        need(in, buf, h.chdr - sizeof(c));
         len = (uint64_t)c.blocks * h.blk;
         errno = 0;
         if (pos + len > total) die("corrupt image (too many blocks)");
         if (c.type == 0xcac1) { /* raw */
-            if (c.bytes != 12 + len) die("corrupt image (raw chunk)");
+            if (c.bytes != h.chdr + len) die("corrupt image (raw chunk)");
             for (uint64_t left = len; left; left -= n) {
                 n = left > sizeof(buf) ? sizeof(buf) : (size_t)left;
                 need(in, buf, n);

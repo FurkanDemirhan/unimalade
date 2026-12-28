@@ -9,7 +9,7 @@ for dev in "$@"; do
   case $dev in pi5) dpi=120;; j7) dpi=320;; ginkgo) dpi=440;; *) echo "pi5|j7|ginkgo"; exit 2;; esac   # pi5 at 120: 640 dp wide, so Back/Home/Recents sit at the bottom
   mkdir -p "$R/artifacts/devices/$dev"
   docker run --rm --name jbrdev-tool --platform linux/arm64 --ulimit core=0 --network none -v "$R/scripts/a64/devices:/s:ro" \
-    -v "$R/artifacts/devices/$dev:/o" jbr-a64-devtools gcc -static -Os -s -Wall -o /o/jbrtool /s/jbrtool.c
+    -v "$R/artifacts/devices/$dev:/o" jbr-a64-devtools sh -ec 'gcc -static -Os -s -Wall -o /o/jbrtool /s/jbrtool.c; gcc -static -Os -s -Wall -o /o/debuggerd /s/crashd.c'
   docker run --rm -i --name jbrdev-image-$dev --platform linux/arm64 --ulimit core=0 -v jbr-a64:/work:ro \
     -v "$R/scripts/a64/devices/rootfs:/s:ro" -v "$R/artifacts/devices/$dev:/o" -v "$R/artifacts/devices/$dev/mali:/mali:ro" -v "$R/artifacts/devices/$dev/wifi:/wifi:ro" -v "$R/artifacts/devices/$dev/audio:/audio:ro" -v "$R/artifacts/devices/$dev/net:/net:ro" -v "$R/artifacts/devices/$dev/bt:/bt:ro" \
     -e DPI=$dpi -e CONF="$CONF" -e DEV=$dev -e BASE="${BASE:-/work/p16/gfx/out/initrd-rom.gz}" jbr-a64-gfx sh -es <<'IN'
@@ -52,6 +52,17 @@ if [ -f /bt/bluetooth.default.so ]; then
   echo ro.jbr.bluetooth=1 >>system/build.prop
   [ ! -f /bt/services.jar ] || cp /bt/services.jar system/framework/services.jar
 fi
+# native crashes leave /data/tombstones (crashd.c: 4.2.2's debuggerd has no arm64 backtrace)
+cp /o/debuggerd system/bin/debuggerd; chmod 755 system/bin/debuggerd
+printf '\nservice debuggerd /system/bin/debuggerd\n    class core\n' >>init.rc
+# shortcut: libraries and apps rebuilt after the base image (artifacts/devices/DEV/fixlib) until the next base build; delete them then
+for f in /o/fixlib/*.so; do [ ! -f $f ] || { cp $f system/lib/; chmod 644 system/lib/${f##*/}; }; done
+for f in /o/fixlib/*.apk; do [ ! -f $f ] || { cp $f system/app/; chmod 644 system/app/${f##*/}; }; done
+if [ -f /o/fixlib/bin/keystore ]; then
+  cp /o/fixlib/bin/keystore system/bin/; mkdir -p system/lib/hw; cp /o/fixlib/hw/*.so system/lib/hw/; chmod 755 system/bin/keystore; chmod 644 system/lib/hw/keystore.default.so
+fi
+# a base built before rom/image/framework.rc had the key store
+grep -q '^service keystore' init.rc || [ ! -f system/bin/keystore ] || printf '\non init\n    mkdir /data/misc/keystore 0700 keystore keystore\n\nservice keystore /system/bin/keystore /data/misc/keystore\n    class core\n    user keystore\n    group keystore drmrpc\n    socket keystore stream 666\n' >>init.rc
 # no disk: /data lives in RAM; SurfaceFlinger and adbd wait for devsetup.sh and gadget.sh
 sed -i -e 's|^    mount ext4 /dev/block/vda .*|    mount tmpfs tmpfs /data nosuid nodev|' \
   -e 's|^service surfaceflinger /system/bin/surfaceflinger$|&\n    disabled|' -e 's|^service adbd /sbin/adbd$|&\n    disabled|' init.rc

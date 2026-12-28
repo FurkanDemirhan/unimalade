@@ -62,7 +62,7 @@ Karttaki `jbr-backup` klasörünü daha sonra bilgisayarınıza kopyalayın. `ef
 ## 5. Unimalade'i kurma
 1. **install zip from SD card** seçin, sonra zip dosyasını seçin.
 2. Zip dosyasının imzalı olmadığını söyler. Dosyayı bizim sürümler sayfamızdan indirdiyseniz **Yes** seçin.
-3. Bekleyin. Yaklaşık 10 dakika sürer. Pili çıkarmayın.
+3. Bekleyin. Yaklaşık 5 dakika sürer. Pili çıkarmayın.
 4. Sonunda **"Done. Unimalade is installed."** yazar.
 5. **wipe data (keeps internal storage)** seçin. Bu yapılmazsa telefon açılmayabilir.
 6. **reboot system now** seçin. İlk açılış birkaç dakika sürer.

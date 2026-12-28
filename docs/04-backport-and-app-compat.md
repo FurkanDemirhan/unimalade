@@ -374,3 +374,7 @@ Result and cost table: `docs/subagents/reviews/platform-attrs-result.md`; rankin
 | HEAP-J7 | J7 image: `dalvik.vm.heapgrowthlimit` 64m → 128m (320 dpi, 2 GB). Very large pictures still fail (bitmaps are in the Java heap) | RAM: up to 64 MB more per app before it fails; size, boot: none |
 | BT-A64 | Bluetooth 4.0 stack of 4.2.2 on arm64 (Broadcom), J7; `SystemServer` starts the service on `ro.jbr.bluetooth=1` | size about 2.4 MB; RAM and boot: not measured (one more process when on) |
 | NET-A64 | `iptables`, `ip6tables`, `mdnsd` for arm64: firewall, data counting, NSD daemon | size about 1 MB; boot, RAM: not measured |
+| STATUS-LP64 | 64 bit: `status_t` codes `UNKNOWN_ERROR`, `BAD_TYPE`, `FAILED_TRANSACTION`, `FDS_NOT_ALLOWED` (and audio's NBAIO codes) are negative again, as on 32 bit and in newer AOSP. Before: crashes on failed resource lookups; `== FAILED_TRANSACTION` never true (no `TransactionTooLargeException`) | none |
+| KEYSTORE-A64 | `keystore` daemon and software keymaster for arm64 (they were missing: Security settings crashed, apps had no `KeyStore`) | size about 60 KB; RAM: one small process; boot: not measured |
+| NOPHONE-SETTINGS | Settings on an image without the phone app: no Mobile networks row, About > Status opens; also Storage with a fixed volume, Add a language, licenses (no crash). **`aosp-art`, built into `Settings.apk` on the J7** | none |
+

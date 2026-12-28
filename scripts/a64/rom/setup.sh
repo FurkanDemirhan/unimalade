@@ -59,6 +59,8 @@ if [ -s $C/converted-cxx.txt ]; then
   for f in $(cd $C && find . -type f \( -name '*.cpp' -o -name '*.cc' -o -name '*.c' \) ! -path './out*' | sed 's|^\./||'); do
     cmp -s /w/aosp-art/$f $C/$f && continue
     grep -qx "$f" $A/converted && continue
+    # a cache older than the source would put the old file back over newer changes (androidfw lost a whole feature that way)
+    [ ! /w/aosp-art/$f -nt $C/$f ] || { echo "setup.sh: $C/$f is older than aosp-art: run scripts/a64/rom/java.sh (or set M4=)"; exit 1; }
     diff -u /w/aosp-art/$f $C/$f > /tmp/conv.diff || patch -s --no-backup-if-mismatch /aosp/$f < /tmp/conv.diff
     echo "$f" >> $A/converted
   done

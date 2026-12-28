@@ -4,6 +4,19 @@ import re
 import sys
 
 FIXES = [
+    # status_t errors written as 0x8000000x are POSITIVE on LP64 (the enum becomes 64 bit): a ssize_t "return BAD_TYPE" was taken
+    # for an offset (Settings died in ResTable on opening the Wi-Fi dialog), and "err == UNKNOWN_ERROR" was never true
+    ("frameworks/native/include/utils/Errors.h", "UNKNOWN_ERROR       = 0x80000000,", "UNKNOWN_ERROR       = (-2147483647-1),"),
+    ("frameworks/native/include/utils/Errors.h", "BAD_TYPE            = 0x80000001,", "BAD_TYPE            = (-2147483647-1) + 1,"),
+    ("frameworks/native/include/utils/Errors.h", "FAILED_TRANSACTION  = 0x80000002,", "FAILED_TRANSACTION  = (-2147483647-1) + 2,"),
+    ("frameworks/native/include/utils/Errors.h", "FDS_NOT_ALLOWED     = 0x80000007,", "FDS_NOT_ALLOWED     = (-2147483647-1) + 7,"),
+    # the same for audio's non-blocking I/O, whose codes are returned as frame counts (ssize_t)
+    ("frameworks/av/include/media/nbaio/NBAIO.h", "NEGOTIATE    = 0x80000010,", "NEGOTIATE    = (-2147483647-1) + 0x10,"),
+    ("frameworks/av/include/media/nbaio/NBAIO.h", "OVERRUN      = 0x80000011,", "OVERRUN      = (-2147483647-1) + 0x11,"),
+    ("frameworks/av/include/media/nbaio/NBAIO.h", "UNDERRUN     = 0x80000012,", "UNDERRUN     = (-2147483647-1) + 0x12,"),
+    # char-backed command codes into int8_t arrays: an error in C++11 (gcc 4.9), a warning in the 2012 build
+    ("system/security/keystore/Android.mk", "-Wall -Wextra -Werror\nLOCAL_SRC_FILES := keystore.cpp", "-Wall -Wextra -Werror -Wno-narrowing\nLOCAL_SRC_FILES := keystore.cpp"),
+    ("system/security/keystore/Android.mk", "-Wall -Wextra -Werror\nLOCAL_SRC_FILES := keystore_client.cpp", "-Wall -Wextra -Werror -Wno-narrowing\nLOCAL_SRC_FILES := keystore_client.cpp"),
     # libjpeg's fast copy reads "UINT32" as long: 8 bytes on 64 bit (Bitmap.compress(JPEG) overran the heap and crashed)
     ("external/jpeg/jccolor.c", "typedef unsigned long UINT32;", "typedef unsigned int UINT32;"),
     # FLAC is configured with 32-bit pointers: its aligned allocations lost the upper half

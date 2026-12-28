@@ -4,8 +4,9 @@ BB=/w/tools/busybox
 F=/w/fx
 
 sparse() {  # raw -> android sparse (raw, fill and don't-care chunks), like make_ext4fs output
-python3 - "$1" "$2" <<'PY'
+python3 - "$1" "$2" "$3" <<'PY'
 import struct, sys
+X = b"\0" * (4 if sys.argv[3] else 0)    # samsung: 4 more bytes in every header, as in the real I8200QJVUAOI1 firmware
 data = open(sys.argv[1], 'rb').read(); B = 4096; chunks = []
 for i in range(0, len(data), B):
     b = data[i:i+B]
@@ -19,9 +20,9 @@ for i in range(0, len(data), B):
     else:
         chunks.append([kind, 1, bytearray(body)])
 with open(sys.argv[2], 'wb') as f:
-    f.write(struct.pack('<IHHHHIIII', 0xed26ff3a, 1, 0, 28, 12, B, len(data) // B, len(chunks), 0))
+    f.write(struct.pack('<IHHHHIIII', 0xed26ff3a, 1, 0, 28 + len(X), 12 + len(X), B, len(data) // B, len(chunks), 0) + X)
     for kind, n, body in chunks:
-        f.write(struct.pack('<HHII', kind, 0, n, 12 + len(body))); f.write(body)
+        f.write(struct.pack('<HHII', kind, 0, n, 12 + len(X) + len(body)) + X); f.write(body)
 PY
 }
 mkfsimg() {  # file sizeMB
@@ -55,7 +56,7 @@ if [ "$1" = fixtures ]; then
             for p in $PATHS "$ODD"; do t="/tmp/m/${p#system/}"; head -c "$(stat -c %s "$t")" /dev/zero | dd of="$t" conv=notrunc 2>/dev/null; done
         fi
         head -c 200000 /dev/urandom > /tmp/m/lib/ours.so
-        umount /tmp/m; sparse /tmp/$1.raw $F/$1.img
+        umount /tmp/m; sparse /tmp/$1.raw $F/$1.img "$([ $1 != stock ] || echo samsung)"
     }
     image stock "ro.build.display.id=STOCK" no
     image free "ro.jbr.compat.maxminsdk=29" blank
