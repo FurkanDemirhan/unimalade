@@ -67,14 +67,24 @@ def over(dst, src, cover):
 
 def png(path, w, h, layers, marks=None):
     """layers: (inside(x, y) -> bool, colour), painted in order with 4x4 supersampling.
-    marks: (stretch_x, stretch_y, content_x, content_y) half open ranges; makes a nine-patch."""
+    marks: (stretch_x, stretch_y, content_x, content_y) half open ranges; makes a nine-patch.
+    Coordinates are hdpi pixels. Written twice: drawable-hdpi, and at 2/3 size into drawable/ (= mdpi), which aapt
+    keeps whatever densities a product asks for; with hdpi alone an mdpi product lost the bitmaps and the look crashed."""
+    render('drawable-hdpi', path, w, h, 1.0, layers, marks)
+    k = 1.5
+    if marks:   # outwards, so that no range becomes empty
+        marks = tuple((int(r[0] / k), -int(-r[1] // k)) for r in marks)
+    render('drawable', path, max(1, int(round(w / k))), max(1, int(round(h / k))), k, layers, marks)
+    drawables.append(path)
+
+def render(folder, path, w, h, k, layers, marks):
     rows = []
     for y in range(h):
         row = []
         for x in range(w):
             p = (0, 0, 0, 0)
             for inside, col in layers:
-                n = sum(1 for i in range(4) for j in range(4) if inside(x + (i + .5) / 4, y + (j + .5) / 4))
+                n = sum(1 for i in range(4) for j in range(4) if inside((x + (i + .5) / 4) * k, (y + (j + .5) / 4) * k))
                 if n:
                     p = over(p, col, n / 16.0)
             row.append(p)
@@ -89,11 +99,10 @@ def png(path, w, h, layers, marks=None):
         w, h = w + 2, h + 2
     raw = b''.join(b'\0' + bytes(v for p in r for v in p) for r in rows)
     chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-    p = RES + '/drawable-hdpi/' + path + ('.9.png' if marks else '.png')
+    p = RES + '/' + folder + '/' + path + ('.9.png' if marks else '.png')
     os.makedirs(os.path.dirname(p), exist_ok=True)
     open(p, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
                         + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
-    drawables.append(path)
 
 def circle(cx, cy, r):
     return lambda x, y: (x - cx) ** 2 + (y - cy) ** 2 <= r * r

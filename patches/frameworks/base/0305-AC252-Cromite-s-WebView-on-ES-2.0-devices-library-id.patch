@@ -1,0 +1,217 @@
+From ef60ed2d4bebea73e0c3820e30fb16729777e40f Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Mon, 28 Dec 2026 00:51:52 +0300
+Subject: [PATCH] AC252: Cromite's WebView on ES 2.0 devices, library id per
+ table
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Icaf63fa7de28334efd8d6d183ee0ffefa52ff4c0
+---
+ core/java/android/webkit/WebViewFactory.java  | 30 +++++++++++++++++++
+ core/jni/android_util_AssetManager.cpp        |  8 ++---
+ include/androidfw/ResourceTypes.h             | 18 +++++------
+ libs/androidfw/ResourceTypes.cpp              |  6 ++--
+ .../server/pm/PackageManagerService.java      |  6 ++++
+ 5 files changed, 51 insertions(+), 17 deletions(-)
+
+diff --git a/core/java/android/webkit/WebViewFactory.java b/core/java/android/webkit/WebViewFactory.java
+index e9bc2b39..07afd96f 100644
+--- a/core/java/android/webkit/WebViewFactory.java
++++ b/core/java/android/webkit/WebViewFactory.java
+@@ -33,7 +33,9 @@ import android.util.Log;
+ 
+ import dalvik.system.PathClassLoader;
+ 
++import java.lang.reflect.Field;
+ import java.lang.reflect.Method;
++import java.lang.reflect.Modifier;
+ 
+ /**
+  * Top level factory, used creating all the main WebView implementation classes.
+@@ -180,6 +182,7 @@ public final class WebViewFactory {
+             WebViewFactoryProvider provider = (WebViewFactoryProvider) c
+                     .getMethod("create", WebViewDelegate.class)
+                     .invoke(null, new WebViewDelegate());
++            jbrProviderSwitches(loader);   // after create(), which reads the command line
+             Log.i(LOGTAG, "Loaded " + packageName + " version " + info.versionName);
+             return provider;
+         } catch (Throwable t) {
+@@ -191,6 +194,33 @@ public final class WebViewFactory {
+         }
+     }
+ 
++    // jbr [AC252]: Cromite's WebView is built to abort when Chromium's dangling-pointer detector
++    // reports one (Chrome releases do not run it). Without GL ES 3.0 (GT-I8200) its start-up leaves
++    // one behind: SIGBUS in every app. Hardware drawing itself works on ES 2.0.
++    // org.chromium.base.CommandLine keeps its name, its members do not: found by their types.
++    private static void jbrProviderSwitches(ClassLoader loader) {
++        try {
++            Class<?> c = Class.forName("org.chromium.base.CommandLine", true, loader);
++            Object line = null;
++            for (Field f : c.getDeclaredFields()) {
++                if (f.getType() == c && Modifier.isStatic(f.getModifiers())) {
++                    f.setAccessible(true);
++                    line = f.get(null);
++                }
++            }
++            for (Method m : c.getDeclaredMethods()) {
++                Class<?>[] p = m.getParameterTypes();
++                if (!Modifier.isStatic(m.getModifiers()) && m.getReturnType() == void.class
++                        && p.length == 2 && p[0] == String.class && p[1] == String.class) {
++                    m.setAccessible(true);   // appendSwitchWithValue
++                    m.invoke(line, "disable-features", "PartitionAllocDanglingPtr");
++                }
++            }
++        } catch (Throwable t) {
++            Log.w(LOGTAG, "Cannot set the provider's switches", t);
++        }
++    }
++
+     // TODO: This allows us to have the legacy and Chromium WebView coexist for development
+     // and side-by-side testing. After transition, remove this when no longer required.
+     private static WebViewFactoryProvider loadChromiumProvider() {
+diff --git a/core/jni/android_util_AssetManager.cpp b/core/jni/android_util_AssetManager.cpp
+index 4bc6fca2..486a5840 100644
+--- a/core/jni/android_util_AssetManager.cpp
++++ b/core/jni/android_util_AssetManager.cpp
+@@ -1056,7 +1056,7 @@ static jboolean android_content_AssetManager_applyStyle(JNIEnv* env, jobject cla
+         config.density = 0;
+ 
+         // Skip through XML attributes until the end or the next possible match.
+-        while (ix < NX && jbrAttrOrder(curIdent) > jbrAttrOrder(curXmlAttr)) {
++        while (ix < NX && res.jbrAttrOrder(curIdent) > res.jbrAttrOrder(curXmlAttr)) {
+             ix++;
+             curXmlAttr = xmlParser->getAttributeNameResID(ix);
+         }
+@@ -1071,7 +1071,7 @@ static jboolean android_content_AssetManager_applyStyle(JNIEnv* env, jobject cla
+         }
+ 
+         // Skip through the style values until the end or the next possible match.
+-        while (styleEnt < endStyleEnt && jbrAttrOrder(curIdent) > jbrAttrOrder(styleEnt->map.name.ident)) {
++        while (styleEnt < endStyleEnt && res.jbrAttrOrder(curIdent) > res.jbrAttrOrder(styleEnt->map.name.ident)) {
+             styleEnt++;
+         }
+         // Retrieve the current style attribute if it matches, and step to next.
+@@ -1087,7 +1087,7 @@ static jboolean android_content_AssetManager_applyStyle(JNIEnv* env, jobject cla
+         }
+ 
+         // Skip through the default style values until the end or the next possible match.
+-        while (defStyleEnt < endDefStyleEnt && jbrAttrOrder(curIdent) > jbrAttrOrder(defStyleEnt->map.name.ident)) {
++        while (defStyleEnt < endDefStyleEnt && res.jbrAttrOrder(curIdent) > res.jbrAttrOrder(defStyleEnt->map.name.ident)) {
+             defStyleEnt++;
+         }
+         // Retrieve the current default style attribute if it matches, and step to next.
+@@ -1249,7 +1249,7 @@ static jboolean android_content_AssetManager_retrieveAttributes(JNIEnv* env, job
+         config.density = 0;
+ 
+         // Skip through XML attributes until the end or the next possible match.
+-        while (ix < NX && jbrAttrOrder(curIdent) > jbrAttrOrder(curXmlAttr)) {
++        while (ix < NX && res.jbrAttrOrder(curIdent) > res.jbrAttrOrder(curXmlAttr)) {
+             ix++;
+             curXmlAttr = xmlParser->getAttributeNameResID(ix);
+         }
+diff --git a/include/androidfw/ResourceTypes.h b/include/androidfw/ResourceTypes.h
+index 6fa40716..f87457da 100644
+--- a/include/androidfw/ResourceTypes.h
++++ b/include/androidfw/ResourceTypes.h
+@@ -622,9 +622,6 @@ struct ResXMLTree_attribute
+ // per-library ids and Android's lookup table when a second one appears.
+ #define JBR_LIB_PACKAGE_ID 0x02
+ 
+-// Set once a library that was built as an application (0x7f) is loaded.
+-extern bool gJbrLibraryBuiltAsApp;
+-
+ // Resource id of a reference inside the library itself (0x00TTEEEE or 0x7fTTEEEE, type not 0)
+ // -> 0x02TTEEEE. Only used on the library's own tables and XML files.
+ inline uint32_t jbrLibId(uint32_t id) {
+@@ -632,13 +629,6 @@ inline uint32_t jbrLibId(uint32_t id) {
+             ? (id & 0x00ffffff) | (JBR_LIB_PACKAGE_ID << 24) : id;
+ }
+ 
+-// aapt sorted attributes as 0x00 (library) before 0x01 (framework); every merge of attribute
+-// lists compares with this so that order still holds after the id became 0x02.
+-// A library built as 0x7f was sorted after the framework, where 0x02 is too: nothing to undo.
+-inline uint32_t jbrAttrOrder(uint32_t id) {
+-    return (id >> 24) == JBR_LIB_PACKAGE_ID && !gJbrLibraryBuiltAsApp ? id & 0x00ffffff : id;
+-}
+-
+ inline void jbrFixLibValue(Res_value* v) {   // host byte order
+     if (v->dataType == Res_value::TYPE_DYNAMIC_REFERENCE) {
+         v->dataType = Res_value::TYPE_REFERENCE;
+@@ -1333,6 +1323,13 @@ public:
+     bool jbrIsLibrary(void* cookie) const;
+     // jbr [AC250]: tables added while this is set belong to a shared library, whatever their id
+     void jbrSetAddingLibrary(bool adding) { mJbrAddingLibrary = adding; }
++    // aapt sorted attributes as 0x00 (library) before 0x01 (framework); every merge of attribute
++    // lists compares with this so that order still holds after the id became 0x02.
++    // A library built as 0x7f was sorted after the framework, where 0x02 is too: nothing to undo.
++    // [AC252] Per table: a process may hold libraries of both kinds (the self-test does).
++    uint32_t jbrAttrOrder(uint32_t id) const {
++        return (id >> 24) == JBR_LIB_PACKAGE_ID && !mJbrLibraryBuiltAsApp ? id & 0x00ffffff : id;
++    }
+ 
+     status_t getError() const;
+ 
+@@ -1621,6 +1618,7 @@ private:
+     struct bag_set;
+ 
+     bool mJbrAddingLibrary;
++    bool mJbrLibraryBuiltAsApp;     // [AC252] this table's library was built as 0x7f
+ 
+     status_t add(const void* data, size_t size, void* cookie,
+                  Asset* asset, bool copyData, const Asset* idmap);
+diff --git a/libs/androidfw/ResourceTypes.cpp b/libs/androidfw/ResourceTypes.cpp
+index 8764a51d..3e74d9de 100644
+--- a/libs/androidfw/ResourceTypes.cpp
++++ b/libs/androidfw/ResourceTypes.cpp
+@@ -2730,12 +2730,11 @@ void ResTable::Theme::dumpToLog() const
+     }
+ }
+ 
+-bool gJbrLibraryBuiltAsApp = false;   // jbr [AC250]
+-
+ ResTable::ResTable()
+     : mError(NO_INIT)
+ {
+     mJbrAddingLibrary = false;
++    mJbrLibraryBuiltAsApp = false;
+     memset(&mParams, 0, sizeof(mParams));
+     memset(mPackageMap, 0, sizeof(mPackageMap));
+     //ALOGI("Creating ResTable %p\n", this);
+@@ -2745,6 +2744,7 @@ ResTable::ResTable(const void* data, size_t size, void* cookie, bool copyData)
+     : mError(NO_INIT)
+ {
+     mJbrAddingLibrary = false;
++    mJbrLibraryBuiltAsApp = false;
+     memset(&mParams, 0, sizeof(mParams));
+     memset(mPackageMap, 0, sizeof(mPackageMap));
+     add(data, size, cookie, copyData);
+@@ -5110,7 +5110,7 @@ status_t ResTable::parsePackage(const ResTable_package* const pkg,
+     uint32_t id = idmap_id != 0 ? idmap_id : dtohl(pkg->id);
+     // jbr [AC239]: a shared library. [AC250]: or an application package added as one
+     if (id == 0 || (id == 0x7f && mJbrAddingLibrary)) {
+-        if (id == 0x7f) gJbrLibraryBuiltAsApp = true;
++        if (id == 0x7f) mJbrLibraryBuiltAsApp = true;
+         const size_t idx = mPackageMap[JBR_LIB_PACKAGE_ID];
+         char16_t libName[sizeof(pkg->name)/sizeof(char16_t)];
+         strcpy16_dtoh(libName, pkg->name, sizeof(pkg->name)/sizeof(char16_t));
+diff --git a/services/java/com/android/server/pm/PackageManagerService.java b/services/java/com/android/server/pm/PackageManagerService.java
+index 94dc4dd5..3a76cbcd 100644
+--- a/services/java/com/android/server/pm/PackageManagerService.java
++++ b/services/java/com/android/server/pm/PackageManagerService.java
+@@ -9386,6 +9386,12 @@ public class PackageManagerService extends IPackageManager.Stub {
+                 mContext.getContentResolver(),
+                 android.provider.Settings.Global.COMPATIBILITY_MODE, 1) == 1;
+         PackageParser.setCompatibilityModeEnabled(compatibilityModeEnabled);
++        // jbr [AC252]: apps load the WebView provider's dex (WebViewFactory.PROVIDER_PACKAGE) themselves and may
++        // not write the dex cache, so compile it here or they interpret it. GT-I8200: 6 s, once per new image.
++        // shortcut: switched on at run time it is interpreted until the next restart.
++        if (SystemProperties.getBoolean("persist.sys.jbr_webview", false)) {
++            performDexOpt("com.android.webview");
++        }
+         if (DEBUG_SETTINGS) {
+             Log.d(TAG, "compatibility mode:" + compatibilityModeEnabled);
+         }
+-- 
+2.56.1
+

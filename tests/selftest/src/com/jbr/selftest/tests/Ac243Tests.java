@@ -57,7 +57,9 @@ public class Ac243Tests {
                 assertTrue("switch off: full screen " + screen, screen.top == 0);
                 return;
             }
-            assertEquals("frame", new Rect(0, 38, 480, 419), screen);
+            // jbr [AC251]: the app has the window less the 32 dp caption
+            int caption = (int) (32 * android.content.res.Resources.getSystem().getDisplayMetrics().density + 0.5f);
+            assertEquals("frame", new Rect(0, 38 + caption, 480, 419), screen);
             int id = taskId();
             sh("am task resize " + id + " full");
             Thread.sleep(5000);
@@ -66,7 +68,7 @@ public class Ac243Tests {
             Thread.sleep(5000);
             Rect small = frame();
             assertTrue("kept reachable and at least 220 dp: " + small, small.width() >= 300
-                    && small.height() >= 300 && small.left >= 0 && small.top >= 30);
+                    && small.height() >= 300 - caption && small.left >= 0 && small.top >= 30);
         } finally {
             sh("am force-stop " + APP);
         }

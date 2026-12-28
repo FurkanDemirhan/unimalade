@@ -1,0 +1,154 @@
+From eb4ae3a84e550884b6328a51cc479a4284b36853 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Mon, 28 Dec 2026 01:48:59 +0300
+Subject: [PATCH] AC251: window frame, split screen, taskbar and settings, off
+ by default; Ten pictures for every density
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Id61c495472d5768ffd0088dff668c6166274f2e7
+---
+ src/com/android/settings/JbrFeaturePrefs.java | 27 ++++++++++++++++++-
+ src/com/android/settings/JbrGlyph.java        |  7 ++++-
+ src/com/android/settings/JbrPages.java        | 18 ++++++++++---
+ src/com/android/settings/JbrSettings.java     |  4 +--
+ 4 files changed, 49 insertions(+), 7 deletions(-)
+
+diff --git a/src/com/android/settings/JbrFeaturePrefs.java b/src/com/android/settings/JbrFeaturePrefs.java
+index 2ec5142..cf996c0 100644
+--- a/src/com/android/settings/JbrFeaturePrefs.java
++++ b/src/com/android/settings/JbrFeaturePrefs.java
+@@ -159,7 +159,10 @@ final class JbrFeaturePrefs {
+         if (item.kind == JbrPages.PROP) {
+             return toggle(item, new Store() {
+                 public boolean get() { return SystemProperties.getBoolean(key, false); }
+-                public void set(boolean on) { SystemProperties.set(key, on ? "1" : "0"); }
++                public void set(boolean on) {
++                    SystemProperties.set(key, on ? "1" : "0");
++                    if (key.equals("persist.sys.jbr_windows")) refreshWindows();   // jbr [AC251]: the taskbar
++                }
+                 public void clear() { set(false); }
+             });
+         }
+@@ -282,6 +285,16 @@ final class JbrFeaturePrefs {
+         return p;
+     }
+ 
++    // jbr [AC251]
++    private static void refreshWindows() {
++        try {
++            android.app.ActivityManagerNative.getDefault().jbrWindowTask(-1,
++                    android.app.IActivityManager.JBR_WINDOW_REFRESH);
++        } catch (RemoteException e) {
++            // the system is going down
++        }
++    }
++
+     private Preference special(final JbrPages.Item item) {
+         final String key = item.key;
+         if (key.equals("persist.sys.jbr_look")) return look();
+@@ -290,6 +303,18 @@ final class JbrFeaturePrefs {
+             return schedule(key, item.title);
+         }
+         if (key.equals("display_density")) return displaySize();
++        if (key.equals("jbr_taskbar")) {   // jbr [AC251]
++            final Text stored = system(key);
++            return list(item.title, new CharSequence[] { "On large screens", "Always", "Never" },
++                    new CharSequence[] { "0", "1", "2" }, "0", new Text() {
++                        public String get() { return stored.get(); }
++                        public void set(String value) { stored.set(value); refreshWindows(); }
++                    });
++        }
++        if (key.equals("jbr_window_size")) {   // jbr [AC251]: an app keeps the size you last gave it
++            return list(item.title, new CharSequence[] { "Small", "Medium", "Large" },
++                    new CharSequence[] { "1", "0", "2" }, "0", system(key));
++        }
+         if (key.equals("jbr_sb_clock")) {
+             return list(item.title, new CharSequence[] { "Left", "Centre", "Right" }, new CharSequence[] { "0", "1", "2" },
+                     "0", system(key));
+diff --git a/src/com/android/settings/JbrGlyph.java b/src/com/android/settings/JbrGlyph.java
+index fb753c1..52bebac 100644
+--- a/src/com/android/settings/JbrGlyph.java
++++ b/src/com/android/settings/JbrGlyph.java
+@@ -13,7 +13,7 @@ import android.graphics.drawable.Drawable;
+  * 24 x 24 grid. Drawn in pixels: hardware drawing would stretch small textures of a scaled canvas.
+  */
+ final class JbrGlyph extends Drawable {
+-    static final int MARK = 0, STATUS_BAR = 1, QUICK_SETTINGS = 2, NOTIFICATIONS = 3, GESTURES = 4;
++    static final int MARK = 0, STATUS_BAR = 1, QUICK_SETTINGS = 2, NOTIFICATIONS = 3, GESTURES = 4, WINDOWS = 5;
+ 
+     private final int mKind;
+     private final int mSize;
+@@ -75,6 +75,11 @@ final class JbrGlyph extends Drawable {
+             mPath.close();
+             path(canvas);
+             canvas.drawCircle(12 * k, 20.5f * k, 1.8f * k, p);
++        } else if (mKind == WINDOWS) {   // two windows, one over the other
++            p.setStyle(Paint.Style.STROKE);
++            canvas.drawRect(3 * k, 3 * k, 15 * k, 14 * k, p);
++            p.setStyle(Paint.Style.FILL);
++            canvas.drawRect(9 * k, 10 * k, 21 * k, 21 * k, p);
+         } else {   // gestures: a finger's touch and the way it goes up
+             p.setStyle(Paint.Style.FILL);
+             canvas.drawCircle(12 * k, 18 * k, 3.5f * k, p);
+diff --git a/src/com/android/settings/JbrPages.java b/src/com/android/settings/JbrPages.java
+index 4e65fc3..1b651b0 100644
+--- a/src/com/android/settings/JbrPages.java
++++ b/src/com/android/settings/JbrPages.java
+@@ -11,14 +11,15 @@ final class JbrPages {
+     /** kinds: Settings.System / Settings.Global / system property switch, and everything built by hand. */
+     static final int SYSTEM = 0, GLOBAL = 1, PROP = 2, SPECIAL = 3;
+ 
+-    static final String[] IDS = { "look", "statusbar", "qs", "lockscreen", "notifications", "gestures", "sound",
++    static final String[] IDS = { "look", "statusbar", "qs", "lockscreen", "notifications", "gestures", "windows", "sound",
+             "apps", "privacy", "battery", "system", "about" };
+     static final String[] TITLES = { "Look", "Status bar", "Quick Settings", "Lock screen", "Notifications",
+-            "Gestures and buttons", "Sound and volume", "Apps and compatibility", "Privacy and permissions",
++            "Gestures and buttons", "Windows", "Sound and volume", "Apps and compatibility", "Privacy and permissions",
+             "Battery and performance", "System and updates", "About" };
+     static final String[] SUMMARIES = { "Holo or Ten, colours, screen size", "Clock, battery, icons",
+             "Tiles and how the panel opens", "Clock, shortcuts, notifications", "Banners, groups, order",
+-            "Menu key, swipes, recent apps", "Volume keys, Do not disturb, captions",
++            "Menu key, swipes, recent apps",
++            "Split screen and app windows", "Volume keys, Do not disturb, captions",
+             "Older and newer apps, default apps", "App permissions, DNS, clipboard",
+             "Battery saver, deep sleep, speed", "Network, files, developer, reset", "Version, licences, credits" };
+ 
+@@ -165,6 +166,17 @@ final class JbrPages {
+         x("volume_shortcut", "Volume keys shortcut", "Hold both volume keys to turn a service on or off.");
+         add(GLOBAL, "jbr_a11y_button", "Accessibility button", "A button for the service chosen above. Drag to move it.");
+ 
++        page("windows");
++        add(PROP, "persist.sys.jbr_windows", "Split screen and windows", "Hold an app in recent apps for \"Split "
++                + "screen\" or \"Window\". With a keyboard: Alt+F4 closes, the Windows key with the arrows moves "
++                + "windows.");
++        x("jbr_taskbar", "Taskbar", null).dep("persist.sys.jbr_windows");
++        section("Open with");
++        s("jbr_split_recents_key", "Hold Recents for split screen", "Hold the Recents button to split the screen or "
++                + "to leave split screen.").def(1).dep("persist.sys.jbr_windows");
++        section("New windows");
++        x("jbr_window_size", "Size of new windows", null).dep("persist.sys.jbr_windows");
++
+         page("sound");
+         section("Volume");
+         s("jbr_volume_expand", "Expandable volume panel", "Set media, ring and alarm from the volume popup.");
+diff --git a/src/com/android/settings/JbrSettings.java b/src/com/android/settings/JbrSettings.java
+index 30aa241..771150e 100644
+--- a/src/com/android/settings/JbrSettings.java
++++ b/src/com/android/settings/JbrSettings.java
+@@ -46,11 +46,11 @@ public class JbrSettings extends PreferenceFragment {
+     // same order as JbrPages.IDS; jbr [AC229]: a negative value is an own glyph (-kind of JbrGlyph)
+     private static final int[] ICONS = { R.drawable.ic_settings_display, -JbrGlyph.STATUS_BAR,
+             -JbrGlyph.QUICK_SETTINGS, R.drawable.ic_settings_security, -JbrGlyph.NOTIFICATIONS,
+-            -JbrGlyph.GESTURES, R.drawable.ic_settings_sound, R.drawable.ic_settings_applications,
++            -JbrGlyph.GESTURES, -JbrGlyph.WINDOWS, R.drawable.ic_settings_sound, R.drawable.ic_settings_applications,
+             R.drawable.ic_settings_location, R.drawable.ic_settings_battery, R.drawable.ic_settings_backup,
+             R.drawable.ic_settings_about };
+     private static final int[] COLORS = { 0xffb06000, 0xff1a73e8, 0xff12805c, 0xff0b8043, 0xffd01884, 0xff9334e6,
+-            0xff007b83, 0xffe8710a, 0xff4285f4, 0xff1e8e3e, 0xff5f6368, 0xff7b1fa2 };
++            0xff3f51b5, 0xff007b83, 0xffe8710a, 0xff4285f4, 0xff1e8e3e, 0xff5f6368, 0xff7b1fa2 };
+ 
+     private String mPage;
+     private JbrFeaturePrefs mPrefs;
+-- 
+2.56.1
+

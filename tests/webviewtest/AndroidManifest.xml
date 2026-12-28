@@ -2,6 +2,7 @@
 <!-- jbr [AC239]: one WebView page that reports what worked to logcat (tag WVTEST) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jbr.webviewtest">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="WebView test">
         <activity android:name=".Main" android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@android:style/Theme.Holo.Light.NoActionBar">
@@ -10,6 +11,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".Browse" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"
+                android:theme="@android:style/Theme.Holo.Light" />
         <activity android:name=".Cases" android:exported="true" android:theme="@android:style/Theme.Holo.Light.NoActionBar" />
     </application>
 </manifest>

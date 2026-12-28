@@ -3,7 +3,37 @@
 Decision (user, 2026-12-22): Cromite replaces both, instead of the Rust engine ([BROWSER-PLAN.md](BROWSER-PLAN.md)).
 Cromite is a GPL-3.0 Chromium fork. Phone: GT-I8200, ART image of 2026-12-22, 4.2.2 / kernel 3.4.5, ARMv7.
 
-**State: installed, does not start.** No page has been loaded, so rendering, memory in use and process survival are unmeasured.
+**State of the browser app: installed, does not start** (the WebView is another matter: section 0). No page has been loaded, so rendering, memory in use and process survival are unmeasured.
+
+## 0a. Per app, part of the image, updates (AC253, `artifacts/stage-sAC253/`)
+
+**The switch.** Settings > Unimalade > Apps and compatibility > **Web view**: "Old for all apps" (default), "Modern for
+chosen apps", "Modern for all apps", a note on cost and sandbox, and one switch per installed (not system) app. Which
+apps make a WebView can only be found by searching every APK's code, so all of them are listed. A changed app is
+force-stopped; a changed global choice counts from the next start of an app.
+- Store: `persist.sys.jbr_webview` (unset/`0`, `apps`, `true`) and `Settings.Global jbr_webview_apps` (comma list of
+  packages). Only the system can write either; an app cannot switch itself or others. Not one property per app: the
+  property area holds 247 and the phone already uses 202.
+- `WebViewFactory` reads them only when an app makes its first WebView. `com.android.browser` always keeps the old
+  engine (it casts to `WebViewClassic`).
+- The provider's dex is compiled at boot when the choice is not "old", and in the background when Settings turns it on.
+
+**In the image.** `device/samsung/goldenve3g/webview/Android.mk`: if `prebuilt/webview.apk` exists, the APK goes to
+`/system/app` (byte for byte) and the two libraries to `/system/lib`; otherwise nothing changes and the page says that
+no modern web view is installed. `scripts/dsh` mounts `artifacts/cromite-webview/phone` there, so the normal chain
+(`scripts/cycle/chain.sh`) picks it up: run `scripts/webview/package.sh` once before. `NOTICE` beside it puts the GPL-3.0
+text and the source offer into the ROM's licence page.
+
+**A new version.** Put the new APK in `artifacts/cromite-webview/dl/`, change the sha256 in `package.sh` (and `NOTICE`:
+version and source tag), run `package.sh`, then: check that `WebViewFactory.jbrProviderSwitches` still finds the
+command-line method, run `tests/webviewtest` on the phone, check the linker needs (section 1).
+
+**Update without a flash.** `package.sh` also writes `webview-update.apk` (same key, ARMv7 libraries inside). It installs
+as a normal app update over the image's provider (`adb install -r`); uninstalling it returns to the image's copy. An
+APK signed with any other key is refused (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+
+**The simulator cannot run it as built:** its software GL is ES 1 only and Chromium 153 crashes in its GPU thread
+(`--disable-gpu` does not help); it needs `scripts/gvm-glhost`.
 
 ## 0. Modern WebView proven on arm64; a ready ARMv7 library exists (AC250, 2026-12-27)
 
@@ -70,13 +100,71 @@ them as isolated processes of the WebView package, shared between the apps that 
 whole process. That needs the `externalService` backport in ActivityManager before it is a sandbox worth the name.
 The provider rules of `WebViewFactory` (system package only) are unchanged.
 
-### Phone (ARMv7): what is left
-1. Merge AC250; keep the property off; corpus with it off.
-2. Image step: same APK, `lib/` removed, signed with the release key, `lib/armeabi-v7a/libwebviewchromium.so` to
-   `/system/lib` (about 123 MB; SYSTEM is 1.49 GiB). `jbr-dlext` is already preloaded there.
-3. Unknown: GLES. The manifest asks for ES 3.0 and the phone has ES 2.0. If Chromium cannot draw with GL, give the view
-   a software layer (the `jbrNeedsSoftwareLayer()` path). Memory on 850 MB. `dex2oat` of this dex (2 MB, small).
-4. An own build (sections 3 and below) is only needed if the prebuilt library fails on the phone.
+### On the phone (GT-I8200, ARMv7, r167 + AC252 by bind mounts, 2026-12-28)
+
+**It draws.** `artifacts/stage-sAC252/` (not merged). Screenshots in `artifacts/scratch/ac252/`.
+
+- **GLES 2.0:** Chromium 153 has no supported ES 2 mode on Android (`ShouldFallbackToSWIfGLES3NotSupported()` is fixed
+  to true there, so compositor and info-collection contexts require ES 3; one log line each at start). No flag or
+  software layer is needed all the same: the hardware draw path (AwDrawFn over HWUI) works, raster is in software.
+  WebGL gives no context.
+- **The crash (SIGBUS in every app, thread Compositor):** Cromite's build aborts when Chromium's dangling-pointer
+  detector reports one, and the failed GL start leaves one behind. Chrome releases do not run the detector.
+  `WebViewFactory` now adds `--disable-features=PartitionAllocDanglingPtr` after the provider's `create()`
+  (members of `org.chromium.base.CommandLine` are renamed, so they are found by type: check this with every new APK).
+- **dex2oat:** apps load the provider's dex themselves and may not write `/data/dalvik-cache`, so they interpreted it
+  (cold first page 4.2 s, 76 MB PSS). `PackageManagerService.systemReady` now compiles it: 6.1 s on the phone, 6.1 MB
+  oat on `/data`. Switched on at run time, it is interpreted until the next restart.
+- **CPU and kernel:** NEON is present; nothing failed for lack of 3.4 system calls (no sandbox, so no seccomp);
+  no address-space trouble (process 1.1 GB virtual).
+- **Works:** local test pages (13 of 14 modern features), Wikipedia, Hacker News, MDN over HTTPS, scroll, alert /
+  confirm / prompt, keyboard input, back and forward, rotation, pause and resume, two and three WebViews, dialog,
+  transparent, ListView, hardware layer, trim memory and destroy.
+- **Memory short** (a page allocating 16 MB steps): background apps were killed first, then the app at about 700 MB,
+  by the low-memory killer; no native crash, the system stayed up.
+- **LibreTube:** three videos played (one with the stock WebView, two with the property on) without LibreTube making
+  any WebView, so the earlier `Symbol is not defined` failure did not occur and Cromite was **not** exercised by it.
+
+#### Numbers (one phone, a few runs: rough)
+
+| | stock WebKit | Cromite, compiled |
+|---|---|---|
+| local page, first view after `drop_caches` (`am start` to page finished) | 0.7-0.8 s | 1.9 and 4.2 s (two runs) |
+| local page, later starts | 0.3-0.4 s | 1.1-1.3 s |
+| PSS, one local page | 20-22 MB | 55 and 72 MB |
+| MemFree+Cached taken by that page (one sample) | 5 MB | 28 MB |
+| PSS, a long Wikipedia article | does not load ("Webpage not available") | 99 and 121 MB |
+| Wikipedia, first view / later (network) | - | 7.5-11 s / 5.6-6.2 s |
+| scroll, local page (frame interval median / p90) | 16.5 / 16.8 ms | 16.6 / 33 ms |
+| scroll, Wikipedia | - | 17-33 / 33-50 ms |
+
+`/system`: partition 1,557,504 KB (1.49 GiB), about 499 MB used now; the provider adds about 118 MB (APK 14 MB, library 104 MiB):
+there is room. `/data` gets 6 MB of oat.
+
+#### Security, plainly
+The WebView runs inside the app that shows the page. A page that breaks Chromium gets everything that app has: its
+logins, files and permissions. Android 8 and later put the page in a locked-down process; we do not. The stock WebKit
+of 2012 has no such wall either and 14 years of unfixed holes, so for web pages from outside Cromite 153 is still much
+the safer one, as long as somebody keeps updating it.
+
+#### Recommendation (2026-12-28)
+**Ship it in the image, off by default, and let the owner choose apps in Settings > Unimalade** (per-app list: not
+written; `WebViewFactory` today only knows on or off). Reasons on 1 GB: a trivial page costs 35-50 MB more and starts
+2 to 4 times slower, and many apps hold a WebView only for a licence page or an advert. A global switch can ship first.
+Make it the default for all apps only after a 32-bit corpus run with it on and some weeks of daily use.
+
+#### Packaging (release build)
+
+`scripts/webview/package.sh` makes `artifacts/cromite-webview/phone/{webview.apk, lib/*.so}` from the official APK
+(sha256 checked): `lib/` out, v1 signature with our own key, zipaligned. Image: `webview.apk` to `/system/app`
+(prebuilt, `LOCAL_CERTIFICATE := PRESIGNED`, not signed again by the build), the two libraries to `/system/lib`.
+**Not yet in any device makefile.** The key is `artifacts/keys/webview.{pk8,x509.pem}` (git-ignored, made on first use):
+every later provider must carry the same signature, so **the owner should keep a copy off this disk**. The AOSP test
+key is not used (anyone has it: they could sign an "update" of a system package that runs inside every app).
+
+#### Test by bind mounts (a reboot undoes all of it)
+`artifacts/scratch/ac252/on.sh` (APK over `/system/app`, library over `/system/vendor/lib`, the two native libraries),
+then with the framework stopped `on2.sh` (jars and boot image), `setprop persist.sys.jbr_webview true`.
 
 ## 1. Browser test on the phone (2026-12-22)
 

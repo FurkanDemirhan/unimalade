@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>running</title>
+<style>
+  body { margin: 0; font: 14px sans-serif; background: #fafafa; }
+  h1 { margin: 0; padding: 8px 12px; font-size: 20px; background: #3949ab; color: #fff; }
+  #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; }
+  .ok, .no { padding: 8px; border-radius: 8px; color: #fff; }
+  .ok { background: #2e7d32; }
+  .no { background: #c62828; }
+  .rows div { height: 60px; padding: 8px 12px; border-bottom: 1px solid #ccc; }
+</style>
+</head>
+<body>
+<h1>Modern JavaScript</h1>
+<div id="grid"></div>
+<p id="ua" style="padding: 0 8px; font-size: 11px"></p>
+<canvas id="gl" width="120" height="40" style="margin: 0 8px"></canvas>
+<div class="rows" id="rows"></div>
+<script>
+const results = [];
+const check = async (name, test) => {
+  let ok = false, note = '';
+  try { ok = !!(await test()); } catch (e) { note = ' ' + e.message; }
+  results.push(ok);
+  const d = document.createElement('div');
+  d.className = ok ? 'ok' : 'no';
+  d.textContent = name + note;
+  document.getElementById('grid').appendChild(d);
+  console.log(name + ': ' + (ok ? 'ok' : 'FAIL' + note));
+};
+(async () => {
+  await check('Symbol', () => typeof Symbol('a') === 'symbol');
+  await check('Promise', () => Promise.all([1, Promise.resolve(2)]).then(v => v[1] === 2));
+  await check('async/await', async () => (await new Promise(r => setTimeout(() => r(7), 20))) === 7);
+  await check('fetch', async () => (await (await fetch('data:text/plain,hello')).text()) === 'hello');
+  await check('CSS grid', () => getComputedStyle(document.getElementById('grid')).display === 'grid');
+  await check('?. ??', () => eval('({})?.a?.b ?? 3') === 3);
+  await check('BigInt', () => (2n ** 64n).toString() === '18446744073709551616');
+  await check('WebAssembly', async () => (await WebAssembly.instantiate(new Uint8Array([0,97,115,109,1,0,0,0]))).instance);
+  await check('class fields', () => eval('new (class { #x = 5; get x() { return this.#x } })().x') === 5);
+  await check('Intl', () => new Intl.NumberFormat('de-DE').format(1234.5) === '1.234,5');
+  await check('localStorage', () => (localStorage.setItem('k', 'v'), localStorage.getItem('k') === 'v'));
+  await check('crypto.subtle', async () => (await crypto.subtle.digest('SHA-256', new Uint8Array(1))).byteLength === 32);
+  await check('Worker', () => new Promise((r, f) => {
+    const w = new Worker(URL.createObjectURL(new Blob(['postMessage(1)'])));
+    w.onmessage = () => r(true); w.onerror = e => f(new Error(e.message));
+  }));
+  await check('WebGL', () => {
+    const g = document.getElementById('gl').getContext('webgl');
+    g.clearColor(1, 0.6, 0, 1); g.clear(g.COLOR_BUFFER_BIT);
+    return !g.isContextLost();
+  });
+  document.getElementById('ua').textContent = navigator.userAgent;
+  for (let i = 1; i <= 25; i++) document.getElementById('rows').insertAdjacentHTML('beforeend', `<div>row ${i}</div>`);
+  document.title = `modern ${results.filter(x => x).length}/${results.length}`;
+  console.log(document.title + ' done');
+})();
+</script>
+</body>
+</html>

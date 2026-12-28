@@ -936,3 +936,6 @@ Real regression: `com.eblan.launcher` crashed because `UserManager.isUserRunning
 - `adb shell` in a bare ramdisk: `ptmx` returns ENOENT until `devpts` is mounted.
 - A background loop started before `switch_root` keeps running in the deleted root: kill it first.
 - `zsh`/`set -e` trap: `diff` returns 1 and ends an `&&` chain that writes a patch.
+
+### 2026-12-28 — Settings crashes with the Ten look on mdpi builds (simulator only)
+"Resource is not a Drawable ... 0x1080386": the `jbr_ten_*` pictures exist only in `drawable-hdpi`; aapt drops them from products with `PRODUCT_AAPT_CONFIG` mdpi (qemu_arm; the arm64 and x86_64 targets are likely hit too). The phone is hdpi: not affected, light or dark. Fix comes with AC251 (hdpi kept in the mdpi products).

@@ -1,0 +1,3570 @@
+From 776cd1813ad2e5932137d6bed406029ecd7ecd8f Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Mon, 28 Dec 2026 01:48:59 +0300
+Subject: [PATCH] AC251: window frame, split screen, taskbar and settings, off
+ by default; Ten pictures for every density
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ifa6d0d64c1994a9a7a26af1a7c8212db13bf99ac
+---
+ cmds/am/src/com/android/commands/am/Am.java   |   11 +
+ .../android/app/ActivityManagerNative.java    |   21 +
+ core/java/android/app/ActivityThread.java     |   17 +-
+ core/java/android/app/IActivityManager.java   |   17 +
+ .../java/android/content/pm/ActivityInfo.java |    6 +
+ .../android/content/pm/PackageParser.java     |   15 +
+ core/java/android/view/WindowManager.java     |    3 +
+ core/res/res/drawable/jbr_ten_arc_large.png   |  Bin 0 -> 681 bytes
+ core/res/res/drawable/jbr_ten_arc_medium.png  |  Bin 0 -> 439 bytes
+ core/res/res/drawable/jbr_ten_arc_small.png   |  Bin 0 -> 192 bytes
+ .../drawable/jbr_ten_bar_bottom_dark.9.png    |  Bin 0 -> 102 bytes
+ .../drawable/jbr_ten_bar_bottom_light.9.png   |  Bin 0 -> 100 bytes
+ core/res/res/drawable/jbr_ten_bar_dark.9.png  |  Bin 0 -> 103 bytes
+ core/res/res/drawable/jbr_ten_bar_light.9.png |  Bin 0 -> 100 bytes
+ .../res/drawable/jbr_ten_check_off_dark.png   |  Bin 0 -> 144 bytes
+ .../res/drawable/jbr_ten_check_off_light.png  |  Bin 0 -> 142 bytes
+ .../drawable/jbr_ten_check_off_off_dark.png   |  Bin 0 -> 141 bytes
+ .../drawable/jbr_ten_check_off_off_light.png  |  Bin 0 -> 138 bytes
+ .../jbr_ten_check_off_pressed_dark.png        |  Bin 0 -> 306 bytes
+ .../jbr_ten_check_off_pressed_light.png       |  Bin 0 -> 305 bytes
+ .../res/drawable/jbr_ten_check_on_dark.png    |  Bin 0 -> 223 bytes
+ .../res/drawable/jbr_ten_check_on_light.png   |  Bin 0 -> 226 bytes
+ .../drawable/jbr_ten_check_on_off_dark.png    |  Bin 0 -> 227 bytes
+ .../drawable/jbr_ten_check_on_off_light.png   |  Bin 0 -> 217 bytes
+ .../jbr_ten_check_on_pressed_dark.png         |  Bin 0 -> 371 bytes
+ .../jbr_ten_check_on_pressed_light.png        |  Bin 0 -> 374 bytes
+ .../drawable/jbr_ten_edit_disabled_dark.9.png |  Bin 0 -> 118 bytes
+ .../jbr_ten_edit_disabled_light.9.png         |  Bin 0 -> 111 bytes
+ .../drawable/jbr_ten_edit_focused_dark.9.png  |  Bin 0 -> 123 bytes
+ .../drawable/jbr_ten_edit_focused_light.9.png |  Bin 0 -> 123 bytes
+ .../drawable/jbr_ten_edit_normal_dark.9.png   |  Bin 0 -> 118 bytes
+ .../drawable/jbr_ten_edit_normal_light.9.png  |  Bin 0 -> 117 bytes
+ core/res/res/drawable/jbr_ten_handle_left.png |  Bin 0 -> 245 bytes
+ .../res/drawable/jbr_ten_handle_middle.png    |  Bin 0 -> 287 bytes
+ .../res/res/drawable/jbr_ten_handle_right.png |  Bin 0 -> 230 bytes
+ .../res/res/drawable/jbr_ten_panel_dark.9.png |  Bin 0 -> 227 bytes
+ .../res/drawable/jbr_ten_panel_light.9.png    |  Bin 0 -> 226 bytes
+ .../res/drawable/jbr_ten_radio_off_dark.png   |  Bin 0 -> 237 bytes
+ .../res/drawable/jbr_ten_radio_off_light.png  |  Bin 0 -> 236 bytes
+ .../drawable/jbr_ten_radio_off_off_dark.png   |  Bin 0 -> 235 bytes
+ .../drawable/jbr_ten_radio_off_off_light.png  |  Bin 0 -> 226 bytes
+ .../jbr_ten_radio_off_pressed_dark.png        |  Bin 0 -> 413 bytes
+ .../jbr_ten_radio_off_pressed_light.png       |  Bin 0 -> 409 bytes
+ .../res/drawable/jbr_ten_radio_on_dark.png    |  Bin 0 -> 261 bytes
+ .../res/drawable/jbr_ten_radio_on_light.png   |  Bin 0 -> 261 bytes
+ .../drawable/jbr_ten_radio_on_off_dark.png    |  Bin 0 -> 256 bytes
+ .../drawable/jbr_ten_radio_on_off_light.png   |  Bin 0 -> 249 bytes
+ .../jbr_ten_radio_on_pressed_dark.png         |  Bin 0 -> 383 bytes
+ .../jbr_ten_radio_on_pressed_light.png        |  Bin 0 -> 383 bytes
+ core/res/res/drawable/jbr_ten_seek_dark.png   |  Bin 0 -> 152 bytes
+ .../drawable/jbr_ten_seek_disabled_dark.png   |  Bin 0 -> 154 bytes
+ .../drawable/jbr_ten_seek_disabled_light.png  |  Bin 0 -> 149 bytes
+ core/res/res/drawable/jbr_ten_seek_light.png  |  Bin 0 -> 152 bytes
+ .../drawable/jbr_ten_seek_pressed_dark.png    |  Bin 0 -> 274 bytes
+ .../drawable/jbr_ten_seek_pressed_light.png   |  Bin 0 -> 274 bytes
+ .../drawable/jbr_ten_spin_disabled_dark.9.png |  Bin 0 -> 162 bytes
+ .../jbr_ten_spin_disabled_light.9.png         |  Bin 0 -> 155 bytes
+ .../drawable/jbr_ten_spin_focused_dark.9.png  |  Bin 0 -> 166 bytes
+ .../drawable/jbr_ten_spin_focused_light.9.png |  Bin 0 -> 166 bytes
+ .../drawable/jbr_ten_spin_normal_dark.9.png   |  Bin 0 -> 163 bytes
+ .../drawable/jbr_ten_spin_normal_light.9.png  |  Bin 0 -> 162 bytes
+ .../res/drawable/jbr_ten_tab_off_dark.9.png   |  Bin 0 -> 94 bytes
+ .../res/drawable/jbr_ten_tab_off_light.9.png  |  Bin 0 -> 94 bytes
+ .../res/drawable/jbr_ten_tab_on_dark.9.png    |  Bin 0 -> 104 bytes
+ .../res/drawable/jbr_ten_tab_on_light.9.png   |  Bin 0 -> 104 bytes
+ .../drawable/jbr_ten_tab_pressed_dark.9.png   |  Bin 0 -> 104 bytes
+ .../drawable/jbr_ten_tab_pressed_light.9.png  |  Bin 0 -> 102 bytes
+ .../drawable/jbr_ten_thumb_disabled_dark.png  |  Bin 0 -> 254 bytes
+ .../drawable/jbr_ten_thumb_disabled_light.png |  Bin 0 -> 245 bytes
+ .../res/drawable/jbr_ten_thumb_off_dark.png   |  Bin 0 -> 250 bytes
+ .../res/drawable/jbr_ten_thumb_off_light.png  |  Bin 0 -> 244 bytes
+ .../res/drawable/jbr_ten_thumb_on_dark.png    |  Bin 0 -> 199 bytes
+ .../res/drawable/jbr_ten_thumb_on_light.png   |  Bin 0 -> 199 bytes
+ core/res/res/drawable/jbr_ten_toast.9.png     |  Bin 0 -> 342 bytes
+ core/res/res/drawable/jbr_ten_up_dark.png     |  Bin 0 -> 126 bytes
+ core/res/res/drawable/jbr_ten_up_light.png    |  Bin 0 -> 130 bytes
+ packages/SystemUI/AndroidManifest.xml         |    3 +
+ .../res/values/jbr_windows_strings.xml        |    6 +
+ .../src/com/android/systemui/JbrTaskbar.java  |  179 +++
+ .../systemui/recent/RecentsPanelView.java     |   38 +
+ .../statusbar/phone/PhoneStatusBar.java       |   20 +
+ .../statusbar/policy/KeyButtonView.java       |    7 +-
+ .../policy/impl/PhoneWindowManager.java       |   73 +-
+ .../server/am/ActivityManagerService.java     |   44 +-
+ .../com/android/server/am/ActivityStack.java  |   46 +-
+ .../com/android/server/am/JbrWindowShell.java | 1087 +++++++++++++++++
+ .../com/android/server/am/TaskRecord.java     |    3 +
+ .../com/android/server/wm/AppWindowToken.java |    1 +
+ .../com/android/server/wm/InputMonitor.java   |    4 +-
+ .../server/wm/WindowManagerService.java       |  192 ++-
+ .../com/android/server/wm/WindowState.java    |   11 +-
+ .../server/wm/WindowStateAnimator.java        |    2 +-
+ 92 files changed, 1768 insertions(+), 38 deletions(-)
+ create mode 100644 core/res/res/drawable/jbr_ten_arc_large.png
+ create mode 100644 core/res/res/drawable/jbr_ten_arc_medium.png
+ create mode 100644 core/res/res/drawable/jbr_ten_arc_small.png
+ create mode 100644 core/res/res/drawable/jbr_ten_bar_bottom_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_bar_bottom_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_bar_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_bar_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_off_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_off_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_off_off_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_off_off_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_off_pressed_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_off_pressed_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_on_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_on_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_on_off_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_on_off_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_on_pressed_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_check_on_pressed_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_edit_disabled_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_edit_disabled_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_edit_focused_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_edit_focused_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_edit_normal_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_edit_normal_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_handle_left.png
+ create mode 100644 core/res/res/drawable/jbr_ten_handle_middle.png
+ create mode 100644 core/res/res/drawable/jbr_ten_handle_right.png
+ create mode 100644 core/res/res/drawable/jbr_ten_panel_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_panel_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_off_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_off_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_off_off_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_off_off_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_off_pressed_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_off_pressed_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_on_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_on_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_on_off_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_on_off_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_on_pressed_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_radio_on_pressed_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_seek_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_seek_disabled_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_seek_disabled_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_seek_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_seek_pressed_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_seek_pressed_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_spin_disabled_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_spin_disabled_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_spin_focused_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_spin_focused_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_spin_normal_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_spin_normal_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_tab_off_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_tab_off_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_tab_on_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_tab_on_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_tab_pressed_dark.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_tab_pressed_light.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_thumb_disabled_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_thumb_disabled_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_thumb_off_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_thumb_off_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_thumb_on_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_thumb_on_light.png
+ create mode 100644 core/res/res/drawable/jbr_ten_toast.9.png
+ create mode 100644 core/res/res/drawable/jbr_ten_up_dark.png
+ create mode 100644 core/res/res/drawable/jbr_ten_up_light.png
+ create mode 100644 packages/SystemUI/res/values/jbr_windows_strings.xml
+ create mode 100644 packages/SystemUI/src/com/android/systemui/JbrTaskbar.java
+ create mode 100644 services/java/com/android/server/am/JbrWindowShell.java
+
+diff --git a/cmds/am/src/com/android/commands/am/Am.java b/cmds/am/src/com/android/commands/am/Am.java
+index 8a99c544..029b034e 100644
+--- a/cmds/am/src/com/android/commands/am/Am.java
++++ b/cmds/am/src/com/android/commands/am/Am.java
+@@ -164,6 +164,15 @@ public class Am {
+     // jbr [AC243]: am task resize TASK_ID L,T,R,B | full
+     private void runTask() throws Exception {
+         String sub = nextArgRequired();
++        if (sub.equals("window")) {   // jbr [AC251]: am task window TASK_ID|-1 ACTION
++            int id = Integer.parseInt(nextArgRequired());
++            String[] names = { "maximize", "minimize", "close", "full", "window", "split", "left", "right",
++                    "toggle-split", "down", "activate" };
++            int action = java.util.Arrays.asList(names).indexOf(nextArgRequired()) + 1;
++            if (action == 0) throw new IllegalArgumentException("actions: " + java.util.Arrays.toString(names));
++            mAm.jbrWindowTask(id, action);
++            return;
++        }
+         if (!sub.equals("resize")) throw new IllegalArgumentException("Unknown task command: " + sub);
+         int taskId = Integer.parseInt(nextArgRequired());
+         String bounds = nextArgRequired();
+@@ -1467,6 +1476,8 @@ public class Am {
+                 "               [--R COUNT] [-S] [--opengl-trace]\n" +
+                 "               [--user <USER_ID> | current] [--bounds L,T,R,B] <INTENT>\n" +
+                 "       am task resize <TASK_ID> <L,T,R,B | full>   (persist.sys.jbr_windows=1)\n" +
++                "       am task window <TASK_ID | -1> <maximize|minimize|close|full|window|split|left|right|\n" +
++                "                                      toggle-split|down>\n" +
+                 "       am startservice [--user <USER_ID> | current] <INTENT>\n" +
+                 "       am force-stop [--user <USER_ID> | all | current] <PACKAGE>\n" +
+                 "       am kill [--user <USER_ID> | all | current] <PACKAGE>\n" +
+diff --git a/core/java/android/app/ActivityManagerNative.java b/core/java/android/app/ActivityManagerNative.java
+index 60005391..1d8ca8b7 100644
+--- a/core/java/android/app/ActivityManagerNative.java
++++ b/core/java/android/app/ActivityManagerNative.java
+@@ -1073,6 +1073,14 @@ public abstract class ActivityManagerNative extends Binder implements IActivityM
+             return true;
+         }
+ 
++        case JBR_WINDOW_TASK_TRANSACTION: {   // jbr [AC251]
++            data.enforceInterface(IActivityManager.descriptor);
++            int taskId = data.readInt();
++            jbrWindowTask(taskId, data.readInt());
++            reply.writeNoException();
++            return true;
++        }
++
+         case REVOKE_URI_PERMISSION_FOR_PACKAGE_TRANSACTION: {   // jbr [AC199]
+             data.enforceInterface(IActivityManager.descriptor);
+             IApplicationThread app = ApplicationThreadNative.asInterface(data.readStrongBinder());
+@@ -4296,6 +4304,19 @@ class ActivityManagerProxy implements IActivityManager
+         reply.recycle();
+     }
+ 
++    // jbr [AC251]
++    public void jbrWindowTask(int taskId, int action) throws RemoteException {
++        Parcel data = Parcel.obtain();
++        Parcel reply = Parcel.obtain();
++        data.writeInterfaceToken(IActivityManager.descriptor);
++        data.writeInt(taskId);
++        data.writeInt(action);
++        mRemote.transact(JBR_WINDOW_TASK_TRANSACTION, data, reply, 0);
++        reply.readException();
++        data.recycle();
++        reply.recycle();
++    }
++
+     // jbr [AC243]
+     public void jbrResizeTask(int taskId, android.graphics.Rect bounds) throws RemoteException {
+         Parcel data = Parcel.obtain();
+diff --git a/core/java/android/app/ActivityThread.java b/core/java/android/app/ActivityThread.java
+index 6c233e14..72f1e9e2 100644
+--- a/core/java/android/app/ActivityThread.java
++++ b/core/java/android/app/ActivityThread.java
+@@ -1825,6 +1825,19 @@ public final class ActivityThread {
+         }
+     }
+ 
++    /**
++     * jbr [AC251]: in a window, the activity's own metrics give the window's size, so that dialogs and layouts
++     * sized from them fit. Display.getMetrics still reports the screen.
++     */
++    private static DisplayMetrics jbrWindowMetrics(DisplayMetrics screen, Configuration override) {
++        if (override.screenWidthDp == Configuration.SCREEN_WIDTH_DP_UNDEFINED) return screen;
++        final DisplayMetrics window = new DisplayMetrics();
++        window.setTo(screen);
++        window.widthPixels = window.noncompatWidthPixels = (int) (override.screenWidthDp * screen.density + 0.5f);
++        window.heightPixels = window.noncompatHeightPixels = (int) (override.screenHeightDp * screen.density + 0.5f);
++        return window;
++    }
++
+     /** The activity's own Resources, brought up to date with its window. */
+     private Resources jbrActivityResources(LoadedApk pkg, Configuration override, IBinder token) {
+         final CompatibilityInfo compat = pkg.mCompatibilityInfo.get();
+@@ -1833,7 +1846,8 @@ public final class ActivityThread {
+         synchronized (mPackages) {
+             final Configuration config = new Configuration(getConfiguration());
+             config.updateFrom(override);
+-            res.updateConfiguration(config, getDisplayMetricsLocked(Display.DEFAULT_DISPLAY, null), compat);
++            res.updateConfiguration(config, jbrWindowMetrics(
++                    getDisplayMetricsLocked(Display.DEFAULT_DISPLAY, null), override), compat);
+         }
+         return res;
+     }
+@@ -4032,6 +4046,7 @@ public final class ActivityThread {
+                     if (overrideConfig != null) {
+                         tmpConfig.updateFrom(overrideConfig);
+                     }
++                    if (entry.getKey().mJbrOwner != null) dm = jbrWindowMetrics(dm, overrideConfig);   // jbr [AC251]
+                     r.updateConfiguration(tmpConfig, dm, compat);
+                 } else {
+                     r.updateConfiguration(config, dm, compat);
+diff --git a/core/java/android/app/IActivityManager.java b/core/java/android/app/IActivityManager.java
+index 7ede5957..4dbe9633 100644
+--- a/core/java/android/app/IActivityManager.java
++++ b/core/java/android/app/IActivityManager.java
+@@ -395,6 +395,23 @@ public interface IActivityManager extends IInterface {
+     // jbr [AC243]: give a task a window (bounds in screen pixels), null = full screen; system and shell only
+     public void jbrResizeTask(int taskId, android.graphics.Rect bounds) throws RemoteException;
+     int JBR_RESIZE_TASK_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION+904;
++
++    // jbr [AC251]: what the caption bar, the recents menu and the keys do to a task (-1 = the one in front);
++    // system, shell and holders of REMOVE_TASKS only
++    public void jbrWindowTask(int taskId, int action) throws RemoteException;
++    int JBR_WINDOW_TASK_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION+905;
++    int JBR_WINDOW_MAXIMIZE = 1;       // or back, when it is
++    int JBR_WINDOW_MINIMIZE = 2;
++    int JBR_WINDOW_CLOSE = 3;
++    int JBR_WINDOW_FULLSCREEN = 4;
++    int JBR_WINDOW_FREEFORM = 5;       // in a window, remembered or default bounds
++    int JBR_WINDOW_SPLIT = 6;          // this task and the last other one, side by side
++    int JBR_WINDOW_SNAP_LEFT = 7;
++    int JBR_WINDOW_SNAP_RIGHT = 8;
++    int JBR_WINDOW_TOGGLE_SPLIT = 9;
++    int JBR_WINDOW_DOWN = 10;          // restore a maximized or snapped window, else minimize
++    int JBR_WINDOW_ACTIVATE = 11;      // taskbar: raise, or minimize the one already in front
++    int JBR_WINDOW_REFRESH = 0;        // a setting changed
+     int JBR_LOCK_STATE = 0;
+     int JBR_LOCK_START = 1;
+     int JBR_LOCK_STOP = 2;
+diff --git a/core/java/android/content/pm/ActivityInfo.java b/core/java/android/content/pm/ActivityInfo.java
+index bf7b6055..0b1364de 100644
+--- a/core/java/android/content/pm/ActivityInfo.java
++++ b/core/java/android/content/pm/ActivityInfo.java
+@@ -495,6 +495,9 @@ public class ActivityInfo extends ComponentInfo
+      */
+     public String parentActivityName;
+ 
++    /** @hide jbr [AC251]: false = android:resizeableActivity="false": no window, no split screen */
++    public boolean jbrResizeable = true;
++
+     public ActivityInfo() {
+     }
+ 
+@@ -511,6 +514,7 @@ public class ActivityInfo extends ComponentInfo
+         softInputMode = orig.softInputMode;
+         uiOptions = orig.uiOptions;
+         parentActivityName = orig.parentActivityName;
++        jbrResizeable = orig.jbrResizeable;
+     }
+     
+     /**
+@@ -571,6 +575,7 @@ public class ActivityInfo extends ComponentInfo
+         dest.writeInt(softInputMode);
+         dest.writeInt(uiOptions);
+         dest.writeString(parentActivityName);
++        dest.writeInt(jbrResizeable ? 1 : 0);
+     }
+ 
+     public static final Parcelable.Creator<ActivityInfo> CREATOR
+@@ -596,6 +601,7 @@ public class ActivityInfo extends ComponentInfo
+         softInputMode = source.readInt();
+         uiOptions = source.readInt();
+         parentActivityName = source.readString();
++        jbrResizeable = source.readInt() != 0;
+     }
+ 
+ 
+diff --git a/core/java/android/content/pm/PackageParser.java b/core/java/android/content/pm/PackageParser.java
+index 4d7393c6..8756506d 100644
+--- a/core/java/android/content/pm/PackageParser.java
++++ b/core/java/android/content/pm/PackageParser.java
+@@ -2023,9 +2023,20 @@ public class PackageParser {
+         }
+ 
+         owner.jbrHardwareAccelerated = hardwareAccelerated;   // jbr [AC181]
++        owner.jbrResizeable = jbrResizeable(attrs, true);   // jbr [AC251]
+         return parseApplicationChildren(owner, res, parser, attrs, flags, outError);
+     }
+ 
++    /** jbr [AC251]: android:resizeableActivity (API 24), by attribute id */
++    private static boolean jbrResizeable(AttributeSet attrs, boolean otherwise) {
++        for (int i = attrs.getAttributeCount() - 1; i >= 0; i--) {
++            if (attrs.getAttributeNameResource(i) == 0x010104f6) {
++                return attrs.getAttributeBooleanValue(i, otherwise);
++            }
++        }
++        return otherwise;
++    }
++
+     /** jbr [AC181]: the elements inside <application>, also used for the <application> of a split. */
+     private boolean parseApplicationChildren(Package owner, Resources res,
+             XmlPullParser parser, AttributeSet attrs, int flags, String[] outError)
+@@ -2410,6 +2421,8 @@ public class PackageParser {
+             }
+         }
+ 
++        a.info.jbrResizeable = jbrResizeable(attrs, owner.jbrResizeable);   // jbr [AC251]
++
+         sa.recycle();
+ 
+         if (receiver && (owner.applicationInfo.flags&ApplicationInfo.FLAG_CANT_SAVE_STATE) != 0) {
+@@ -2554,6 +2567,7 @@ public class PackageParser {
+         info.taskAffinity = target.info.taskAffinity;
+         info.theme = target.info.theme;
+         info.softInputMode = target.info.softInputMode;
++        info.jbrResizeable = target.info.jbrResizeable;   // jbr [AC251]
+         info.uiOptions = target.info.uiOptions;
+         info.parentActivityName = target.info.parentActivityName;
+         
+@@ -3455,6 +3469,7 @@ public class PackageParser {
+         public int installLocation;
+ 
+         // jbr [AC181]: <application android:hardwareAccelerated> of the base, the default for activities of splits
++        boolean jbrResizeable = true;   // jbr [AC251]
+         public boolean jbrHardwareAccelerated;
+ 
+         /**
+diff --git a/core/java/android/view/WindowManager.java b/core/java/android/view/WindowManager.java
+index afcba1bd..e61915f5 100644
+--- a/core/java/android/view/WindowManager.java
++++ b/core/java/android/view/WindowManager.java
+@@ -527,6 +527,9 @@ public interface WindowManager extends ViewManager {
+          */
+         public static final int TYPE_RECENTS_OVERLAY = FIRST_SYSTEM_WINDOW+28;
+ 
++        /** @hide jbr [AC251]: the taskbar of the system interface; apps end above it */
++        public static final int TYPE_JBR_TASKBAR = FIRST_SYSTEM_WINDOW+40;
++
+         /**
+          * End of types of system windows.
+          */
+diff --git a/core/res/res/drawable/jbr_ten_arc_large.png b/core/res/res/drawable/jbr_ten_arc_large.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..0103abc666f9b2ddc2687305d6075c97f9e9f68c
+GIT binary patch
+literal 681
+zcmV;a0#^NrP)<h;3K|Lk000e1NJLTq002w?002w~1^@s6$Cptn0007TNkl<Zc-rlp
+z!L5TZ42Bt@=XYX+j=%^Rff10p02^e4j=%^Rfe~`;EhF?%$xnSMki?KG5dV>UD{1*^
+z9NXBgDlDub*U#<IOwvuFCov??KLMcIqb5MZe=utz8C3hJJpeX`beW`|#Bo811GX2G
+z7+_???OssD1Ea@JZ-C;+w!Jh`5%5dtT6LXdWI(b6_bT!9Qw&@6(j+C_Rfq-ENOwTn
+z$VX3A(pMy`d-2AbVY5Q8T13h3)6fN6geyqB{j3qN;(=+v;)Odtn*~@Oz$^?rFYB=C
+zI)KpJ&^wP)3O|dXUGU%+fURkl0UciW(}2(%n1Oc1!>VDsc)+@~lM!^5fvvq{)u6Ks
+z3?Wd0xY2<Q&wk-_WTtU?(Bb)Ca3`3+;N3G%NMt5Bz(5AT04xg!080c+lF_Hsd^9le
+zZiOd2G;my(fhi6!@u89D<&Q@2&5L$Aq<5BqIhGxloIs?KE}m;8IYsTU;e+oYu`fY9
+zg*Tn=B9X7z0_CXn)|0{%3~c*7ODh!!6b-g}k5?l|yBuc|5#>$++tqV6D!!nO?$LUR
+zoiE%Ci!Rxuj+JN9__@@g;K0FV_iS8T*|{$SO5zEW)YuTw0;E$J$J4jYM8F!89cE{5
+z&dT!p&)WVM+2g5le)%C9Ov#kov;WCwXkn(O!5-#`IBJtTxk0gWe%c)W;vvQ`&~Gt}
+z0V67x>Sr7DLEo*J<7>w3r}?)>$<Y1{eWs^twhTkkhe{fx9#)i4?4c8%sm5U?5O<ol
+z_9+Ig?FDt(oZZ%uejCIT)rZa<8W|}A?O9i)uh3Z11?@5P*$$=fSmmx?qN2N9x>cws
+P00000NkvXXu0mjf6D~t<
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_arc_medium.png b/core/res/res/drawable/jbr_ten_arc_medium.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..324331cc7670f1aefa1a2cc53ef77e35d2276722
+GIT binary patch
+literal 439
+zcmV;o0Z9IdP)<h;3K|Lk000e1NJLTq001xm001xu1^@s6R|5Hm0004gNkl<Zc-rln
+z%?*Pv422nib5D%G2#k;s*r5xsK}N_3jKBztz_m9<po!#4Rpg{3O2H2i>79zI&xvFF
+zLsi}D0_*X7)mF-Cu$ru9tIbI|xPu-)u$&}=FEMbD23VkmTx8oTN$|bZ8i92uqUm%x
+zX*;hY;Kr(zd{IpR+__RCJ<4!9@7$<Ii0yp<zD0m<m<x*mPX<iL@QQJrzCu~d8+Jm1
+z=XSqAGQdyF3|dO;?|zHyJ_}k=GI$1PGz0wDuh0ybJp(#41LT*2w*iv*u3&)JOYB%Y
+zwizmnGB4Q)>P5zswgXfu!KC;KCYf^#3|9@4PBU$t5vHJ_=E9Z~TqKp0Ok`YgLe?oo
+zeV{L;axFi!twI-f&Gv*d8(RVRHTf={(OL|^=ezKc&E3fSL6?rhMceB?raq?B?i3$z
+zkh_@3|LUWTc-M%DQes8V#0G@_n?K|X`4V-^)F)-kx>L(3^~at;_YaLC3a8ko2H#~M
+h{Wj3Eb#<=`tT%OB5T5!ak0by9002ovPDHLkV1iAS#o+(|
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_arc_small.png b/core/res/res/drawable/jbr_ten_arc_small.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1ac92024708ccb8c818edef19eafa4f2e6080baf
+GIT binary patch
+literal 192
+zcmeAS@N?(olHy`uVBq!ia0vp^0wB!61|;P_|4#%`?Vc`<Ar-fh6Amyg>57+N*vQPh
+zl3~S4hK~2lAL|9wTo*G4%x}+Zk=it0g!!CuW{JY_n+9i@p8Sx0mcEJUEJK<#vn4}{
+z_LYXeCB_U(#NMSA?P(B6V^d*Qn$-P%vP|!VBW#=3G%RUh*($m0r_DuA$*%Xxo%4^+
+qzHz}=cvd6p5;X&M4YLDF`4}2<cAk!kRJZ|j5`(9!pUXO@geCw}+C>@w
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_bar_bottom_dark.9.png b/core/res/res/drawable/jbr_ten_bar_bottom_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b8d4c51bb1e034126f9fcd8db764f80a3055386
+GIT binary patch
+literal 102
+zcmeAS@N?(olHy`uVBq!ia0vp^tU%1p!3HD`EN_1Yq;x%9978H@B_}jA{1511cotUn
+z-|@zkL%$4Tf`Yxj+l#z!=lrK0C9t|I<@P})2JcUb7aHR1<A53&JYD@<);T3K0RZ0B
+BA^-pY
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_bar_bottom_light.9.png b/core/res/res/drawable/jbr_ten_bar_bottom_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..c2745928f7959dd2d541b49f2f3bed48d330b07a
+GIT binary patch
+literal 100
+zcmeAS@N?(olHy`uVBq!ia0vp^tU%1p!3HD`EN_1Yq_jO<978H@B_}jA{1511=%2su
+z2mc}cxP5gz)Bp4{{7!88-zj!vmF&&34GaurwXTO=3ve$2YGd$p^>bP0l+XkKlY${v
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_bar_dark.9.png b/core/res/res/drawable/jbr_ten_bar_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..b1e54e5a0207ca766a804e28b15f6a7b2ae66a11
+GIT binary patch
+literal 103
+zcmeAS@N?(olHy`uVBq!ia0vp^tU%1p!3HD`EN_1Yr1U&p978H@B_}jA{1511m=(3_
+z|H2A;pHKD|n<BOvzmSyp%bplpyZG`6v48Gmj0^_NiU}L7+nIqn89ZJ6T-G@yGywqO
+Cq9H8+
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_bar_light.9.png b/core/res/res/drawable/jbr_ten_bar_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..d653c2e3e45f53efb1bb481eead7862c9406a36d
+GIT binary patch
+literal 100
+zcmeAS@N?(olHy`uVBq!ia0vp^tU%1p!3HD`EN_1Yq_jO<978H@B_}jA{1511_%E1X
+z@AJw2VpGIc<C@>!{@P2_|1XrfdFcNMJqCt13~rX1U)OH}YGd$p^>bP0l+XkKnjazt
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_off_dark.png b/core/res/res/drawable/jbr_ten_check_off_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..a4bfc065eeb61078b68f615d1bfe0d1c24a2b31b
+GIT binary patch
+literal 144
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJa8DP<kcwN$2@<S}6GV8@46+Yy
+zVo|8$Kl1<N5rw^+Q!E;UPCx8haD>sondQU<ZHCMK8=2X>{;yzmlQnqN5XjzRmGHqL
+rK|y;l<N7}KZH`7<ZU;3Murn~+TUZj}uvP0T&<X}mS3j3^P6<r_wwEqL
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_off_light.png b/core/res/res/drawable/jbr_ten_check_off_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..0db3444aee737c315bc829fedc7640758b164a50
+GIT binary patch
+literal 142
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJP)`@fkcwMxr)}f~O0dWt<W=2R
+zSnVF5Q^Md`)4lu2>GszOstiA72F<SAl^&B;s;eXrS*N1JRPC|v#k0Ho+$(-@C^RrI
+oar{wUVB_|wculPb!vj{~=V@X!%WbwZ11(_iboFyt=akR{0AJZH_5c6?
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_off_off_dark.png b/core/res/res/drawable/jbr_ten_check_off_off_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd78d026eeabf70578f4982bc7d1fcffccf94941
+GIT binary patch
+literal 141
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJ5KkA!kcwMxr)}f~O0Z<gG}q?b
+zsh2t8#Qs5e;|}kAH9PpuFg!?CI%I5XthagBIu4D~{Vhrx+P8G)-L8#Xu&SSdi9?~`
+ofIZXH<17BiT(?tU_|U|e&Aq|klho`PK=T<qUHx3vIVCg!0L0xeYXATM
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_off_off_light.png b/core/res/res/drawable/jbr_ten_check_off_off_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..964478be88e160c0235a5f0427ea0763c7614841
+GIT binary patch
+literal 138
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJKu;IPkcwMxr!C}VFyLS@?73KL
+zaJPQ0(k&L=OouzF`ts)*IT(1-E6;46ywO_OH??w#$LF?;MXMLai@kWI+`z!Zp<v*?
+l;H|{g`H#P~voP!{W>_Mxx^{J#-*ceh44$rjF6*2UngG}ME&>1m
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_off_pressed_dark.png b/core/res/res/drawable/jbr_ten_check_off_pressed_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..564dde0dd674eec47b181e14e93375971dcc2e30
+GIT binary patch
+literal 306
+zcmV-20nPr2P)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002_Nkl<Zc-muN
+zAOlDhzhDJoE;P)_KuZ9$fCq>rfmjWQHE>`xs2Uz>TFei`%6Kfrg+Y4wDX|z7%yMK{
+zjE?0<jvk-}4gx_<Dh8RwF;JEh?+9qH)53CON3h~^07{(KPv25GbHVaYvlcA-PYwp@
+z1(|`KCh(<p6c<xsIkF?Lgakh}2Vi71m>~`gS4>F_Zjc_Ber#D3TOp%?%K_xZIRX7V
+z$PSPk00&4SJ3ws!9H54r^)v>+0UF>e39ZQn$^l%X4j2>;7}!KO;Ms7n6hs4C6c2c1
+zG$^X$0dJ5DiYD2BH%bRZvwTo=Oa?{QY|wO0Y27^s0O}5onA_s7fB*mh07*qoM6N<$
+Ef*#LpRR910
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_off_pressed_light.png b/core/res/res/drawable/jbr_ten_check_off_pressed_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..29002e64033e63d3fbbed97f5a0557e95d9481e7
+GIT binary patch
+literal 305
+zcmV-10nYx3P)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002^Nkl<Zc-muN
+zAOlDhzhDJoE;P)_KuZ9$fCq>rfmjWQHE>`xs2Uz>TFei`%6Kfrg+Y4wDX|z7%yMK{
+zjE?0<jvk-}4gx_<Dh8RwF;JEh?+9qH)53CON3h~^07{$(rZrc_C1-w$PtN#H4hHE3
+znSq`r@TGPX7gJ(6vLmpB1V1(hU}QCzA^LfTOi2xHkRF(RY*`drA)|rI0p!Lx0sTD4
+z4v-uG2S_42Ky3gVpoX0FGzP!{8sIDmt;q(;0bHXF7!(c|*hDzs*>JEFL<3tC4|ruX
+zD5~QDZ;%X%CfR^DN(V)=d{A^u21VCw&~#2|-8}~Y{}eM^yyrvL00000NkvXXu0mjf
+D$o_2P
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_on_dark.png b/core/res/res/drawable/jbr_ten_check_on_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..9d57f1c4f5d99f29bf7f3033c4624e529bda110c
+GIT binary patch
+literal 223
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJWu7jMAr-fh6C_v{Cy4N*DTMw}
+zV(hrj{ITB1&?BEom2bh3q8-W_g$L@h9!z}7(0PRUzblW^|L))C7wl(tn8xjS;=j0%
+z5R-M&IzESOGA_+ON{SimPOp5#5Kz<9Byu+)NoRQ%P+juo1__X8j+kJ!<<(0JU9FEc
+z3HY=;4e@Q!=u@~<wCXw224$Bc2WLo}c8?46$z|uMD7D$ZJ1NkB%Z<^Nf#FR5)5&fg
+Sy;FcLX7F_Nb6Mw<&;$VPnNdUl
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_on_light.png b/core/res/res/drawable/jbr_ten_check_on_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1a7f8974bbc0d6160011fa9bf74557cfb829b128
+GIT binary patch
+literal 226
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJm7Xq+Ar-gYP7CC6a1e1_d${h+
+zVWBCdH`-+*I(&Zw2xU%sR#=-c>5I|&g?pmS&$e4GH|){4lwlI@H^=<twLEQGop-*q
+zEHw|>TlyJ1zr-_nUJMGAK6T1&55t4MDV&Wi0gU2(+Q$yEynCR;R535&(&r;GJ31I1
+zgfsBPxIExG(%Su&QQShxyZPZkSM!D12V1-Mvof6PzI(dy|NCGa-4DMC|GeYxbX&|h
+aQFPMI(9<(sd=UUTn!(f6&t;ucLK6UHC0yPB
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_on_off_dark.png b/core/res/res/drawable/jbr_ten_check_on_off_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..20ab678ec073c24ff76413fd6d82f980db111066
+GIT binary patch
+literal 227
+zcmV<90382`P)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F800020Nkl<Zc-rlj
+zK?;B%5JfwKh^{(=*J$G*yg+AZ>5aNjv}s}fO-MuxIattq_=Jmm53{W6BofJ&lTzw)
+zhg|=#xVNtnsDU36H3FWa{}PBXj?TF`gfKN10Nh%;D5Vl4nhKO~TrqAYa0h1*!1KhC
+zo+qZjSp)#T0#M*A0#_g^oNW)3Kx52`QsAtcu#}*}+1~;HwbmO-f&cGQ%q{Txas2KN
+di9{l4ksWp?zqsbQz5f6J002ovPDHLkV1jLfT_*ql
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_on_off_light.png b/core/res/res/drawable/jbr_ten_check_on_off_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..e98b3fbc223a08faf848c8ccabbb69c7aa6273c0
+GIT binary patch
+literal 217
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJ1)eUBAr-gYPIKgHP!Mq4?eV?v
+zaj2E|^AAd~hn-!xT~G1r#&E1Oj=X5|!$tbOyLyfUi(`dla!=RA-oWQlX9J#OcBYvG
+z*M%f>MP!R7pSiP_;mNt3rTq(Bt~0Ha@!wOfU7)yJ{6J-rw=wth6E9g6&U11-{la7!
+z*g7YjEokBQI%lq@HO@1pt(fq+j#Z#dz$QrJdXad|FRQvg?Jfc>w=EgwJm7wExBJaC
+Qpj#O{UHx3vIVCg!07jft4*&oF
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_on_pressed_dark.png b/core/res/res/drawable/jbr_ten_check_on_pressed_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..5410d293a2888bcfa91ff5cb559c0877faee704a
+GIT binary patch
+literal 371
+zcmV-(0gV2MP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80003xNkl<Zc-qaE
+zO$viB5JueyMFc?vwNSe#NS3`xS3N+_&{c2J<McRPdx3PuW)ahvOpG=WK8jHD9{HIh
+zNwVPC-`^=DQ<5fIJ^;ueEu@FAne^g6`I_JYaxy^Yg5MNAVC?2@0a#7vJUsBh&eGMc
+z!M1jx;B*Pm?OVWQiPR*Zj`;&JK={H8qK(O%FwJ(=*at34sO=Uy0o_vLE9Ga2>WU2e
+zqX3%}D^a~x5om5NUY)PJzC3LLtt`;5A%O6*Ir6eBM+u8SFE2gjD<H%17vC)cY+RCJ
+zC-V}pz)b=fNdU(ayHwLK1@13^a2<dM_ZQHC9N<;~(j=S!>%%uRxOoz~EW?Qe9d2HR
+zu7zlnsOm99IH?eYEyck%qbRoH;0KZ@j%2|PrBNKqqqvwvaW#wPa=P{P`~%r+%KTs!
+R`Q88k002ovPDHLkV1nJXq2~Yq
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_check_on_pressed_light.png b/core/res/res/drawable/jbr_ten_check_on_pressed_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6511289c0f2e797e90009c360190b74074ed5729
+GIT binary patch
+literal 374
+zcmV-+0g3*JP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80003!Nkl<Zc-qaE
+zOA5j;6h%8Jlv3!p4muG^HsXE+M=rvBxC0mBCLB0v6)7T(@0ASFnC8=@CV`6-Y|bH{
+z*Ca_6w9Vm`LUJK#vStH70jVGjgv_L2|0#TeOUPCMoeREGx`1(*>jhvjwe|GC3z=r9
+zZG(Mfq2T5cY}nU;^Af2_K%Da<q=V3f=~y3=HKAJVqOl8{mk|3cWdgFTMm^<ci^_@&
+z`J(`t6f0J}ya?=0cY3+@bboGj0u?XN_z*yN`x+=Vl+Xw?{MI9`0z4dl@mV84#x2Rd
+zWKIGaxJn>562SSyA(eD&0(TccxC~$jcNdU>EZ|xJqeaLApZ!1|y)j(92yM0@FJS>!
+zZ$sNcguwS_7-I-GDnwyRaqy2(6rbbZ2a+g`WWf)mQ5?&oxR^w7HH+qQy7u+_3!j!d
+UG`aahNdN!<07*qoM6N<$g3}F}W&i*H
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_edit_disabled_dark.9.png b/core/res/res/drawable/jbr_ten_edit_disabled_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d3e898e2bdf71a0468a8d590dfa679a61e69588
+GIT binary patch
+literal 118
+zcmeAS@N?(olHy`uVBq!ia0vp^Vn8g*!3HGP70>wrq-;H1978H@B_|x<{U_Y%eo#Y!
+z@z3(9GZ(Y<OZm7rOS<vOv9bOC|37|)P|xjI|NpPmIJj8!sD^@l<K!ko28JnX``xC_
+SxpNt45QC?ypUXO@geCy!swf=*
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_edit_disabled_light.9.png b/core/res/res/drawable/jbr_ten_edit_disabled_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..966f57f7987f0e05def6dedbfeab1855b3c81250
+GIT binary patch
+literal 111
+zcmeAS@N?(olHy`uVBq!ia0vp^Vn8g*!3HGP70>wrq|7{B978H@B_|x<{U_Y%eo#Y!
+z@z3(9GZ(Y<OZm7rOS<vO$+2+<cN8*dbA8m1U`<gg2r>X_PjJ^?HtneOZlDPap00i_
+I>zopr0P+JJ<p2Nx
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_edit_focused_dark.9.png b/core/res/res/drawable/jbr_ten_edit_focused_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..bbc365a0f986777e53f030fc30ae4cea112208c0
+GIT binary patch
+literal 123
+zcmeAS@N?(olHy`uVBq!ia0vp^Vn8g*!3HGP70>wrq?|lm978H@B_|x<{U_Y%eo#Y!
+z@z3(9GZ(Y<OZm7rOS<tcn}0CqsJ@KG!5=*T{5g-ktXuG;&g(;lt0C8k^Oj2zco-Nm
+XvnDKS-tu@C&@={5S3j3^P6<r_#Gxux
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_edit_focused_light.9.png b/core/res/res/drawable/jbr_ten_edit_focused_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..bbc365a0f986777e53f030fc30ae4cea112208c0
+GIT binary patch
+literal 123
+zcmeAS@N?(olHy`uVBq!ia0vp^Vn8g*!3HGP70>wrq?|lm978H@B_|x<{U_Y%eo#Y!
+z@z3(9GZ(Y<OZm7rOS<tcn}0CqsJ@KG!5=*T{5g-ktXuG;&g(;lt0C8k^Oj2zco-Nm
+XvnDKS-tu@C&@={5S3j3^P6<r_#Gxux
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_edit_normal_dark.9.png b/core/res/res/drawable/jbr_ten_edit_normal_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..a66ef6ce3630b344669aac2edf4e1b36e712ccad
+GIT binary patch
+literal 118
+zcmeAS@N?(olHy`uVBq!ia0vp^Vn8g*!3HGP70>wrq-;H1978H@B_|x<{U_Y%eo#Y!
+z@z3(9GZ(Y<OZm7rOS<vOv9X<x+Hj^(sOPfOf+uxeA2M7GxlZ^$SdzfQz!3bX?3lu>
+S{trNd7(8A5T-G@yGywplAtr|a
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_edit_normal_light.9.png b/core/res/res/drawable/jbr_ten_edit_normal_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c1e7c135296d2e0fddf3eba1c6463338dcfc1d0
+GIT binary patch
+literal 117
+zcmeAS@N?(olHy`uVBq!ia0vp^Vn8g*!3HGP70>wrq-;E0978H@B_|x<{U_Y%eo#Y!
+z@z3(9GZ(Y<OZm7rOS<vOv9TRjPqzqYDvV;Da>t)jZmotJ<4?{xB0Y=@|CJKhV(0J3
+Q0Gh+#>FVdQ&MBb@0Q%J-(EtDd
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_handle_left.png b/core/res/res/drawable/jbr_ten_handle_left.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ee3c21b5b6a5e6485aa8ef2a670a1bb5d1134d2
+GIT binary patch
+literal 245
+zcmV<R01E$!P)<h;3K|Lk000e1NJLTq001li001Be1^@s6X-1lQ0002INkl<Zc-rlj
+z!41MN3`IRc&YU^|BV>f`!UEl(BV?qGkSn*05I&L*g##kgcCq9q{cHTB#EyxCxZLhD
+zQjiVlBOyyrFe7zT@)ThdTaSpE3iI`M7sC8ry9;3yNJ#S}yhzGg2v;}4IDC?p)fUbn
+z9Kx@{R|VlsdrCB6;o{~?=FHl{lB2D<+R~m)Y$cq2S=8UMS}*QLqzjz^OOHH{rru-&
+vjaWX6yvkc%qJM)wm%PhFK@bE%5PZo4v&_w-r%WpI00000NkvXXu0mjf(T!$Y
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_handle_middle.png b/core/res/res/drawable/jbr_ten_handle_middle.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..ca7b27d458d1aca76f55fac9b3a59454a9a5be83
+GIT binary patch
+literal 287
+zcmV+)0pR|LP)<h;3K|Lk000e1NJLTq001li001Be1^@s6X-1lQ0002yNkl<Zc-rmO
+zy$!=45CvdHpw1MG!U!3`QWl_e=Mg*t@&q1%5!|L@fD{Qx&{&D$pL=JJc+#sZ&?gIV
+z2m#3L@f>4C4N2H{>R1!DZ1fLondm>*vd|l`WuOCK+JViTuEO@AuLIz?rsu}0P=5fM
+z8`ml>tPEXFU~}Uhk^^iAu(^f<><Pghjn#zMTwTj?z#og9L*n{j5;mU!;28-X0N?=$
+z?f~EpJ>jUq3VpRXLagH$9J-1-c!jnESj+iZlP8acV|n-xq4}|2#<k!01~#IEq`!Sn
+lXWOrkHhq(#rKP0>o)4A|<9<Wz+OYrt002ovPDHLkV1mO^dQ|`b
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_handle_right.png b/core/res/res/drawable/jbr_ten_handle_right.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..0381b2d4073254c5c85479a7d74652f62cc2e54b
+GIT binary patch
+literal 230
+zcmV<C02%*@P)<h;3K|Lk000e1NJLTq001li001Be1^@s6X-1lQ00023Nkl<Zc-rlj
+z!3}^Q3`IMFXHSmc2#nw^F5m`?z(|b1)f*!qO(Y>6Oi)07(wDsZOQf|#1&r$+3bj!a
+zUFZuQ1n0V_LJCf5v|!et1&1#0x^l3O4oJc5h8FD5g4qczSV=H)ux$`Lw+uG5cX8`2
+zu~ZH=J^pqMVx?ul3h`>wFJo=<JEGzM_K&>`p)Yv`pT%a;17BS?!|2biG11@PsB<Wj
+gGYNtq2!c?+0bdf$qZCX3Gynhq07*qoM6N<$g1q@zWdHyG
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_panel_dark.9.png b/core/res/res/drawable/jbr_ten_panel_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..289a78947a45b65ea37d5ed8d9cb51c51429279e
+GIT binary patch
+literal 227
+zcmeAS@N?(olHy`uVBq!ia0vp^Vn8g*!3HGP70>wrq*i&lIEGZ*N={JV`{RCCne~Q+
+zg?Yp+D;u-zn|}B6H(zPEB9yvf>fFa-wa%0O&x+dRk~kr1f?SiH>d}Cd!yk9aJTVR8
+zZB3jIH;1kHP;X4LV^#Z>ga6x?9sKXkE4PcSe_8S@DWBy|93jFPnXf12Xn647i(-l3
+zwwMtWF*(P;gWp4c;VaF9XD&V4ziytQBeP?cLzZJz$J(W$4y6(T@6{U|vqaj`qo3Nh
+bO7Jl#N88vMT%7q4=xPQ}S3j3^P6<r_tA|!u
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_panel_light.9.png b/core/res/res/drawable/jbr_ten_panel_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..42326a01a485cb5c1301d9a910ac996a1454b496
+GIT binary patch
+literal 226
+zcmeAS@N?(olHy`uVBq!ia0vp^Vn8g*!3HGP70>wrq*i*mIEGZ*N={JV`{RCCnf1=D
+z&kG*@JFMO>Z(sXSUY>0w<4V<27j}P_&;R-7>FfF=Mh{&Ne#hyPk~B6wtcd0NbgSNo
+z(L>*_+3}&99>Yu7OKkt;X92Nk#S1B$S$&yV26MR-1AISxe;+@Im-Xer=x&B=#&&W2
+z`x9~uJor8I7rxSbc=L1k|N1{aJTEv*keU!RK`tpflQlq=?Z|J=gb7lu4{wJ3^jB<S
+aX1I30JMYmNSvjDi89ZJ6T-G@yGywoR;93y?
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_off_dark.png b/core/res/res/drawable/jbr_ten_radio_off_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..606c6e41b5a49a31664a0d55bc173bd9a3efe365
+GIT binary patch
+literal 237
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJEuJopAr-fh6C_v{Cx}eoNYjm&
+z#&G0y;}1K5|Lu={2W(`Cijrwa)70Y$5_ZTv{aiV+Ku(H_%i|MQz{bxWubu_p{`B1;
+z#-ZgG(~785vW&cCGoG@kyfAhsa$!*AYdBiTC|Sjwkl8fp3SVC_mkoorFz1tuIR9;F
+zKK^T#tNakvC}?21d6D6?U&sm9Co_#DWDFhz8a(JMNZ9<aLENQzk%rudQyBpv$D0>9
+j8fnZ*0XmT<nt?&0spm=V=itLY_cM69`njxgN@xNAM!{Ch
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_off_light.png b/core/res/res/drawable/jbr_ten_radio_off_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c594d8b4c8ea7773642ed607f0bf3a9dcb52f70
+GIT binary patch
+literal 236
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJ&7LlfAr-fh6C_v{Cx}eocr@8q
+zsG-7E;6D4K{{c1fTGJf7yO}TO9Bp;XVp@^=vqpvcoU^kdqh}nWR+*gV-I}cEe{vn%
+z9RcwSq24={7aZi<e5Zk>md&G&W5E%|4Ho(e&iRZwz5$bN9W3-~WKYOcYLq$q`sB5q
+zmz`gyu<U1I<qJ@-mP)wU$+fe?rkJgnnazfa%|?(f$4ur!Q$~QuQRX;F-mX^_0VW=7
+hu9I^_dYTfs849!%u4FGQzW{VTgQu&X%Q~loCIHMaPfh>;
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_off_off_dark.png b/core/res/res/drawable/jbr_ten_radio_off_off_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..0aa19be531b2823c17da723c50c641b83f0677a3
+GIT binary patch
+literal 235
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJO`a}}Ar-fh6C_v{Cx}eo`1k+6
+zKKGGj4sUpl><f6qBRYBM(xXBd(;gjCFcrG8?GD39rs@oh0>zWXjz`~2ydoKJyNF*Q
+zOv!1lP>Al+z6LhyGevenUp^{YIyDKgA9xhg$+OpMgNdVO7W;8aR=I|yoRLK)vnQ>U
+zyezzI3X8osE8hbpYpH~rom@LRY>L^Mnb~Z(*lYy(a?E5tG-U*c9A%D^<n4M@5n$rM
+i<~lh?q^Bv7n}O}y3!eEsSvP>LXYh3Ob6Mw<&;$T6FH)HR
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_off_off_light.png b/core/res/res/drawable/jbr_ten_radio_off_off_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..db5443035c9bd09927a53e48a7bda57c346f9c78
+GIT binary patch
+literal 226
+zcmV<803H8{P)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80001~Nkl<Zc-rk&
+zF%G~W2y}Mn?Be1JT$~+Ty7d3wsRJa$q)7!EOv5F&D0nEKI%hB#<`FwfXY0Ix4aVY^
+z!eJ17VguWy$V8yRPCc3TFjk3OUM+rhrWf`JY?lNPi1;z#caR`N>A;*PhHoM@!LD}9
+zITu(HtnMfh=V22?a{OKpfS05J+er%cI_d$ar$D_3)!R`0BHH3AR)37Pc#gODkZkcK
+cGZ_Af8!4(G#k#@KZ~y=R07*qoM6N<$f=V=8ssI20
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_off_pressed_dark.png b/core/res/res/drawable/jbr_ten_radio_off_pressed_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..e94ac2ae53e052a83f1f407de34000a3bb9436bd
+GIT binary patch
+literal 413
+zcmV;O0b>4%P)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80004GNkl<Zc-muN
+zAOlDhzhDJoE;P)_KuZ9$fCq>rfmjWQHE>`xs2Uz>TFei`%6Kfrg+Y4wDX|z7%yMK{
+zjE?0<jvk-}4gx_<Dh8RwF;JEh?+9qH<F&kg`j*Oxb64$|K7aX>Sqql^2VoE!BnFZr
+z!V#?a9Dp;<E2nJFMz$0e2B`t5#g``VrFN{E`sb`!2eV+>ycO3$J`L|U=?s$xu|Z-W
+zIhZ<-9z2fV$L0WKe3s8#u>4c&jE!xC;u@p|q?Ujql(7{uSc4sAd0OAW0AdpyNG;3}
+zc%p*`*#VN+6v5)07@uPc30RuIp+*wf0czM%J1ox0&3dpjfg^XQA!j`d&7f?BM>A0v
+z<_VBlIMlE*Kx;Cb!H=BUNyQ+&1fqcprvqTwiP92~fH{NM0rZT5flY)1o(%^}K{T*M
+z@qkxGgQ7Yf@CM1CXp#+hqjXR-%LhfrWKeX?22JOb*4=Xe&U=S|llA-L00000NkvXX
+Hu0mjfhR3RX
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_off_pressed_light.png b/core/res/res/drawable/jbr_ten_radio_off_pressed_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe91eb9daa1dac77a67a6a6ef2f0ad9fdf613ba0
+GIT binary patch
+literal 409
+zcmV;K0cQS*P)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80004CNkl<Zc-muN
+zAOlDhzhDJoE;P)_KuZ9$fCq>rfmjWQHE>`xs2Uz>TFei`%6Kfrg+Y4wDX|z7%yMK{
+zjE?0<jvk-}4gx_<Dh8RwF;JEh?+9qH<F!06t+_HPrEpJda`uz><c$9y3}S=CKypMl
+zf)$?waK^cBdS^DWrMNIi4M;7%G=VR*W7QOyQoIgsK}ybbkWa0%S3ASxL2Qs1NDihB
+zqz8{9_^~-a8K32G$(f&m(`wrY#WhF`NG$<JC}S&Rum(HKa_7uB0mLRakXo1{@I(g>
+zvI8WsDT2j0F+Rr@60kIZLyaV|1Jtmkc37N~oAqF60!QvpL(X~_nnBqLk7lAU%o8B9
+zaHwHrfYxL<gC9AylZrul2}A=IP6xoU6Qv~}0doei1LzqA1Dgm3JR1&{f@oli;sLLW
+z21Ru|;0=;N(Igx2M(LnvmJf=K$)M<(4Vum=t-I#{v#KSm^XE<|00000NkvXXu0mjf
+Df#shq
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_on_dark.png b/core/res/res/drawable/jbr_ten_radio_on_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..9ad06b11fca5d4fe97be68c45a3c99bfbf8f7984
+GIT binary patch
+literal 261
+zcmV+g0s8)lP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002YNkl<Zc-muN
+z7zLwX6p#p{ieDrE@p>S>55)hW_&!uDftD5rpjnCwgVY32+w%EH7MzEMf&!Af0#xig
+zlDhfSw){O17Z9Po0IHU9M?ixeX1M_g`V5d95kQFpU~yi6#bNuAf_p!@MbMA{rwK|@
+zJ2=kqqz807A5ASRO(c-xfc5B_k)i}24#47x^^^oZa%$gCgah`Y<qq<q0cIdJF+!M-
+zIYY()10Dqfo(Kmv8xD9uG$@MV0k4b(MRhzV8YF|FNj3^b!LS7YLVp}n1H+TB00000
+LNkvXXu0mjfc%ff6
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_on_light.png b/core/res/res/drawable/jbr_ten_radio_on_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..9ad06b11fca5d4fe97be68c45a3c99bfbf8f7984
+GIT binary patch
+literal 261
+zcmV+g0s8)lP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002YNkl<Zc-muN
+z7zLwX6p#p{ieDrE@p>S>55)hW_&!uDftD5rpjnCwgVY32+w%EH7MzEMf&!Af0#xig
+zlDhfSw){O17Z9Po0IHU9M?ixeX1M_g`V5d95kQFpU~yi6#bNuAf_p!@MbMA{rwK|@
+zJ2=kqqz807A5ASRO(c-xfc5B_k)i}24#47x^^^oZa%$gCgah`Y<qq<q0cIdJF+!M-
+zIYY()10Dqfo(Kmv8xD9uG$@MV0k4b(MRhzV8YF|FNj3^b!LS7YLVp}n1H+TB00000
+LNkvXXu0mjfc%ff6
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_on_off_dark.png b/core/res/res/drawable/jbr_ten_radio_on_off_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1042b091a0e2be1db5a29aa80aa1c2e8bcae3f5a
+GIT binary patch
+literal 256
+zcmV+b0ssDqP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002TNkl<Zc-rk&
+zyAFUL40LvIW?|tASXfvbTwMJB&p|XLX&QW@DVkn#3l{Ed%cE%o0>MRu5Ok!A93m&+
+z0Au=1VMRo@xWuTZ#Vr!(Aqy?~-ojXq;_TDnW289|Zy>hZ1f)HQcNgY$$b>2}kZNu+
+z#ym>5r$Ug4wI@oteXaRUKTui{n|eauG2rNARFXZa%ul$I^y6;#Ck%M9JMNVsEtnfS
+z;?X*vF~D8|_9o=rhU^DX6-P1qWmLs=T*ZT=iYJ*s@LSBf1P107R;Qi-0000<MNUMn
+GLSTY;Y-$_;
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_on_off_light.png b/core/res/res/drawable/jbr_ten_radio_on_off_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..439fbec7700c74d451490fca7c7b7b90c1fe5c1f
+GIT binary patch
+literal 249
+zcmV<V00#ewP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002MNkl<Zc-rk&
+zD-OUQ3`I{&V=$ZmgTYK-W_JJU3{jGXbQv&~vZXJ11`4nA11KdB2-;y1ePT>JfDy*b
+zo5H#fy<!C0p>RlGgOe_3eu1$K*}2i;d!ntdw_rQO35~?phIK1);!!$s&Mo0sK;aIA
+zkVQ4oUF|vNSM^Y`40*1JuI})}VqMV%nmB}i5`J9mp~8VsbVqj@@`lvd9q;z}h6C&=
+zU@t=UHe|nurnrjPAEPOr<0(EQQ+&w;f`8%!t#vtxZNxnJ00000NkvXXu0mjfwS#Di
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_on_pressed_dark.png b/core/res/res/drawable/jbr_ten_radio_on_pressed_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..d0e07d47fbf8d6ffea01d81194904c403884241a
+GIT binary patch
+literal 383
+zcmV-_0f7FAP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80003-Nkl<Zc-qxh
+zyA6Xd5T!wi5E3;h(jcMikp;2`Whxf%I849-OuzyZsk1<GNN4F}-JMMmVh8Cp=6vt@
+zKK^9c8{hGE&jE#lJlpdFf)Y>zTEJOAi#Fvqi7P;(kV;tRRG$#9VLrV<?BcXJJuu<m
+z3H4U2z7Da-!$n}&edIl01T26jV!^RKKt!$y&~n~6q!Jdi6>CDPc4^W;2xeUAh5WzZ
+z*i7sO#b3n<XguT(fC<R8L0e5k!)-EB*e&^WL&05%2q_&U6;KOCHs^*BHj!{o43Qx<
+z!TGMKfL5q>n{%liT(}{(HNka9OIwdqI5LyFfG+5mMT`PRp5aNRg`ZaY6d+)7x<gAt
+zp$V`KxiKGne*Qzi&r%S#2&1=QDjQMUtvLE&l*Dly{X&w&l`Q(DG>L0@5)YFko@U8B
+dPWOJEzW{hRkYN6@t7ZTI002ovPDHLkV1k+vpnL!T
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_radio_on_pressed_light.png b/core/res/res/drawable/jbr_ten_radio_on_pressed_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..d0e07d47fbf8d6ffea01d81194904c403884241a
+GIT binary patch
+literal 383
+zcmV-_0f7FAP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80003-Nkl<Zc-qxh
+zyA6Xd5T!wi5E3;h(jcMikp;2`Whxf%I849-OuzyZsk1<GNN4F}-JMMmVh8Cp=6vt@
+zKK^9c8{hGE&jE#lJlpdFf)Y>zTEJOAi#Fvqi7P;(kV;tRRG$#9VLrV<?BcXJJuu<m
+z3H4U2z7Da-!$n}&edIl01T26jV!^RKKt!$y&~n~6q!Jdi6>CDPc4^W;2xeUAh5WzZ
+z*i7sO#b3n<XguT(fC<R8L0e5k!)-EB*e&^WL&05%2q_&U6;KOCHs^*BHj!{o43Qx<
+z!TGMKfL5q>n{%liT(}{(HNka9OIwdqI5LyFfG+5mMT`PRp5aNRg`ZaY6d+)7x<gAt
+zp$V`KxiKGne*Qzi&r%S#2&1=QDjQMUtvLE&l*Dly{X&w&l`Q(DG>L0@5)YFko@U8B
+dPWOJEzW{hRkYN6@t7ZTI002ovPDHLkV1k+vpnL!T
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_seek_dark.png b/core/res/res/drawable/jbr_ten_seek_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..41421c38eb9365da8fd5b9fc15c3e8fd5bd31dfa
+GIT binary patch
+literal 152
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJcuyC{kcwN$2@<S}6GVEN0v*^U
+zXw?NW9C_aO!(OEM2J4p%5e#RON_Zv-FIdX_A(F40MYs8{{lpy!3u^p#2PhmYGLW0b
+zC-Ff;;)aXGgPR2bA}-8vBK=K)23&3jH?S~B#HjLIc{=eS&?*K`S3j3^P6<r_Y}Yai
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_seek_disabled_dark.png b/core/res/res/drawable/jbr_ten_seek_disabled_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..903eff0ef20696f6cae139d456fa64df32de0399
+GIT binary patch
+literal 154
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJL{AsTkcwN$2@<S}6GVEN0u4kC
+z{{R0!vN1xegLi?%k+h}LpVm0M;W@G|Lqg@4JOBLT%`!Iy*K8?i(2+Zx7%^=cpMk<5
+yMz+JZ7@6f*nP+pb+eq_uHD!QJ;&Nl$%E&OOL%PS;VyPq0G6qjqKbLh*2~7Y4y)euG
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_seek_disabled_light.png b/core/res/res/drawable/jbr_ten_seek_disabled_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f8ccd5b9539cb81347faa1676069015d115bad1
+GIT binary patch
+literal 149
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJ7*7|+kcwN$2@<S}6GVEN0u5Xk
+zwFOQyZDbTV?R4}7(~pK5k{z`dHyDTXJ+nKWX1Pf@LrQ2<g-&~7WR%r`1`c)!o@{oW
+v3K5<PC7BO778+cO0u8v_4r)lShOjauyNa|fidobFw1>gd)z4*}Q$iB}0ZuFc
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_seek_light.png b/core/res/res/drawable/jbr_ten_seek_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..41421c38eb9365da8fd5b9fc15c3e8fd5bd31dfa
+GIT binary patch
+literal 152
+zcmeAS@N?(olHy`uVBq!ia0vp^3LwnE1|*BCs=ffJcuyC{kcwN$2@<S}6GVEN0v*^U
+zXw?NW9C_aO!(OEM2J4p%5e#RON_Zv-FIdX_A(F40MYs8{{lpy!3u^p#2PhmYGLW0b
+zC-Ff;;)aXGgPR2bA}-8vBK=K)23&3jH?S~B#HjLIc{=eS&?*K`S3j3^P6<r_Y}Yai
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_seek_pressed_dark.png b/core/res/res/drawable/jbr_ten_seek_pressed_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..97b4989eab5485ea518077cb72e4dab33d4ac1ce
+GIT binary patch
+literal 274
+zcmV+t0qy>YP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002lNkl<Zc-rlk
+zQ3}H#42Fx~i!Xf>x>rGZft_r3*cH9PZsAg}FoedKRuamD??sG%)I{Sn{Trh_ULOOv
+z3Nu>N0v-s!dO#>+?A5DX5YZ!+)4Ni(HZsI_He1IPpHB$a%$$|47vp-)JPvRml461x
+zaOA+Gq#9+SH;{l_NTrWrYcU6W!}wVV*Q7EAo5N!cgoZID{_6xbN5F!wwe6Wm>o^Q2
+z^-_lesXHYJ4&+Ym=fLnIkPSldG}Lkt$zH|ckCBS!SiB%nQIe@BN>!BQDn2G^zGk;=
+YU&I6}<;BYH)Bpeg07*qoM6N<$f=kSEbN~PV
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_seek_pressed_light.png b/core/res/res/drawable/jbr_ten_seek_pressed_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..97b4989eab5485ea518077cb72e4dab33d4ac1ce
+GIT binary patch
+literal 274
+zcmV+t0qy>YP)<h;3K|Lk000e1NJLTq001BW001Be1^@s6b9#F80002lNkl<Zc-rlk
+zQ3}H#42Fx~i!Xf>x>rGZft_r3*cH9PZsAg}FoedKRuamD??sG%)I{Sn{Trh_ULOOv
+z3Nu>N0v-s!dO#>+?A5DX5YZ!+)4Ni(HZsI_He1IPpHB$a%$$|47vp-)JPvRml461x
+zaOA+Gq#9+SH;{l_NTrWrYcU6W!}wVV*Q7EAo5N!cgoZID{_6xbN5F!wwe6Wm>o^Q2
+z^-_lesXHYJ4&+Ym=fLnIkPSldG}Lkt$zH|ckCBS!SiB%nQIe@BN>!BQDn2G^zGk;=
+YU&I6}<;BYH)Bpeg07*qoM6N<$f=kSEbN~PV
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_spin_disabled_dark.9.png b/core/res/res/drawable/jbr_ten_spin_disabled_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..449abd513a537801c3a301db2fa1eef06d84a26c
+GIT binary patch
+literal 162
+zcmeAS@N?(olHy`uVBq!ia0vp^N<b{j!3HGHXYbnuq%u8S978H@B_|x<{WrP6{h-DI
+z?jQEA1We3(tWr!Wc{-f`{r`WS^~j+L1MR&shq#V>b9mFuDt*B;tH9z|g2N?_S;;(X
+zCL5h(7n{whb(eKAZ5PmJSkd><@<`XbiY=NJTyBhOxg@*{PBJjuF|(APpkTHSXeooI
+LtDnm{r-UW|#6vgF
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_spin_disabled_light.9.png b/core/res/res/drawable/jbr_ten_spin_disabled_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..f32ec0d6b434239bfdb526180abc3b661682f0af
+GIT binary patch
+literal 155
+zcmeAS@N?(olHy`uVBq!ia0vp^N<b{j!3HGHXYbnuq>?;c978H@B_|x<{WrP6{h-DI
+z?jQEA1We3(tWr!Wd8Rn;Xo!&DPg^?O*+J|k^G1EK9EbNS4nC7;ZuC+<(Pt>};s{q!
+z&#jDavZWlRvPwSbJ(m^3N{%f~5b0r>C1NloVG<)l%s*>>t)8&SK-(BRUHx3vIVCg!
+E0HW$NR{#J2
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_spin_focused_dark.9.png b/core/res/res/drawable/jbr_ten_spin_focused_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..02a6fb425710eca40c5b18bf92db400d31b14cc8
+GIT binary patch
+literal 166
+zcmeAS@N?(olHy`uVBq!ia0vp^N<b{j!3HGHXYbnuq;fr7978H@B_|x<{WrP6{h-DI
+z?jQEA1We3(tWr!Wc{-ezbj52hY-E<xanNt)VE9<6@UNfs{POH84+_rwVf0ka=$mQ3
+zpi}hKjJAt!tiQ-QDcld1eO!E^zACAP@20=M%`Fib*2N8Bs<NsxQWzLSw4@wNVh<+)
+PEoSg^^>bP0l+XkKRZlrO
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_spin_focused_light.9.png b/core/res/res/drawable/jbr_ten_spin_focused_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..02a6fb425710eca40c5b18bf92db400d31b14cc8
+GIT binary patch
+literal 166
+zcmeAS@N?(olHy`uVBq!ia0vp^N<b{j!3HGHXYbnuq;fr7978H@B_|x<{WrP6{h-DI
+z?jQEA1We3(tWr!Wc{-ezbj52hY-E<xanNt)VE9<6@UNfs{POH84+_rwVf0ka=$mQ3
+zpi}hKjJAt!tiQ-QDcld1eO!E^zACAP@20=M%`Fib*2N8Bs<NsxQWzLSw4@wNVh<+)
+PEoSg^^>bP0l+XkKRZlrO
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_spin_normal_dark.9.png b/core/res/res/drawable/jbr_ten_spin_normal_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..08c6337800cca0df99fc2b4de8184bc3c899b6c1
+GIT binary patch
+literal 163
+zcmeAS@N?(olHy`uVBq!ia0vp^N<b{j!3HGHXYbnuq_R9+978H@B_|x<{WrP6{h-DI
+z?jQEA1We3(tWr!Wc{-fabR(8A9O0|jz_3?FiQ&le#vk@#HuKj7HXk<p%&yYAz%uP$
+zgId^%WGT1J?^iglcqYKaDsa`%uKmq&b-7%wzNSEj)l6+dK1K`-eYbyd=oX|K0BvRP
+MboFyt=akR{0BQ<1Z~y=R
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_spin_normal_light.9.png b/core/res/res/drawable/jbr_ten_spin_normal_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..a795e968387231d7bbaa28956d5401c1a0dbc9ac
+GIT binary patch
+literal 162
+zcmeAS@N?(olHy`uVBq!ia0vp^N<b{j!3HGHXYbnuq%u8S978H@B_|x<{WrP6{h-DI
+z?jQEA1We3(tWr!Wc{-dQO*R&3xWULTwqUw5OT!Nvf&a&wo?kZ2DzHfV*RVv;<oFr+
+z3rDz0eGX@QlP%@AD&w?(VUg9b=M(;ZIkMRIV4wk4M(BZnCQqQ1+Iwd0&01ptw3NZq
+L)z4*}Q$iB}4^unW
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_tab_off_dark.9.png b/core/res/res/drawable/jbr_ten_tab_off_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..f8a00d14ac1014b9aa0a7161362e382f29c8bf2e
+GIT binary patch
+literal 94
+zcmeAS@N?(olHy`uVBq!ia0vp^LLkh+1|-AI^@Rf|RZkbkkcwN$2?zN9Eq*A-@sHoH
+r`5%9LvxFP3)Izq4>gJCROE55m2uMBKnYP;#sDZ)L)z4*}Q$iB}BZeA2
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_tab_off_light.9.png b/core/res/res/drawable/jbr_ten_tab_off_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..f8a00d14ac1014b9aa0a7161362e382f29c8bf2e
+GIT binary patch
+literal 94
+zcmeAS@N?(olHy`uVBq!ia0vp^LLkh+1|-AI^@Rf|RZkbkkcwN$2?zN9Eq*A-@sHoH
+r`5%9LvxFP3)Izq4>gJCROE55m2uMBKnYP;#sDZ)L)z4*}Q$iB}BZeA2
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_tab_on_dark.9.png b/core/res/res/drawable/jbr_ten_tab_on_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1df8b7e57992c14bc0d6f51efbdc8af51db8f4d2
+GIT binary patch
+literal 104
+zcmeAS@N?(olHy`uVBq!ia0vp^LLkh+1|-AI^@Rf|eNPw1kcwN$2?zN9Eq*A-@sHoH
+z`5%9LvxFP36d#+X=>8x5{KC05S9uNvEfCasz%Xx@lUhaz|39Es22WQ%mvv4FO#nq+
+B9t!{f
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_tab_on_light.9.png b/core/res/res/drawable/jbr_ten_tab_on_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1df8b7e57992c14bc0d6f51efbdc8af51db8f4d2
+GIT binary patch
+literal 104
+zcmeAS@N?(olHy`uVBq!ia0vp^LLkh+1|-AI^@Rf|eNPw1kcwN$2?zN9Eq*A-@sHoH
+z`5%9LvxFP36d#+X=>8x5{KC05S9uNvEfCasz%Xx@lUhaz|39Es22WQ%mvv4FO#nq+
+B9t!{f
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_tab_pressed_dark.9.png b/core/res/res/drawable/jbr_ten_tab_pressed_dark.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..36fdfdbec50d71f166fe8643d1808f588d39f310
+GIT binary patch
+literal 104
+zcmeAS@N?(olHy`uVBq!ia0vp^LLkh+1|-AI^@Rf|eNPw1kcwN$2?zN9Ely-w_5c6%
+z<t+SO&HwoQfH=Nc!i`sIAzPs3cj3SVf;tZvK3Tg9ulZj59;lVU)78&qol`;+0Ht^!
+AaR2}S
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_tab_pressed_light.9.png b/core/res/res/drawable/jbr_ten_tab_pressed_light.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ba770006ad450f60e088ab6d593b6ab9c0431c7
+GIT binary patch
+literal 102
+zcmeAS@N?(olHy`uVBq!ia0vp^LLkh+1|-AI^@Rf|T~8OskcwN$2?zN9ElzB5nCE2k
+zgXfpM1@ABW8r~!c(~K4=m%n%XS2!p~9AISFX=wROQg^O5P$Pq<tDnm{r-UW|Ey*3;
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_thumb_disabled_dark.png b/core/res/res/drawable/jbr_ten_thumb_disabled_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..cca4190f2ec8f4cf7c842dbb0f7033db8e863d77
+GIT binary patch
+literal 254
+zcmeAS@N?(olHy`uVBq!ia0vp^A|TAc1|)ksWqE<rQBN1gkcwN$2?rQWwwACqSTJ-*
+zH&ob*m^&P0k?3FzXqH;D=B*tITkAi6FR!2Tr%q))reNm5qrz?)(=Z{C?U`5@zw+Xw
+zhiwlIDVQp3Rj{?-H8$S<Yr?c?ju#9h*jBQ>JZK>Dq+~+w5{b4PjVnu;POzB?Joc@*
+z$3By>TvlVkNmHJ-g@URKMg|Nb#Z#m>jF?lzZtOnc*&M@T#QY{VplRt9pfNLDg_&2r
+zOI_v8RXUmXs<4^wCb_HJ?6XATO*9i$2C_0R)cbY(=Dx|N5A+a&r>mdKI;Vst02nY+
+ATmS$7
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_thumb_disabled_light.png b/core/res/res/drawable/jbr_ten_thumb_disabled_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..2d65c7927f67a00f7dac141ae00604d44fe25ed3
+GIT binary patch
+literal 245
+zcmV<R01E$!P)<h;3K|Lk000e1NJLTq000yK000yS1^@s6jfou%0002INkl<Zc-pm<
+zK@Nl<3`IFYk1|K`NSuic8xmKnIm4`3;0=&ZiXkzKj+Q1rF;Jc@tyQUk<(#Q#DbhtN
+zOY<73yT%|LW86Xr**TYuF;#fR8ul1YSFle?>Fd2eAS1yCzBn_4ZN;p$m#`-I;>-z(
+z(DAl^U_F#0r5>p7r1>j-FplVO$xmTTTqpu?LFL{8!2qkK+qcG3fl<>&!@h+zfi(pv
+vp0apRWZOo(v8Q}`;=^Ie_?j|cC4K=rKJg!Iq05te00000NkvXXu0mjfUZ`WH
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_thumb_off_dark.png b/core/res/res/drawable/jbr_ten_thumb_off_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e05ff60766ed8977b3a131f20892fe4a753a355
+GIT binary patch
+literal 250
+zcmeAS@N?(olHy`uVBq!ia0vp^A|TAc1|)ksWqE<rK~ERQkcwN$2?uy18X_b*o;E~?
+zcRgK@q{E}aFd=E@qDi0Dq-tN!y}j@EfzNx{`~R{h3P`K4O=_0%yO8j1%9b-LzRoV6
+z(=6G<-F&6tO4FAICOU?ere)Xn9iGoA$#z&_tAgzfo>a!0Ze58d+MHs$9@SbV?dd%K
+z`+`C14nC0+Po&rmU+7@k9V8)AJVlDbh<Vl$i6;{#v+a~fVLNks*A$TS5&v4|mG4ql
+xxpQ5e%zIVX%y*OARc`iKBJn1g37YGe7z$p+^WE$0X#jeL!PC{xWt~$(69ClEV#NRe
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_thumb_off_light.png b/core/res/res/drawable/jbr_ten_thumb_off_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ad42e8e788649853fd017a0c5655791afe88a69
+GIT binary patch
+literal 244
+zcmeAS@N?(olHy`uVBq!ia0vp^A|TAc1|)ksWqE<rZci7-kcwN$2?uy18X_b*o;E~?
+zcRgK@q{E}aFd=DY<mR;0yZh_wZ-0M(fBye=CIM*`wn@!Weistnef#!pg?awHIluiG
+z8m=^4Y5MZOWX;Z<mfyfCg*hFv9IG}+o?_b6D{^=OZ|g3RqrZ!eR0z-izA%xiP*!8Y
+z|6q;<f~;jr4K$u<m<pt@nRptWP*mqFVm!e!V|(fUU`_{N`>(u9c1>R?ry1gJ7UF-y
+o<YZNdzD!0?&BY}ROLqW$C2cLYHejZy3D6r1p00i_>zopr0CkgJ{Qv*}
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_thumb_on_dark.png b/core/res/res/drawable/jbr_ten_thumb_on_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6fbe1bfbe5377352a2f81b00e7b97db1cac5b6d3
+GIT binary patch
+literal 199
+zcmeAS@N?(olHy`uVBq!ia0vp^A|TAc1|)ksWqE;ApQnpsNX4z>gaeFAy5cz)3K;~<
+z89vr&<TZ408VGPNU~4ql$NuQQ#fRz@QjAV*k_;bfZP*qjPl#f!Y1^xQ&>-cyRKn+H
+zwMIP7Wh)srHS&r`upQ<-v98*mmHB>iET=Eq|CKGwE1t%-Y+uMZEsE{k^3KMP??zXZ
+wTX&sod&N0hEwcYrE3<Ex{w$FVS5`1FZ1m^gd*k443v?NSr>mdKI;Vst0HwJ^*Z=?k
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_thumb_on_light.png b/core/res/res/drawable/jbr_ten_thumb_on_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6fbe1bfbe5377352a2f81b00e7b97db1cac5b6d3
+GIT binary patch
+literal 199
+zcmeAS@N?(olHy`uVBq!ia0vp^A|TAc1|)ksWqE;ApQnpsNX4z>gaeFAy5cz)3K;~<
+z89vr&<TZ408VGPNU~4ql$NuQQ#fRz@QjAV*k_;bfZP*qjPl#f!Y1^xQ&>-cyRKn+H
+zwMIP7Wh)srHS&r`upQ<-v98*mmHB>iET=Eq|CKGwE1t%-Y+uMZEsE{k^3KMP??zXZ
+wTX&sod&N0hEwcYrE3<Ex{w$FVS5`1FZ1m^gd*k443v?NSr>mdKI;Vst0HwJ^*Z=?k
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_toast.9.png b/core/res/res/drawable/jbr_ten_toast.9.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..b3d0a70d36a85c07bb805c26a1733788cdc7933e
+GIT binary patch
+literal 342
+zcmV-c0jd6pP)<h;3K|Lk000e1NJLTq001%o001%w1^@s69zTe&0003UNkl<Zc-rln
+z?G1z=42Io+4cx#D_;JZC!v;*^B5c4UY`_X0Bxvpoavut5-=oR<Pmw1S3vGv?t}Q!t
+zYhv<t7eO*eCz&@|pNsDZ3X@ksHpripO=F3c0AtX6!Q_t=#~y1#M0ao%Ay&n2=vr=M
+z8vx{7PFw{sHClzz>P*}r&ch^kq5$y>BMO1{5X2IK*!Ij<AnEVqiAsM2lH!CT4B|3z
+zCJQnXhS-8;5hQJJ&qSgGq8Ndw5{P94VzVI3+-mP$FCda3h|Ga#h9DXm#4rRgkRVG3
+z=^!2CKQ=oYNRRB)Kwu7y7{_>+ixt{c7bE!qlMaGP(7~ikp_158Wd)c*4^-(5su&7Y
+oo`!1}fNJ4@YpOxArILQK2QI9x7(y(AsQ>@~07*qoM6N<$g5B+f9{>OV
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_up_dark.png b/core/res/res/drawable/jbr_ten_up_dark.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..4970370247576103e60e30a627ae90e357dccff4
+GIT binary patch
+literal 126
+zcmeAS@N?(olHy`uVBq!ia0vp^5<slL!3HEb;&xa7DOXPy$B>F!$q5pyixWh6<UaiW
+zU(cvu$A4&x$shZxx(?<tN90ZCY-@AY{qcK#NkLseq{D3msjVpmqM{|5Z`=-QNU%;}
+ZWY{rV-{R2oN?o9V44$rjF6*2UngCWECldew
+
+literal 0
+HcmV?d00001
+
+diff --git a/core/res/res/drawable/jbr_ten_up_light.png b/core/res/res/drawable/jbr_ten_up_light.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..959e282a6b3c059ad127cf5813ed18322485c1b6
+GIT binary patch
+literal 130
+zcmeAS@N?(olHy`uVBq!ia0vp^5<slL!3HEb;&xa7DNj!q$B>F!$q5pyixWh6v<|Qz
+ziC!=xt?mBeR@N77pL?bJiVr(JP#5^m{3zey4?~uq;-1uiNQch~Qd?6BL`6$9-?$yr
+dkYE*IV3^@$?A)PtXBp5?22WQ%mvv4FO#lE(C)NM}
+
+literal 0
+HcmV?d00001
+
+diff --git a/packages/SystemUI/AndroidManifest.xml b/packages/SystemUI/AndroidManifest.xml
+index 46deb48f..0619cb9d 100644
+--- a/packages/SystemUI/AndroidManifest.xml
++++ b/packages/SystemUI/AndroidManifest.xml
+@@ -223,6 +223,9 @@
+         </activity>
+ 
+         <!-- jbr [compat API 21]: screen pinning dialog and hints, sent by the system -->
++        <!-- jbr [AC251]: not exported: only the system sends it what runs -->
++        <receiver android:name=".JbrTaskbar" android:exported="false" />
++
+         <receiver android:name=".JbrScreenPinning"
+             android:permission="android.permission.STATUS_BAR_SERVICE"
+             android:exported="true">
+diff --git a/packages/SystemUI/res/values/jbr_windows_strings.xml b/packages/SystemUI/res/values/jbr_windows_strings.xml
+new file mode 100644
+index 00000000..454b7f83
+--- /dev/null
++++ b/packages/SystemUI/res/values/jbr_windows_strings.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- jbr [AC251]: recent apps menu -->
++    <string name="jbr_recent_window_item">Window</string>
++    <string name="jbr_recent_split_item">Split screen</string>
++</resources>
+diff --git a/packages/SystemUI/src/com/android/systemui/JbrTaskbar.java b/packages/SystemUI/src/com/android/systemui/JbrTaskbar.java
+new file mode 100644
+index 00000000..a9fa00fb
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/JbrTaskbar.java
+@@ -0,0 +1,179 @@
++/*
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ */
++package com.android.systemui;
++
++import android.app.ActivityManagerNative;
++import android.app.IActivityManager;
++import android.content.BroadcastReceiver;
++import android.content.ComponentName;
++import android.content.Context;
++import android.content.Intent;
++import android.content.pm.PackageManager;
++import android.content.res.JbrLook;
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.drawable.Drawable;
++import android.os.RemoteException;
++import android.os.UserHandle;
++import android.util.Log;
++import android.util.TypedValue;
++import android.view.ContextThemeWrapper;
++import android.view.Gravity;
++import android.view.View;
++import android.view.WindowManager;
++import android.widget.HorizontalScrollView;
++import android.widget.LinearLayout;
++
++/**
++ * jbr [AC251]: the taskbar: an all apps button and the running apps. It only draws what the activity manager's window
++ * shell tells it (this receiver is not exported), and exists only once it was told to show.
++ */
++public class JbrTaskbar extends BroadcastReceiver {
++    private static final String TAG = "JbrTaskbar";
++    private static LinearLayout sBar, sApps;
++
++    @Override
++    public void onReceive(Context context, Intent intent) {
++        final Context app = context.getApplicationContext();
++        final WindowManager wm = (WindowManager) app.getSystemService(Context.WINDOW_SERVICE);
++        if (!intent.getBooleanExtra("show", false)) {
++            if (sBar != null) wm.removeView(sBar);
++            sBar = sApps = null;
++            return;
++        }
++        final Context themed = new ContextThemeWrapper(app, JbrLook.current() == JbrLook.TEN_LIGHT
++                ? android.R.style.Theme_DeviceDefault_Light : android.R.style.Theme_DeviceDefault);
++        final float density = app.getResources().getDisplayMetrics().density;
++        final int size = (int) (48 * density + 0.5f);
++        if (sBar == null) {
++            sBar = new LinearLayout(themed);
++            sBar.setBackgroundColor(color(themed, android.R.attr.colorBackground, 0xff000000) | 0xff000000);
++            final Button all = new Button(themed, null, 0);
++            all.setContentDescription("All apps");
++            all.setOnClickListener(new View.OnClickListener() {
++                public void onClick(View v) {
++                    app.startActivityAsUser(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
++                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++                            .putExtra("com.android.launcher.jbr.ALL_APPS", true),
++                            new UserHandle(UserHandle.USER_CURRENT));
++                }
++            });
++            sBar.addView(all, new LinearLayout.LayoutParams(size, size));
++            final HorizontalScrollView scroll = new HorizontalScrollView(themed);
++            sApps = new LinearLayout(themed);
++            scroll.addView(sApps);
++            sBar.addView(scroll, new LinearLayout.LayoutParams(0, size, 1));
++            final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
++                    WindowManager.LayoutParams.MATCH_PARENT, size, WindowManager.LayoutParams.TYPE_JBR_TASKBAR,
++                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
++                    PixelFormat.OPAQUE);
++            lp.gravity = Gravity.BOTTOM;
++            lp.setTitle("JbrTaskbar");
++            wm.addView(sBar, lp);
++        }
++
++        final int[] ids = intent.getIntArrayExtra("ids");
++        final int[] states = intent.getIntArrayExtra("states");
++        final String[] apps = intent.getStringArrayExtra("apps");
++        final PackageManager pm = app.getPackageManager();
++        sApps.removeAllViews();
++        for (int i = 0; ids != null && i < ids.length; i++) {
++            Drawable icon;
++            CharSequence label;
++            final ComponentName name = ComponentName.unflattenFromString(apps[i]);
++            try {
++                icon = pm.getActivityIcon(name);
++                label = pm.getActivityInfo(name, 0).loadLabel(pm);
++            } catch (PackageManager.NameNotFoundException e) {
++                icon = pm.getDefaultActivityIcon();
++                label = name.getPackageName();
++            }
++            final Button b = new Button(themed, icon, states[i]);
++            b.setContentDescription(label + ((states[i] & 2) != 0 ? ", minimized" : (states[i] & 1) != 0
++                    ? ", in front" : ""));
++            final int task = ids[i];
++            b.setOnClickListener(new View.OnClickListener() {
++                public void onClick(View v) {
++                    try {
++                        ActivityManagerNative.getDefault().jbrWindowTask(task,
++                                IActivityManager.JBR_WINDOW_ACTIVATE);
++                    } catch (RemoteException e) {
++                        Log.w(TAG, "activate", e);
++                    }
++                }
++            });
++            sApps.addView(b, new LinearLayout.LayoutParams(size, size));
++        }
++    }
++
++    private static int color(Context c, int attr, int otherwise) {
++        final TypedValue v = new TypedValue();
++        if (!c.getTheme().resolveAttribute(attr, v, true)) return otherwise;
++        if (v.type >= TypedValue.TYPE_FIRST_COLOR_INT && v.type <= TypedValue.TYPE_LAST_COLOR_INT) return v.data;
++        try {
++            return c.getResources().getColorStateList(v.resourceId).getDefaultColor();
++        } catch (RuntimeException e) {
++            return otherwise;
++        }
++    }
++
++    /**
++     * A running app (icon and a mark under it: long and coloured = in front, short = behind, a ring and a pale icon =
++     * minimized or covered), or without an icon the all apps button (nine dots).
++     */
++    private static final class Button extends View {
++        private final Drawable mIcon;
++        private final int mState;
++        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++
++        Button(Context c, Drawable icon, int state) {
++            super(c);
++            mIcon = icon == null ? null : icon.getConstantState().newDrawable().mutate();
++            mState = state;
++            final TypedValue v = new TypedValue();
++            if (c.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, v, true)) {
++                setBackgroundResource(v.resourceId);
++            }
++            setFocusable(true);
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            final float d = getResources().getDisplayMetrics().density;
++            final float x = getWidth() / 2f, y = getHeight() / 2f;
++            final int text = color(getContext(), android.R.attr.textColorPrimary, 0xffffffff);
++            if (mIcon == null) {
++                mPaint.setColor(text);
++                for (int i = -1; i <= 1; i++) {
++                    for (int j = -1; j <= 1; j++) canvas.drawCircle(x + i * 7 * d, y + j * 7 * d, 2 * d, mPaint);
++                }
++                return;
++            }
++            final int half = (int) (16 * d);
++            mIcon.setBounds((int) x - half, (int) (y - 3 * d) - half, (int) x + half, (int) (y - 3 * d) + half);
++            mIcon.setAlpha((mState & 2) != 0 ? 0x70 : 0xff);
++            mIcon.draw(canvas);
++            final float mark = getHeight() - 3 * d;
++            if ((mState & 1) != 0) {
++                mPaint.setColor(color(getContext(), 0x01010435,
++                        getResources().getColor(android.R.color.holo_blue_light)));
++                canvas.drawRect(x - 14 * d, mark - 2 * d, x + 14 * d, mark + d, mPaint);
++            } else if ((mState & 2) != 0) {
++                mPaint.setColor(0xffa0a0a0);
++                mPaint.setStyle(Paint.Style.STROKE);
++                mPaint.setStrokeWidth(d);
++                canvas.drawCircle(x, mark, 2.5f * d, mPaint);
++                mPaint.setStyle(Paint.Style.FILL);
++            } else {
++                mPaint.setColor(0xffa0a0a0);
++                canvas.drawRect(x - 5 * d, mark - d, x + 5 * d, mark + d, mPaint);
++            }
++        }
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/recent/RecentsPanelView.java b/packages/SystemUI/src/com/android/systemui/recent/RecentsPanelView.java
+index 295d9e30..01cf6520 100644
+--- a/packages/SystemUI/src/com/android/systemui/recent/RecentsPanelView.java
++++ b/packages/SystemUI/src/com/android/systemui/recent/RecentsPanelView.java
+@@ -41,6 +41,7 @@ import android.provider.Settings;
+ import android.util.AttributeSet;
+ import android.util.Log;
+ import android.view.LayoutInflater;
++import android.view.Menu;
+ import android.view.MenuItem;
+ import android.view.MotionEvent;
+ import android.view.View;
+@@ -816,6 +817,12 @@ public class RecentsPanelView extends FrameLayout implements OnItemClickListener
+         popup.getMenu().findItem(R.id.jbr_recent_pin_item).setVisible(jbrTask != null
+                 && jbrTask.taskId >= 0 && Settings.System.getInt(
+                         mContext.getContentResolver(), "jbr_screen_pinning", 0) != 0);
++        // jbr [AC251]: windows and split screen, only with the windows switch
++        final int jbrSplitItem = 0x7f7f0001, jbrWindowItem = 0x7f7f0002;
++        if (jbrTask != null && android.os.SystemProperties.getBoolean("persist.sys.jbr_windows", false)) {
++            popup.getMenu().add(Menu.NONE, jbrSplitItem, Menu.NONE, R.string.jbr_recent_split_item);
++            popup.getMenu().add(Menu.NONE, jbrWindowItem, Menu.NONE, R.string.jbr_recent_window_item);
++        }
+         popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+             public boolean onMenuItemClick(MenuItem item) {
+                 if (item.getItemId() == R.id.recent_remove_item) {
+@@ -836,6 +843,10 @@ public class RecentsPanelView extends FrameLayout implements OnItemClickListener
+                     getContext().startActivityAsUser(intent,
+                             new android.os.UserHandle(android.os.UserHandle.USER_CURRENT));
+                     show(false);   // the system uninstaller asks for confirmation
++                } else if (item.getItemId() == jbrSplitItem || item.getItemId() == jbrWindowItem) {
++                    jbrOpenAs(jbrTask, item.getItemId() == jbrSplitItem
++                            ? android.app.IActivityManager.JBR_WINDOW_SPLIT
++                            : android.app.IActivityManager.JBR_WINDOW_FREEFORM);
+                 } else if (item.getItemId() == R.id.jbr_recent_pin_item) {
+                     show(false);
+                     com.android.systemui.JbrScreenPinning.pin(jbrTask.persistentTaskId);
+@@ -854,6 +865,33 @@ public class RecentsPanelView extends FrameLayout implements OnItemClickListener
+         popup.show();
+     }
+ 
++    // jbr [AC251]: bring the task (starting it if it is gone) and give it the window or the half
++    private void jbrOpenAs(TaskDescription ad, final int action) {
++        final Context context = getContext();
++        show(false);
++        final boolean running = ad.taskId >= 0;
++        if (running) {
++            ((ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE))
++                    .moveTaskToFront(ad.taskId, ActivityManager.MOVE_TASK_WITH_HOME);
++        } else {
++            final Intent intent = ad.intent;
++            intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
++                    | Intent.FLAG_ACTIVITY_TASK_ON_HOME | Intent.FLAG_ACTIVITY_NEW_TASK);
++            context.startActivityAsUser(intent, new UserHandle(UserHandle.USER_CURRENT));
++        }
++        final int taskId = running ? ad.taskId : -1;
++        // a started app needs a moment before it is the one in front
++        new android.os.Handler().postDelayed(new Runnable() {
++            public void run() {
++                try {
++                    android.app.ActivityManagerNative.getDefault().jbrWindowTask(taskId, action);
++                } catch (android.os.RemoteException e) {
++                    Log.w(TAG, "window action", e);
++                }
++            }
++        }, running ? 100 : 1000);
++    }
++
+     // jbr [AC223]: a rounded card with the app's icon on top of it, no name column at the side
+     private void jbrTenCard(View item) {
+         final View thumbnail = item.findViewById(R.id.app_thumbnail);
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java
+index f7435ca0..e52e00de 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java
+@@ -45,6 +45,7 @@ import android.os.Handler;
+ import android.os.IBinder;
+ import android.os.Message;
+ import android.os.RemoteException;
++import android.os.SystemProperties;
+ import android.os.ServiceManager;
+ import android.os.SystemClock;
+ import android.os.UserHandle;
+@@ -740,6 +741,24 @@ public class PhoneStatusBar extends BaseStatusBar {
+         }
+     };
+ 
++    // jbr [AC251]: with windows on, hold Recents for split screen (Settings > Unimalade > Windows)
++    private View.OnLongClickListener mJbrRecentsLongClick = new View.OnLongClickListener() {
++        public boolean onLongClick(View v) {
++            if (!SystemProperties.getBoolean("persist.sys.jbr_windows", false) || android.provider.Settings.System
++                    .getInt(mContext.getContentResolver(), "jbr_split_recents_key", 1) == 0) {
++                return false;
++            }
++            try {
++                ActivityManagerNative.getDefault().jbrWindowTask(-1,
++                        android.app.IActivityManager.JBR_WINDOW_TOGGLE_SPLIT);
++            } catch (RemoteException e) {
++                Slog.w(TAG, "split screen", e);
++            }
++            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
++            return true;
++        }
++    };
++
+     private int mShowSearchHoldoff = 0;
+     private Runnable mShowSearchPanel = new Runnable() {
+         public void run() {
+@@ -782,6 +801,7 @@ public class PhoneStatusBar extends BaseStatusBar {
+         mNavigationBarView.reorient();
+ 
+         mNavigationBarView.getRecentsButton().setOnClickListener(mRecentsClickListener);
++        mNavigationBarView.getRecentsButton().setOnLongClickListener(mJbrRecentsLongClick);   // jbr [AC251]
+         mNavigationBarView.getRecentsButton().setOnTouchListener(mRecentsPreloadOnTouchListener);
+         mNavigationBarView.getHomeButton().setOnTouchListener(mHomeSearchActionListener);
+         mNavigationBarView.getSearchLight().setOnTouchListener(mHomeSearchActionListener);
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/KeyButtonView.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/KeyButtonView.java
+index 82d6a990..fe2f75df 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/KeyButtonView.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/KeyButtonView.java
+@@ -58,6 +58,8 @@ public class KeyButtonView extends ImageView {
+     RectF mRect = new RectF(0f,0f,0f,0f);
+     AnimatorSet mPressedAnim;
+ 
++    private boolean mJbrLongClicked;   // jbr [AC251]
++
+     Runnable mCheckLongPress = new Runnable() {
+         public void run() {
+             if (isPressed()) {
+@@ -67,7 +69,7 @@ public class KeyButtonView extends ImageView {
+                     sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_LONG_CLICKED);
+                 } else {
+                     // Just an old-fashioned ImageView
+-                    performLongClick();
++                    mJbrLongClicked = performLongClick();   // jbr [AC251]
+                 }
+             }
+         }
+@@ -215,6 +217,7 @@ public class KeyButtonView extends ImageView {
+             case MotionEvent.ACTION_DOWN:
+                 //Slog.d("KeyButtonView", "press");
+                 mDownTime = SystemClock.uptimeMillis();
++                mJbrLongClicked = false;
+                 setPressed(true);
+                 if (mCode != 0) {
+                     sendEvent(KeyEvent.ACTION_DOWN, 0, mDownTime);
+@@ -257,7 +260,7 @@ public class KeyButtonView extends ImageView {
+                     }
+                 } else {
+                     // no key code, just a regular ImageView
+-                    if (doIt) {
++                    if (doIt && !mJbrLongClicked) {   // jbr [AC251]: a taken long press is not a click too
+                         performClick();
+                     }
+                 }
+diff --git a/policy/src/com/android/internal/policy/impl/PhoneWindowManager.java b/policy/src/com/android/internal/policy/impl/PhoneWindowManager.java
+index 11c2fb08..630196ff 100755
+--- a/policy/src/com/android/internal/policy/impl/PhoneWindowManager.java
++++ b/policy/src/com/android/internal/policy/impl/PhoneWindowManager.java
+@@ -122,6 +122,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_HIDDEN_NAV_CONSUMER;
+ import static android.view.WindowManager.LayoutParams.TYPE_KEYGUARD;
+ import static android.view.WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG;
+ import static android.view.WindowManager.LayoutParams.TYPE_MAGNIFICATION_OVERLAY;
++import static android.view.WindowManager.LayoutParams.TYPE_JBR_TASKBAR;
+ import static android.view.WindowManager.LayoutParams.TYPE_PHONE;
+ import static android.view.WindowManager.LayoutParams.TYPE_PRIORITY_PHONE;
+ import static android.view.WindowManager.LayoutParams.TYPE_RECENTS_OVERLAY;
+@@ -265,6 +266,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     boolean mSafeMode;
+     WindowState mStatusBar = null;
+     boolean mHasSystemNavBar;
++    private WindowState mJbrTaskbar;     // jbr [AC251]: null = none
++    private boolean mJbrTaskbarHidden;   // under a full screen app
+     int mStatusBarHeight;
+     WindowState mNavigationBar = null;
+     boolean mHasNavigationBar = false;
+@@ -1676,6 +1679,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             // wallpaper is at the bottom, though the window manager may move it.
+             return 2;
+         case TYPE_PHONE:
++        case TYPE_JBR_TASKBAR:   // jbr [AC251]: over apps, under panels, dialogs, keyboard and keyguard
+             return 3;
+         case TYPE_SEARCH_BAR:
+             return 4;
+@@ -2013,6 +2017,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                         android.Manifest.permission.STATUS_BAR_SERVICE,
+                         "PhoneWindowManager");
+                 break;
++            case TYPE_JBR_TASKBAR:   // jbr [AC251]
++                mContext.enforceCallingOrSelfPermission(
++                        android.Manifest.permission.STATUS_BAR_SERVICE,
++                        "PhoneWindowManager");
++                if (mJbrTaskbar != null && mJbrTaskbar.isAlive()) {
++                    return WindowManagerGlobal.ADD_MULTIPLE_SINGLETON;
++                }
++                mJbrTaskbar = win;
++                mJbrTaskbarHidden = false;
++                break;
+             case TYPE_STATUS_BAR_PANEL:
+                 mContext.enforceCallingOrSelfPermission(
+                         android.Manifest.permission.STATUS_BAR_SERVICE,
+@@ -2041,6 +2055,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             mKeyguard = null;
+         } else if (mNavigationBar == win) {
+             mNavigationBar = null;
++        } else if (mJbrTaskbar == win) {
++            mJbrTaskbar = null;   // jbr [AC251]
+         }
+     }
+ 
+@@ -2117,6 +2133,38 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             WindowManager.LayoutParams.TYPE_SYSTEM_ERROR,
+         };
+ 
++    // jbr [AC251]: Alt+F4 closes, the Windows (Meta) key with the arrows snaps, maximizes and restores
++    private boolean jbrWindowKey(KeyEvent event) {
++        final int key = event.getKeyCode();
++        final int action;
++        if (key == KeyEvent.KEYCODE_F4 && event.isAltPressed()) {
++            action = android.app.IActivityManager.JBR_WINDOW_CLOSE;
++        } else if (!event.isMetaPressed()) {
++            return false;
++        } else if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
++            action = android.app.IActivityManager.JBR_WINDOW_SNAP_LEFT;
++        } else if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
++            action = android.app.IActivityManager.JBR_WINDOW_SNAP_RIGHT;
++        } else if (key == KeyEvent.KEYCODE_DPAD_UP) {
++            action = android.app.IActivityManager.JBR_WINDOW_MAXIMIZE;
++        } else if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
++            action = android.app.IActivityManager.JBR_WINDOW_DOWN;
++        } else {
++            return false;
++        }
++        if (!SystemProperties.getBoolean("persist.sys.jbr_windows", false)) return false;
++        mHandler.post(new Runnable() {
++            public void run() {
++                try {
++                    android.app.ActivityManagerNative.getDefault().jbrWindowTask(-1, action);
++                } catch (RemoteException e) {
++                    Log.w(TAG, "window key", e);
++                }
++            }
++        });
++        return true;
++    }
++
+     /** {@inheritDoc} */
+     @Override
+     public long interceptKeyBeforeDispatching(WindowState win, KeyEvent event, int policyFlags) {
+@@ -2154,6 +2202,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             }
+         }
+ 
++        // jbr [AC251]: window keys
++        if (down && repeatCount == 0 && !keyguardOn && jbrWindowKey(event)) return -1;
++
+         // jbr [compat API 21]: screen pinning
+         if (mJbrPinSwallow != 0) {
+             final int bit = jbrPinKeyBit(keyCode);
+@@ -3085,6 +3136,15 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                     mSystemTop = mUnrestrictedScreenTop + mStatusBarHeight;
+                 }
+             }
++            // jbr [AC251]: the taskbar takes a strip above the navigation bar; apps and the keyboard end over it
++            if (mJbrTaskbar != null && !mJbrTaskbarHidden) {
++                final Rect bar = new Rect(mDockLeft, mDockBottom - mJbrTaskbar.getAttrs().height, mDockRight,
++                        mDockBottom);
++                mDockBottom = mContentBottom = mCurBottom = bar.top;
++                mStableBottom = Math.min(mStableBottom, bar.top);
++                mRestrictedScreenHeight = bar.top - mRestrictedScreenTop;
++                mJbrTaskbar.computeFrameLw(bar, bar, bar, bar);
++            }
+         }
+     }
+ 
+@@ -3170,7 +3230,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     public void layoutWindowLw(WindowState win, WindowManager.LayoutParams attrs,
+             WindowState attached) {
+         // we've already done the status bar
+-        if (win == mStatusBar || win == mNavigationBar) {
++        if (win == mStatusBar || win == mNavigationBar || win == mJbrTaskbar) {   // jbr [AC251]
+             return;
+         }
+         final boolean isDefaultDisplay = win.isDefaultDisplay();
+@@ -3562,6 +3622,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     public int finishPostLayoutPolicyLw() {
+         int changes = 0;
+         boolean topIsFullscreen = false;
++        final boolean jbrBarWasHidden = mJbrTaskbarHidden;   // jbr [AC251]
+ 
+         final WindowManager.LayoutParams lp = (mTopFullscreenOpaqueWindowState != null)
+                 ? mTopFullscreenOpaqueWindowState.getAttrs()
+@@ -3622,6 +3683,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                 }
+             }
+         }
++        // jbr [AC251]: a full screen app has the taskbar's strip too
++        if (mJbrTaskbar != null) {
++            mJbrTaskbarHidden = topIsFullscreen
++                    || (mLastSystemUiFlags & View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) != 0;
++            if (mJbrTaskbarHidden ? mJbrTaskbar.hideLw(true) : mJbrTaskbar.showLw(true)) {
++                changes |= FINISH_LAYOUT_REDO_LAYOUT;
++            } else if (mJbrTaskbarHidden != jbrBarWasHidden) {
++                changes |= FINISH_LAYOUT_REDO_LAYOUT;
++            }
++        }
+ 
+         if (mTopIsFullscreen != topIsFullscreen) { // jbr [C107]: expose fullscreen app state to SystemUI heads-up
+             final boolean fs = topIsFullscreen;
+diff --git a/services/java/com/android/server/am/ActivityManagerService.java b/services/java/com/android/server/am/ActivityManagerService.java
+index 1c5aecb5..7a0a2d46 100644
+--- a/services/java/com/android/server/am/ActivityManagerService.java
++++ b/services/java/com/android/server/am/ActivityManagerService.java
+@@ -4478,6 +4478,7 @@ public final class ActivityManagerService extends ActivityManagerNative
+                 mHandler.sendMessageDelayed(nmsg, POWER_CHECK_DELAY);
+                 // Tell anyone interested that we are done booting!
+                 SystemProperties.set("sys.boot_completed", "1");
++                if (jbrWindowsEnabled()) jbrShell().changed();   // jbr [AC251]: the taskbar
+                 mHandler.postDelayed(new Runnable() {   // jbr [AC222] [AC227]: one minute without a crash: the look is fine
+                     public void run() {
+                         SystemProperties.set("sys.jbr_look_starts", "0");
+@@ -14621,6 +14622,42 @@ public final class ActivityManagerService extends ActivityManagerNative
+         return bounds == null || bounds.isEmpty() ? null : bounds;
+     }
+ 
++    JbrWindowShell mJbrShell;   // jbr [AC251]: null until the first window
++
++    JbrWindowShell jbrShell() {
++        if (mJbrShell == null) mJbrShell = new JbrWindowShell(this);
++        return mJbrShell;
++    }
++
++    // jbr [AC251]
++    public void jbrWindowTask(int taskId, int action) {
++        final int uid = Binder.getCallingUid();
++        if (uid != 0 && uid != Process.SYSTEM_UID && uid != Process.SHELL_UID && checkCallingPermission(
++                android.Manifest.permission.REMOVE_TASKS) != PackageManager.PERMISSION_GRANTED) {
++            throw new SecurityException("jbrWindowTask needs REMOVE_TASKS");
++        }
++        if (mJbrShell == null && !jbrWindowsEnabled()) return;
++        if (action == IActivityManager.JBR_WINDOW_REFRESH) {
++            synchronized (this) {
++                jbrShell().changed();
++            }
++            return;
++        }
++        final long ident = Binder.clearCallingIdentity();
++        try {
++            final int size = android.provider.Settings.System.getInt(mContext.getContentResolver(),
++                    "jbr_window_size", 0);
++            final int close;
++            synchronized (this) {
++                // a pinned app stays as it is: no key or button leaves it
++                close = mJbrPinnedTask != null ? -1 : jbrShell().taskLocked(taskId, action, size);
++            }
++            if (close >= 0) removeTask(close, 0);
++        } finally {
++            Binder.restoreCallingIdentity(ident);
++        }
++    }
++
+     public void jbrResizeTask(int taskId, android.graphics.Rect bounds) {
+         final int uid = Binder.getCallingUid();
+         if (uid != 0 && uid != Process.SYSTEM_UID && uid != Process.SHELL_UID) {
+@@ -14632,7 +14669,11 @@ public final class ActivityManagerService extends ActivityManagerNative
+             synchronized (this) {
+                 final ActivityRecord r = jbrTaskTopLocked(taskId);
+                 // the home screen is what windows float on
+-                if (r != null && !r.isHomeActivity) mMainStack.jbrResizeTaskLocked(r.task, bounds);
++                if (r != null && !r.isHomeActivity && (bounds == null || r.info.jbrResizeable)) {
++                    r.task.jbrDocked = 0;   // jbr [AC251]
++                    r.task.jbrRestore = null;
++                    mMainStack.jbrResizeTaskLocked(r.task, bounds);
++                }
+             }
+         } finally {
+             Binder.restoreCallingIdentity(ident);
+@@ -14670,6 +14711,7 @@ public final class ActivityManagerService extends ActivityManagerNative
+                             null, description.getPrimaryColor());
+                 }
+                 r.task.jbrDescription = description;
++                if (mJbrShell != null) mJbrShell.changed();   // jbr [AC251]: the caption shows it
+             }
+         }
+     }
+diff --git a/services/java/com/android/server/am/ActivityStack.java b/services/java/com/android/server/am/ActivityStack.java
+index d1ca5115..431992c4 100755
+--- a/services/java/com/android/server/am/ActivityStack.java
++++ b/services/java/com/android/server/am/ActivityStack.java
+@@ -46,6 +46,7 @@ import android.content.res.Configuration;
+ import android.content.res.Resources;
+ import android.graphics.Bitmap;
+ import android.graphics.Rect;
++import android.graphics.Region;
+ import android.os.Binder;
+ import android.os.Bundle;
+ import android.os.Handler;
+@@ -1284,6 +1285,7 @@ final class ActivityStack {
+         }
+         ActivityRecord r;
+         boolean behindFullscreen = false;
++        if (mJbrCover != null) mJbrCover.setEmpty();   // jbr [AC251]
+         for (; i>=0; i--) {
+             r = mHistory.get(i);
+             if (DEBUG_VISBILITY) Slog.v(
+@@ -1357,7 +1359,7 @@ final class ActivityStack {
+             // Aggregate current change flags.
+             configChanges |= r.configChangeFlags;
+ 
+-            if (r.jbrOccludes()) {
++            if (jbrHidesBelow(r)) {   // jbr [AC251]
+                 // At this point, nothing else needs to be shown
+                 if (DEBUG_VISBILITY) Slog.v(
+                         TAG, "Stopping: fullscreen at " + r);
+@@ -1414,6 +1416,18 @@ final class ActivityStack {
+             }
+             i--;
+         }
++        if (mService.mJbrShell != null) mService.mJbrShell.changed();   // jbr [AC251]
++    }
++
++    private Region mJbrCover;   // jbr [AC251]
++
++    /** jbr [AC251]: nothing below r is seen: it is full screen, or with the windows above it covers as much. */
++    private boolean jbrHidesBelow(ActivityRecord r) {
++        if (r.task.jbrBounds == null) return r.fullscreen;
++        final JbrWindowShell shell = mService.mJbrShell;
++        if (!r.fullscreen || shell == null || (shell.mDragging && r.task.jbrDocked == 0)) return false;
++        if (mJbrCover == null) mJbrCover = new Region();
++        return shell.coversLocked(mJbrCover, r.task);
+     }
+ 
+     /**
+@@ -1441,6 +1455,7 @@ final class ActivityStack {
+     }
+ 
+     final boolean resumeTopActivityLocked(ActivityRecord prev, Bundle options) {
++        if (mService.mJbrShell != null) mService.mJbrShell.changed();   // jbr [AC251]: posted, runs after this
+         // jbr [compat API 21]
+         if (mMainStack && mService.mJbrPinnedTask != null) {
+             mService.jbrCheckPinnedTaskLocked();
+@@ -2706,6 +2721,8 @@ final class ActivityStack {
+         final Intent intent = r.intent;
+         final int callingUid = r.launchedFromUid;
+         final Rect jbrBounds = ActivityManagerService.jbrLaunchBounds(options);   // jbr [AC243]
++        // jbr [AC251]: Home (not the all apps button) gives up a half made split
++        if (r.isHomeActivity && mService.mJbrShell != null) mService.mJbrShell.homeLocked(r.intent);
+ 
+         int launchFlags = intent.getFlags();
+         
+@@ -2819,7 +2836,10 @@ final class ActivityStack {
+                         // base intent.
+                         taskTop.task.setIntent(intent, r.info);
+                     }
+-                    if (jbrBounds != null) jbrResizeTaskLocked(taskTop.task, jbrBounds);   // jbr [AC243]
++                    if (jbrBounds != null && r.info.jbrResizeable) {   // jbr [AC243] [AC251]
++                        taskTop.task.jbrDocked = 0;
++                        jbrResizeTaskLocked(taskTop.task, jbrBounds);
++                    }
+                     // If the target task is not in the front, then we need
+                     // to bring it to the front...  except...  well, with
+                     // SINGLE_TASK_LAUNCH it's not entirely clear.  We'd like
+@@ -3015,11 +3035,9 @@ final class ActivityStack {
+                 if (DEBUG_TASKS) Slog.v(TAG, "Starting new activity " + r
+                         + " in new task " + r.task);
+                 // jbr [AC243]: a new task from a window opens in a window
+-                final Rect from = jbrBounds != null ? jbrBounds
+-                        : sourceRecord != null ? sourceRecord.task.jbrBounds : null;
+-                if (from != null) {
+-                    r.task.jbrBounds = new Rect(from);
+-                    mService.mWindowManager.jbrSetTaskBounds(r.task.taskId, from);
++                if (jbrBounds != null || (sourceRecord != null && sourceRecord.task.jbrBounds != null)
++                        || (mService.mJbrShell != null && mService.mJbrShell.mPending != null)) {
++                    mService.jbrShell().newTaskLocked(r, jbrBounds, sourceRecord);
+                 }
+             } else {
+                 r.setTask(reuseTask, reuseTask, true);
+@@ -4367,10 +4385,13 @@ final class ActivityStack {
+             return;
+         }
+ 
++        tr.jbrMinimized = false;   // jbr [AC251]
++        // jbr [AC251]: a split waits for its second app: this is it
++        final boolean jbrPaired = mService.mJbrShell != null && mService.mJbrShell.frontingLocked(tr);
+         final int task = tr.taskId;
+         int top = mHistory.size()-1;
+ 
+-        if (top < 0 || (mHistory.get(top)).task.taskId == task) {
++        if (top < 0 || ((mHistory.get(top)).task.taskId == task && !jbrPaired)) {
+             // nothing to do!
+             if (reason != null &&
+                     (reason.intent.getFlags()&Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0) {
+@@ -4800,7 +4821,8 @@ final class ActivityStack {
+         final Configuration override = new Configuration();
+         override.fontScale = 0;   // 0 = not set, like every other field
+         if (bounds != null) {
+-            final Rect fit = mService.mWindowManager.jbrFitBounds(bounds);
++            final Rect fit = mService.mWindowManager.jbrContentBounds(bounds,
++                    r.task.jbrDocked != 0);   // jbr [AC251]: without the caption
+             final float density = mService.mContext.getResources().getDisplayMetrics().density;
+             final int w = (int) (fit.width() / density);
+             final int h = (int) (fit.height() / density);
+@@ -4831,7 +4853,8 @@ final class ActivityStack {
+         int top = mHistory.size() - 1;
+         for (int pos = top; pos >= 0; pos--) {
+             final ActivityRecord r = mHistory.get(pos);
+-            if (r.task != except && r.task.jbrBounds != null) {
++            if (r.task != except && r.task.jbrBounds != null && !r.task.jbrMinimized
++                    && (r.task.jbrDocked != 0) == (except.jbrDocked != 0)) {   // jbr [AC251]
+                 mHistory.remove(pos);
+                 mHistory.add(top--, r);
+                 moved.add(0, r.appToken);
+@@ -4843,7 +4866,8 @@ final class ActivityStack {
+     /** jbr [AC243]: give a task a window (or full screen again, bounds null) and update what is visible. */
+     final void jbrResizeTaskLocked(TaskRecord task, Rect bounds) {
+         task.jbrBounds = bounds == null ? null : new Rect(bounds);
+-        mService.mWindowManager.jbrSetTaskBounds(task.taskId, task.jbrBounds);
++        if (bounds != null) mService.jbrShell();   // jbr [AC251]: a window has a frame
++        mService.mWindowManager.jbrSetTaskBounds(task.taskId, task.jbrBounds, task.jbrDocked != 0);
+         ensureActivitiesVisibleLocked(null, 0);
+     }
+ 
+diff --git a/services/java/com/android/server/am/JbrWindowShell.java b/services/java/com/android/server/am/JbrWindowShell.java
+new file mode 100644
+index 00000000..f0ce5e36
+--- /dev/null
++++ b/services/java/com/android/server/am/JbrWindowShell.java
+@@ -0,0 +1,1087 @@
++/*
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ */
++package com.android.server.am;
++
++import com.android.server.wm.WindowManagerService;
++
++import android.app.ActivityManager;
++import android.app.IActivityManager;
++import android.content.Context;
++import android.content.Intent;
++import android.content.pm.ActivityInfo;
++import android.content.pm.PackageManager;
++import android.content.res.JbrLook;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.Rect;
++import android.graphics.Region;
++import android.graphics.drawable.BitmapDrawable;
++import android.graphics.drawable.Drawable;
++import android.os.SystemProperties;
++import android.os.UserHandle;
++import android.provider.Settings;
++import android.text.TextUtils;
++import android.util.Slog;
++import android.util.TypedValue;
++import android.view.ContextThemeWrapper;
++import android.view.GestureDetector;
++import android.view.Gravity;
++import android.view.MotionEvent;
++import android.view.View;
++import android.view.ViewConfiguration;
++import android.view.WindowManager;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.Iterator;
++import java.util.LinkedHashMap;
++import java.util.Map;
++import java.util.TreeMap;
++
++/**
++ * jbr [AC251]: what windows and a split screen add around the bounds of AC243: the caption bar (DecorCaptionView of
++ * Android 7 is the model), resize by edges, corners and a grip, snapping, the divider and remembered bounds.
++ *
++ * The frames are drawn by the system, not by the app: windows of their own inside the task's top app token, so they
++ * follow its z-order and visibility, no app's view tree changes and a hung app can still be closed.
++ *
++ * Exists only after the first window (persist.sys.jbr_windows). Views live on the activity manager's UI handler; state
++ * is guarded by the service lock.
++ */
++final class JbrWindowShell implements Runnable {
++    private static final String TAG = "JbrWindows";
++    /** Settings.Secure: "package l t r b;..." , the last window of each app. */
++    private static final String BOUNDS_KEY = "jbr_window_bounds";
++    private static final int REMEMBERED = 40;
++    private static final int TASKBAR_DP = 48;
++    private static final int BORDER = 0xff808080;
++    private static final String ALL_APPS = "com.android.launcher.jbr.ALL_APPS";
++    private static final int LEFT = 1, TOP = 2, RIGHT = 4, BOTTOM = 8;
++
++    private final ActivityManagerService mService;
++    private final Context mUi;
++    private final LinkedHashMap<String, Rect> mRemembered = new LinkedHashMap<String, Rect>();
++    private float mSplit = 0.5f;
++    /** A frame or the divider is being dragged: windows uncover what is behind them. */
++    boolean mDragging;
++    /** A split screen whose second app is still to be chosen: this is its first half. */
++    TaskRecord mPending;
++
++    // UI thread only
++    private final HashMap<String, Frame> mFrames = new HashMap<String, Frame>();
++
++    JbrWindowShell(ActivityManagerService service) {
++        mService = service;
++        // in Ten light only the .Light theme is light; the plain one stays dark
++        mUi = new ContextThemeWrapper(service.mContext, JbrLook.current() == JbrLook.TEN_LIGHT
++                ? android.R.style.Theme_DeviceDefault_Light : android.R.style.Theme_DeviceDefault);
++        service.mHandler.post(new Runnable() {
++            public void run() {
++                load();
++            }
++        });
++    }
++
++    /** Something about windows may have changed: bring frames and halves up to date, soon. */
++    void changed() {
++        mService.mHandler.removeCallbacks(this);
++        mService.mHandler.post(this);
++    }
++
++    private static boolean enabled() {
++        return SystemProperties.getBoolean("persist.sys.jbr_windows", false);
++    }
++
++    private WindowManagerService wm() {
++        return mService.mWindowManager;
++    }
++
++    private int dp(int dp) {
++        return (int) (dp * mUi.getResources().getDisplayMetrics().density + 0.5f);
++    }
++
++    // ---- tasks (service lock held) ----
++
++    /** The top activity of a task, null if it has none. */
++    private ActivityRecord topOf(int taskId) {
++        final ArrayList<ActivityRecord> history = mService.mMainStack.mHistory;
++        for (int i = history.size() - 1; i >= 0; i--) {
++            final ActivityRecord r = history.get(i);
++            if (r.task.taskId == taskId && !r.finishing) return r;
++        }
++        return null;
++    }
++
++    /** An app's own activity: not the home screen, not the recent apps of the system interface. */
++    private static boolean plain(ActivityRecord r) {
++        return !r.finishing && !r.isHomeActivity && !"com.android.systemui".equals(r.packageName);
++    }
++
++    private ActivityRecord front() {
++        final ArrayList<ActivityRecord> history = mService.mMainStack.mHistory;
++        for (int i = history.size() - 1; i >= 0; i--) {
++            final ActivityRecord r = history.get(i);
++            if (!r.finishing && !"com.android.systemui".equals(r.packageName)) return r;
++        }
++        return null;
++    }
++
++    private void raiseLocked(TaskRecord task) {
++        mService.mMainStack.moveTaskToFrontLocked(task, null, null);
++    }
++
++    private void setLocked(TaskRecord task, Rect bounds) {
++        mService.mMainStack.jbrResizeTaskLocked(task, bounds);
++    }
++
++    /** A new task: bounds asked for at launch, or those of the window it was started from. */
++    void newTaskLocked(ActivityRecord r, Rect asked, ActivityRecord source) {
++        if (!r.info.jbrResizeable || r.isHomeActivity) return;
++        Rect bounds = asked;
++        int docked = 0;
++        if (mPending != null && plain(r)) {
++            bounds = secondHalf();
++            docked = 2;
++            mPending = null;
++        } else if (bounds == null) {
++            if (source == null || source.task.jbrBounds == null) return;
++            final TaskRecord from = source.task;
++            docked = from.jbrDocked;
++            bounds = from.jbrBounds;
++            final Rect own = mRemembered.get(r.packageName);
++            if (docked == 0 && own != null) bounds = own;
++        }
++        r.task.jbrBounds = new Rect(bounds);
++        r.task.jbrDocked = docked;
++        wm().jbrSetTaskBounds(r.task.taskId, bounds, docked != 0);
++        changed();
++    }
++
++    /** A task is coming to the front; true when it became the second half of a waiting split. */
++    boolean frontingLocked(TaskRecord task) {
++        if (mPending == null || task == mPending) return false;
++        final ActivityRecord r = topOf(task.taskId);
++        if (r == null || !plain(r) || !r.info.jbrResizeable) return false;
++        task.jbrDocked = 2;
++        task.jbrRestore = null;
++        task.jbrBounds = secondHalf();
++        wm().jbrSetTaskBounds(task.taskId, task.jbrBounds, true);
++        mPending = null;
++        changed();
++        return true;
++    }
++
++    /** The home screen is started: unless it was asked for its app list, a waiting split is given up. */
++    void homeLocked(Intent intent) {
++        if (mPending != null && !intent.getBooleanExtra(ALL_APPS, false)) leaveSplitLocked(null);
++    }
++
++    private Rect secondHalf() {
++        final Rect second = new Rect();
++        halves(mSplit, new Rect(), second, new Rect());
++        return second;
++    }
++
++    /**
++     * One of the JBR_WINDOW_ actions on a task (-1: the one in front). Returns the task to close, or -1: closing
++     * goes through removeTask, outside this.
++     */
++    int taskLocked(int taskId, int action, int size) {
++        if (action == IActivityManager.JBR_WINDOW_TOGGLE_SPLIT) {
++            final ActivityRecord f = front();
++            if (f != null && f.task.jbrDocked != 0) {
++                leaveSplitLocked(f.task);
++                return -1;
++            }
++            action = IActivityManager.JBR_WINDOW_SPLIT;
++        }
++        final ActivityRecord r = taskId < 0 ? front() : topOf(taskId);
++        if (r == null || r.isHomeActivity) return -1;
++        final TaskRecord task = r.task;
++        switch (action) {
++            case IActivityManager.JBR_WINDOW_CLOSE:
++                remember(r);
++                return task.taskId;
++            case IActivityManager.JBR_WINDOW_MINIMIZE:
++                minimizeLocked(r);
++                break;
++            case IActivityManager.JBR_WINDOW_DOWN:
++                if (task.jbrRestore != null && task.jbrBounds != null) {
++                    final Rect back = task.jbrRestore;
++                    task.jbrRestore = null;
++                    setLocked(task, back);
++                } else {
++                    minimizeLocked(r);
++                }
++                break;
++            case IActivityManager.JBR_WINDOW_FULLSCREEN:
++                if (task.jbrDocked != 0) {
++                    leaveSplitLocked(task);
++                } else if (task.jbrBounds != null) {
++                    task.jbrRestore = null;
++                    setLocked(task, null);
++                    raiseLocked(task);
++                }
++                break;
++            case IActivityManager.JBR_WINDOW_FREEFORM:
++                if (task.jbrDocked != 0) leaveSplitLocked(null);
++                if (windowLocked(r, size)) raiseLocked(task);
++                break;
++            case IActivityManager.JBR_WINDOW_MAXIMIZE:
++                if (task.jbrDocked != 0) {
++                    leaveSplitLocked(task);
++                } else if (windowLocked(r, size)) {
++                    final Rect work = wm().jbrWorkArea();
++                    if (task.jbrRestore != null && task.jbrBounds.equals(work)) {
++                        final Rect back = task.jbrRestore;
++                        task.jbrRestore = null;
++                        setLocked(task, back);
++                    } else {
++                        if (task.jbrRestore == null) task.jbrRestore = new Rect(task.jbrBounds);
++                        setLocked(task, work);
++                    }
++                    raiseLocked(task);
++                }
++                break;
++            case IActivityManager.JBR_WINDOW_SNAP_LEFT:
++            case IActivityManager.JBR_WINDOW_SNAP_RIGHT:
++                if (task.jbrDocked == 0 && windowLocked(r, size)) {
++                    if (task.jbrRestore == null) task.jbrRestore = new Rect(task.jbrBounds);
++                    setLocked(task, half(action == IActivityManager.JBR_WINDOW_SNAP_LEFT));
++                    raiseLocked(task);
++                }
++                break;
++            case IActivityManager.JBR_WINDOW_SPLIT:
++                splitLocked(r);
++                break;
++            case IActivityManager.JBR_WINDOW_ACTIVATE:
++                final ActivityRecord f = front();
++                if (f != null && f.task == task && r.visible) {
++                    minimizeLocked(r);
++                } else {
++                    raiseLocked(task);
++                }
++                break;
++        }
++        changed();
++        return -1;
++    }
++
++    private void minimizeLocked(ActivityRecord r) {
++        remember(r);
++        if (r.task.jbrDocked != 0) leaveSplitLocked(null);
++        r.task.jbrMinimized = r.task.jbrBounds != null;
++        mService.mMainStack.moveTaskToBackLocked(r.task.taskId, null);
++    }
++
++    /** Makes sure the task is a free window. */
++    private boolean windowLocked(ActivityRecord r, int size) {
++        if (r.task.jbrBounds != null && r.task.jbrDocked == 0) return true;
++        if (!enabled()) return false;
++        if (!r.info.jbrResizeable) {
++            toast("This app does not support windows");
++            return false;
++        }
++        Rect bounds = mRemembered.get(r.packageName);
++        if (bounds == null) bounds = defaultBounds(size);
++        setLocked(r.task, bounds);
++        return true;
++    }
++
++    /** size: 0 medium, 1 small, 2 large; centred, each further window a step down and right. */
++    private Rect defaultBounds(int size) {
++        final Rect work = wm().jbrWorkArea();
++        final float f = size == 1 ? 0.6f : size == 2 ? 0.92f : 0.76f;
++        final int w = (int) (work.width() * f);
++        final int h = (int) (work.height() * f);
++        final HashSet<TaskRecord> windows = new HashSet<TaskRecord>();
++        for (ActivityRecord r : mService.mMainStack.mHistory) {
++            if (r.task.jbrBounds != null) windows.add(r.task);
++        }
++        final int step = (windows.size() % 4) * dp(20);
++        final int x = work.left + (work.width() - w) / 2 + step;
++        final int y = work.top + (work.height() - h) / 2 + step;
++        return wm().jbrFitBounds(new Rect(x, y, x + w, y + h));
++    }
++
++    private Rect half(boolean left) {
++        final Rect r = wm().jbrWorkArea();
++        if (left) r.right = r.centerX(); else r.left = r.centerX();
++        return r;
++    }
++
++    // ---- split screen (service lock held) ----
++
++    /** The two halves and the divider between them: side by side on a wide screen, else one above the other. */
++    private void halves(float at, Rect first, Rect second, Rect divider) {
++        final Rect work = wm().jbrWorkArea();
++        final int t = dp(8);
++        first.set(work);
++        second.set(work);
++        divider.set(work);
++        if (work.width() > work.height()) {
++            final int x = work.left + (int) (work.width() * at) - t / 2;
++            first.right = divider.left = x;
++            second.left = divider.right = x + t;
++        } else {
++            final int y = work.top + (int) (work.height() * at) - t / 2;
++            first.bottom = divider.top = y;
++            second.top = divider.bottom = y + t;
++        }
++    }
++
++    /** The task takes the first half; the other one offers the recent apps until one of them, or any app, is opened. */
++    private void splitLocked(ActivityRecord chosen) {
++        if (!enabled()) return;
++        if (!chosen.info.jbrResizeable) {
++            toast("This app does not support split screen");
++            return;
++        }
++        leaveSplitLocked(null);
++        mSplit = 0.5f;
++        final Rect first = new Rect(), second = new Rect(), divider = new Rect();
++        halves(mSplit, first, second, divider);
++        chosen.task.jbrDocked = 1;
++        chosen.task.jbrMinimized = false;
++        chosen.task.jbrRestore = null;
++        mPending = chosen.task;
++        wm().jbrSetDivider(divider);
++        wm().jbrSetChooser(second);
++        setLocked(chosen.task, first);
++        raiseLocked(chosen.task);
++    }
++
++    /** Every half is full screen again; keep, if any, comes to the front. */
++    private void leaveSplitLocked(TaskRecord keep) {
++        mPending = null;
++        final HashSet<TaskRecord> docked = new HashSet<TaskRecord>();
++        for (ActivityRecord r : mService.mMainStack.mHistory) {
++            if (r.task.jbrDocked != 0) docked.add(r.task);
++        }
++        if (docked.isEmpty()) return;
++        for (TaskRecord task : docked) {
++            task.jbrDocked = 0;
++            setLocked(task, null);
++        }
++        if (keep != null) {
++            raiseLocked(keep);
++            mService.mMainStack.ensureActivitiesVisibleLocked(null, 0);
++        }
++        changed();
++    }
++
++    /** The top task of one half, null if that half is empty. */
++    private TaskRecord dockedTop(int side) {
++        final ArrayList<ActivityRecord> history = mService.mMainStack.mHistory;
++        for (int i = history.size() - 1; i >= 0; i--) {
++            final ActivityRecord r = history.get(i);
++            if (!r.finishing && r.task.jbrDocked == side) return r.task;
++        }
++        return null;
++    }
++
++    /** Lays both halves out at mSplit; ends the split when one half is gone. */
++    private void tidySplitLocked(boolean force) {
++        final TaskRecord one = dockedTop(1), two = dockedTop(2);
++        if (mPending != null && mPending != one) mPending = null;   // closed before a second app was chosen
++        if ((one == null || two == null) && mPending == null) {
++            if (one != null || two != null) leaveSplitLocked(one != null ? one : two);
++            return;
++        }
++        final Rect first = new Rect(), second = new Rect(), divider = new Rect();
++        halves(mSplit, first, second, divider);
++        wm().jbrSetDivider(divider);
++        wm().jbrSetChooser(second);
++        final HashSet<TaskRecord> seen = new HashSet<TaskRecord>();
++        for (ActivityRecord r : new ArrayList<ActivityRecord>(mService.mMainStack.mHistory)) {
++            final TaskRecord task = r.task;
++            if (task.jbrDocked == 0 || !seen.add(task)) continue;
++            final Rect to = task.jbrDocked == 1 ? first : second;
++            if (force || !to.equals(task.jbrBounds)) setLocked(task, to);
++        }
++    }
++
++    /** Adds a windowed task to what is covered; true once nothing of the work area is left uncovered. */
++    boolean coversLocked(Region cover, TaskRecord task) {
++        if (task.jbrDocked != 0) {
++            cover.op(task.jbrBounds, Region.Op.UNION);
++            if (mPending != null || (dockedTop(1) != null && dockedTop(2) != null)) {
++                final Rect second = new Rect(), divider = new Rect();
++                halves(mSplit, new Rect(), second, divider);
++                cover.op(divider, Region.Op.UNION);
++                if (mPending != null) cover.op(second, Region.Op.UNION);   // the chooser lies there
++            }
++        } else {
++            cover.op(wm().jbrFitBounds(task.jbrBounds), Region.Op.UNION);
++        }
++        return !new Region(wm().jbrWorkArea()).op(cover, Region.Op.DIFFERENCE);
++    }
++
++    // ---- remembered bounds ----
++
++    private void load() {
++        final String text = Settings.Secure.getString(mUi.getContentResolver(), BOUNDS_KEY);
++        if (text == null) return;
++        synchronized (mService) {
++            for (String entry : text.split(";")) {
++                final int space = entry.indexOf(' ');
++                final Rect r = space < 0 ? null : Rect.unflattenFromString(entry.substring(space + 1));
++                if (r != null && !r.isEmpty()) mRemembered.put(entry.substring(0, space), r);
++            }
++        }
++    }
++
++    /** Keeps the window of an app (the unmaximized one) for the next time. */
++    private void remember(ActivityRecord r) {
++        final TaskRecord task = r.task;
++        final Rect bounds = task.jbrRestore != null ? task.jbrRestore : task.jbrBounds;
++        if (bounds == null || task.jbrDocked != 0 || bounds.equals(mRemembered.get(r.packageName))) return;
++        mRemembered.remove(r.packageName);
++        mRemembered.put(r.packageName, new Rect(bounds));
++        final Iterator<String> oldest = mRemembered.keySet().iterator();
++        while (mRemembered.size() > REMEMBERED) {
++            oldest.next();
++            oldest.remove();
++        }
++        final StringBuilder text = new StringBuilder();
++        for (Map.Entry<String, Rect> e : mRemembered.entrySet()) {
++            text.append(e.getKey()).append(' ').append(e.getValue().flattenToString()).append(';');
++        }
++        mService.mHandler.post(new Runnable() {
++            public void run() {
++                Settings.Secure.putString(mUi.getContentResolver(), BOUNDS_KEY, text.toString());
++            }
++        });
++    }
++
++    private void toast(final String text) {
++        mService.mHandler.post(new Runnable() {
++            public void run() {
++                Toast.makeText(mUi, text, Toast.LENGTH_SHORT).show();
++            }
++        });
++    }
++
++    // ---- frames (UI thread) ----
++
++    private static final class Want {
++        int type;
++        ActivityRecord r;
++        ActivityManager.TaskDescription description;
++        boolean focused;
++
++        String key() {
++            return type == WindowManagerService.TYPE_JBR_DIVIDER ? "divider"
++                    : type == WindowManagerService.TYPE_JBR_CHOOSER ? "chooser" : r.task.taskId + ":" + type;
++        }
++    }
++
++    private static final class Frame {
++        View view;
++        Object token;
++        ActivityManager.TaskDescription description;
++    }
++
++    private void want(HashMap<String, Want> out, int type, ActivityRecord r) {
++        final Want w = new Want();
++        w.type = type;
++        w.r = r;
++        w.description = r.task.jbrDescription;
++        w.focused = mService.mMainStack.mResumedActivity != null
++                && mService.mMainStack.mResumedActivity.task == r.task;
++        out.put(w.key(), w);
++    }
++
++    public void run() {
++        final HashMap<String, Want> want = new HashMap<String, Want>();
++        // settings are read outside the lock: a provider call
++        final int barSetting = Settings.System.getInt(mUi.getContentResolver(), "jbr_taskbar", 0);
++        final boolean bar;
++        final ArrayList<ActivityRecord> running = new ArrayList<ActivityRecord>();
++        final ArrayList<Integer> states = new ArrayList<Integer>();
++        synchronized (mService) {
++            bar = enabled() && (barSetting == 1
++                    || (barSetting == 0 && mService.mConfiguration.smallestScreenWidthDp >= 600));
++            wm().jbrSetTaskbar(bar ? dp(TASKBAR_DP) : 0);
++            if (bar) runningLocked(running, states);
++            if (!mDragging) tidySplitLocked(false);
++            final ArrayList<ActivityRecord> history = mService.mMainStack.mHistory;
++            final HashSet<TaskRecord> seen = new HashSet<TaskRecord>();
++            boolean divider = false;
++            for (int i = history.size() - 1; i >= 0; i--) {
++                final ActivityRecord r = history.get(i);
++                if (r.finishing || r.task.jbrBounds == null || !r.visible || !seen.add(r.task)) continue;
++                if (r.task == mPending) want(want, WindowManagerService.TYPE_JBR_CHOOSER, r);
++                if (r.task.jbrDocked == 0) {
++                    want(want, WindowManagerService.TYPE_JBR_CAPTION, r);
++                    want(want, WindowManagerService.TYPE_JBR_GRIP, r);
++                    want(want, WindowManagerService.TYPE_JBR_LEFT, r);
++                    want(want, WindowManagerService.TYPE_JBR_RIGHT, r);
++                    want(want, WindowManagerService.TYPE_JBR_BOTTOM, r);
++                } else if (!divider) {
++                    divider = true;
++                    want(want, WindowManagerService.TYPE_JBR_DIVIDER, r);
++                }
++            }
++        }
++
++        tellTaskbar(bar, running, states);
++
++        final WindowManager wm = (WindowManager) mUi.getSystemService(Context.WINDOW_SERVICE);
++        for (Iterator<Map.Entry<String, Frame>> it = mFrames.entrySet().iterator(); it.hasNext();) {
++            final Map.Entry<String, Frame> e = it.next();
++            final Want w = want.get(e.getKey());
++            if (w == null || w.r.appToken != e.getValue().token) {
++                // a frame that goes while it is dragged gets no "up"
++                if (e.getKey().startsWith(mDragTask >= 0 ? mDragTask + ":" : "divider")
++                        && !e.getKey().startsWith("chooser")) {
++                    synchronized (mService) {
++                        mDragging = false;
++                        mDragTask = -1;
++                    }
++                }
++                remove(wm, e.getValue().view);
++                it.remove();
++            }
++        }
++        for (Want w : want.values()) {
++            Frame frame = mFrames.get(w.key());
++            if (frame == null) {
++                frame = new Frame();
++                frame.token = w.r.appToken;
++                final int taskId = w.r.task.taskId;
++                switch (w.type) {
++                    case WindowManagerService.TYPE_JBR_CAPTION: frame.view = new Caption(taskId); break;
++                    case WindowManagerService.TYPE_JBR_GRIP: frame.view = new Grip(taskId); break;
++                    case WindowManagerService.TYPE_JBR_DIVIDER: frame.view = new Divider(); break;
++                    case WindowManagerService.TYPE_JBR_CHOOSER: frame.view = chooser(); break;
++                    default: frame.view = new View(mUi); break;   // a border
++                }
++                final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
++                        WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, w.type,
++                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
++                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
++                        w.type == WindowManagerService.TYPE_JBR_GRIP ? PixelFormat.TRANSLUCENT : PixelFormat.OPAQUE);
++                lp.token = w.r.appToken.asBinder();
++                lp.setTitle("JbrFrame " + w.key());
++                if (w.type == WindowManagerService.TYPE_JBR_CAPTION) {
++                    ((Caption) frame.view).bind(w.r, w.description);
++                    frame.description = w.description;
++                }
++                try {
++                    wm.addView(frame.view, lp);
++                } catch (RuntimeException e) {
++                    Slog.w(TAG, "no frame for " + w.r, e);   // the task just went away
++                    continue;
++                }
++                mFrames.put(w.key(), frame);
++            }
++            if (w.type == WindowManagerService.TYPE_JBR_CAPTION) {
++                final Caption caption = (Caption) frame.view;
++                if (frame.description != w.description) {
++                    frame.description = w.description;
++                    caption.bind(w.r, w.description);
++                }
++                caption.setFocusedLook(w.focused);
++            } else if (w.type >= WindowManagerService.TYPE_JBR_LEFT && w.type <= WindowManagerService.TYPE_JBR_BOTTOM) {
++                frame.view.setBackgroundColor(w.focused ? accent() : BORDER);
++            }
++        }
++    }
++
++    private static void remove(WindowManager wm, View view) {
++        try {
++            wm.removeViewImmediate(view);
++        } catch (RuntimeException e) {
++            Slog.w(TAG, "frame already gone", e);
++        }
++    }
++
++    private int color(int attr, int otherwise) {
++        final TypedValue v = new TypedValue();
++        if (!mUi.getTheme().resolveAttribute(attr, v, true)) return otherwise;
++        if (v.type >= TypedValue.TYPE_FIRST_COLOR_INT && v.type <= TypedValue.TYPE_LAST_COLOR_INT) return v.data;
++        try {
++            return mUi.getResources().getColorStateList(v.resourceId).getDefaultColor();
++        } catch (RuntimeException e) {
++            return otherwise;
++        }
++    }
++
++    private int background() {
++        return color(android.R.attr.colorBackground, Color.BLACK) | 0xff000000;
++    }
++
++    private int foreground() {
++        return color(android.R.attr.textColorPrimary, Color.WHITE);
++    }
++
++    private int accent() {
++        // android.R.attr.colorAccent (API 21) where the look has it, else Holo blue
++        return color(0x01010435, mUi.getResources().getColor(android.R.color.holo_blue_light));
++    }
++
++    /** The other half of a split before it has an app: the recent ones, all apps, cancel. */
++    private View chooser() {
++        final ArrayList<TaskRecord> tasks = new ArrayList<TaskRecord>();
++        synchronized (mService) {
++            for (TaskRecord task : mService.mRecentTasks) {
++                if (task != mPending && task.intent != null && !task.intent.hasCategory(Intent.CATEGORY_HOME)
++                        && (task.intent.getFlags() & Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) == 0) {
++                    tasks.add(task);
++                }
++            }
++        }
++        final LinearLayout list = new LinearLayout(mUi);
++        list.setOrientation(LinearLayout.VERTICAL);
++        final TextView heading = row(list, "Choose the other app", null, null);
++        heading.setTextColor(accent());
++        final PackageManager pm = mUi.getPackageManager();
++        int shown = 0;
++        for (final TaskRecord task : tasks) {
++            if (shown == 8) break;
++            final ActivityInfo info;
++            try {
++                info = pm.getActivityInfo(task.realActivity, 0);
++            } catch (PackageManager.NameNotFoundException e) {
++                continue;
++            }
++            if (!info.jbrResizeable || "com.android.systemui".equals(info.packageName)) continue;
++            shown++;
++            row(list, info.loadLabel(pm), info.loadIcon(pm), new View.OnClickListener() {
++                public void onClick(View v) {
++                    open(task);
++                }
++            });
++        }
++        row(list, "All apps", null, new View.OnClickListener() {
++            public void onClick(View v) {
++                mUi.startActivityAsUser(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
++                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(ALL_APPS, true),
++                        new UserHandle(UserHandle.USER_CURRENT));
++            }
++        });
++        row(list, "Cancel", null, new View.OnClickListener() {
++            public void onClick(View v) {
++                synchronized (mService) {
++                    leaveSplitLocked(mPending);
++                }
++            }
++        });
++        final ScrollView scroll = new ScrollView(mUi);
++        scroll.setBackgroundColor(background());
++        scroll.addView(list);
++        return scroll;
++    }
++
++    private TextView row(LinearLayout list, CharSequence text, Drawable icon, View.OnClickListener click) {
++        final TextView row = new TextView(mUi);
++        row.setText(text);
++        row.setTextColor(foreground());
++        row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        row.setPadding(dp(16), 0, dp(16), 0);
++        row.setSingleLine(true);
++        if (icon != null) {
++            icon.setBounds(0, 0, dp(32), dp(32));
++            row.setCompoundDrawables(icon, null, null, null);
++            row.setCompoundDrawablePadding(dp(12));
++        }
++        if (click != null) {
++            final TypedValue v = new TypedValue();
++            if (mUi.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, v, true)) {
++                row.setBackgroundResource(v.resourceId);
++            }
++            row.setOnClickListener(click);
++        }
++        list.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
++        return row;
++    }
++
++    /** An app chosen for the second half: raised if it runs, else started; both pair it. */
++    private void open(TaskRecord task) {
++        final Intent start;
++        synchronized (mService) {
++            if (topOf(task.taskId) != null) {
++                raiseLocked(task);
++                return;
++            }
++            start = new Intent(task.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++        }
++        mUi.startActivityAsUser(start, new UserHandle(UserHandle.USER_CURRENT));
++    }
++
++    /** The running apps in the order they were started (task ids), so that the buttons do not jump. */
++    private void runningLocked(ArrayList<ActivityRecord> out, ArrayList<Integer> states) {
++        final TreeMap<Integer, ActivityRecord> tasks = new TreeMap<Integer, ActivityRecord>();
++        for (ActivityRecord r : mService.mMainStack.mHistory) {
++            if (plain(r) && (r.intent.getFlags() & Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) == 0) {
++                tasks.put(r.task.taskId, r);
++            }
++        }
++        final ActivityRecord front = front();
++        for (ActivityRecord r : tasks.values()) {
++            out.add(r);
++            states.add((front != null && front.task == r.task ? 1 : 0) | (r.visible ? 0 : 2));
++        }
++    }
++
++    private String mTold = "";   // UI thread
++
++    /** The taskbar lives in the system interface and only draws what it is told here. */
++    private void tellTaskbar(boolean show, ArrayList<ActivityRecord> running, ArrayList<Integer> states) {
++        final int n = running.size();
++        final int[] ids = new int[n], state = new int[n];
++        final String[] apps = new String[n];
++        final StringBuilder all = new StringBuilder(show ? "on" : "");
++        for (int i = 0; i < n; i++) {
++            final ActivityRecord r = running.get(i);
++            ids[i] = r.task.taskId;
++            state[i] = states.get(i);
++            apps[i] = r.realActivity.flattenToString();
++            all.append(';').append(ids[i]).append(' ').append(state[i]).append(' ').append(apps[i]);
++        }
++        // the same again only when the system interface lost its window (it was restarted)
++        if (all.toString().equals(mTold) && (!show || wm().jbrHasTaskbar())) return;
++        mTold = all.toString();
++        mUi.sendBroadcastAsUser(new Intent("com.android.systemui.action.JBR_TASKBAR")
++                .setClassName("com.android.systemui", "com.android.systemui.JbrTaskbar")
++                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
++                .putExtra("show", show).putExtra("ids", ids).putExtra("apps", apps).putExtra("states", state),
++                UserHandle.OWNER);
++    }
++
++    /** Icon, title, minimize, maximize, close; drag to move, double tap or double click to maximize. */
++    private final class Caption extends LinearLayout {
++        private final int mTaskId;
++        private final ImageView mIcon;
++        private final TextView mTitle;
++        private final Paint mLine = new Paint();
++        private final GestureDetector mTaps;
++
++        Caption(int taskId) {
++            super(mUi);
++            mTaskId = taskId;
++            setOrientation(HORIZONTAL);
++            setGravity(Gravity.CENTER_VERTICAL);
++            setBackgroundColor(background());
++            setWillNotDraw(false);
++            mIcon = new ImageView(mUi);
++            final LayoutParams icon = new LayoutParams(dp(20), dp(20));
++            icon.leftMargin = icon.rightMargin = dp(6);
++            addView(mIcon, icon);
++            mTitle = new TextView(mUi);
++            mTitle.setSingleLine(true);
++            mTitle.setEllipsize(TextUtils.TruncateAt.END);
++            mTitle.setTextColor(foreground());
++            mTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
++            addView(mTitle, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
++            // shortcut: English only; move to framework resources when the frame is translated
++            button(Button.MINIMIZE, "Minimize window", IActivityManager.JBR_WINDOW_MINIMIZE);
++            button(Button.MAXIMIZE, "Maximize or restore window", IActivityManager.JBR_WINDOW_MAXIMIZE);
++            button(Button.CLOSE, "Close window", IActivityManager.JBR_WINDOW_CLOSE);
++            mTaps = new GestureDetector(mUi, new GestureDetector.SimpleOnGestureListener() {
++                @Override
++                public boolean onDoubleTap(MotionEvent e) {
++                    // only on the bar itself, not on the resize ring around the window
++                    if (e.getY() >= 0 && e.getY() < getHeight() && e.getX() >= 0 && e.getX() < getWidth()) {
++                        action(mTaskId, IActivityManager.JBR_WINDOW_MAXIMIZE);
++                    }
++                    return true;
++                }
++            });
++        }
++
++        private void button(int kind, String name, final int action) {
++            final Button b = new Button(kind);
++            b.setContentDescription(name);
++            b.setOnClickListener(new OnClickListener() {
++                public void onClick(View v) {
++                    action(mTaskId, action);
++                }
++            });
++            addView(b, new LayoutParams(dp(36), LayoutParams.MATCH_PARENT));
++        }
++
++        void bind(ActivityRecord r, ActivityManager.TaskDescription description) {
++            CharSequence title = description == null ? null : description.getLabel();
++            Drawable icon = description == null || description.getIcon() == null ? null
++                    : new BitmapDrawable(mUi.getResources(), description.getIcon());
++            if (title == null) title = r.info.applicationInfo.loadLabel(mUi.getPackageManager());
++            if (icon == null) icon = r.info.loadIcon(mUi.getPackageManager());
++            mTitle.setText(title);
++            mIcon.setImageDrawable(icon);
++        }
++
++        void setFocusedLook(boolean focused) {
++            mLine.setColor(focused ? accent() : 0xff808080);
++            mTitle.setAlpha(focused ? 1f : 0.6f);
++            invalidate();
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            canvas.drawRect(0, getHeight() - dp(2), getWidth(), getHeight(), mLine);
++            canvas.drawRect(0, 0, getWidth(), dp(1), mLine);
++        }
++
++        @Override
++        public boolean onTouchEvent(MotionEvent event) {
++            mTaps.onTouchEvent(event);
++            drag(mTaskId, event, 0);
++            return true;
++        }
++    }
++
++    /** The visible handle of the bottom right corner. */
++    private final class Grip extends View {
++        private final int mTaskId;
++        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++
++        Grip(int taskId) {
++            super(mUi);
++            mTaskId = taskId;
++            setContentDescription("Resize window");
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            final int s = getWidth();
++            mPaint.setStrokeWidth(dp(2));
++            // light lines with a dark edge: visible on any app
++            for (int i = 1; i <= 3; i++) {
++                final float d = i * s / 4f;
++                mPaint.setColor(0xa0000000);
++                canvas.drawLine(s - d - 1, s - 1, s - 1, s - d - 1, mPaint);
++                mPaint.setColor(0xc0ffffff);
++                canvas.drawLine(s - d + 1, s, s, s - d + 1, mPaint);
++            }
++        }
++
++        @Override
++        public boolean onTouchEvent(MotionEvent event) {
++            drag(mTaskId, event, RIGHT | BOTTOM);
++            return true;
++        }
++    }
++
++    /** A caption button, drawn: no image resources. */
++    private final class Button extends View {
++        static final int MINIMIZE = 0, MAXIMIZE = 1, CLOSE = 2;
++        private final int mKind;
++        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++
++        Button(int kind) {
++            super(mUi);
++            mKind = kind;
++            final TypedValue v = new TypedValue();
++            if (mUi.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, v, true)) {
++                setBackgroundResource(v.resourceId);
++            }
++            setFocusable(true);
++            mPaint.setColor(foreground());
++            mPaint.setStyle(Paint.Style.STROKE);
++            mPaint.setStrokeWidth(1.5f * mUi.getResources().getDisplayMetrics().density);
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            final float x = getWidth() / 2f, y = getHeight() / 2f, s = dp(5);
++            if (mKind == MINIMIZE) {
++                canvas.drawLine(x - s, y + s, x + s, y + s, mPaint);
++            } else if (mKind == MAXIMIZE) {
++                canvas.drawRect(x - s, y - s, x + s, y + s, mPaint);
++            } else {
++                canvas.drawLine(x - s, y - s, x + s, y + s, mPaint);
++                canvas.drawLine(x - s, y + s, x + s, y - s, mPaint);
++            }
++        }
++    }
++
++    /** The bar between the two halves. */
++    private final class Divider extends View {
++        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private float mAt;
++
++        Divider() {
++            super(mUi);
++            setContentDescription("Split screen divider");
++            setBackgroundColor(Color.BLACK);
++            mPaint.setColor(0xffb0b0b0);
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            final float x = getWidth() / 2f, y = getHeight() / 2f;
++            final float along = dp(18), across = dp(2);
++            if (getWidth() > getHeight()) {
++                canvas.drawRoundRect(new android.graphics.RectF(x - along, y - across, x + along, y + across),
++                        across, across, mPaint);
++            } else {
++                canvas.drawRoundRect(new android.graphics.RectF(x - across, y - along, x + across, y + along),
++                        across, across, mPaint);
++            }
++        }
++
++        @Override
++        public boolean onTouchEvent(MotionEvent event) {
++            final int action = event.getActionMasked();
++            synchronized (mService) {
++                final Rect work = wm().jbrWorkArea();
++                final float at = work.width() > work.height()
++                        ? (event.getRawX() - work.left) / work.width()
++                        : (event.getRawY() - work.top) / work.height();
++                if (action == MotionEvent.ACTION_DOWN) {
++                    mDragging = true;
++                    mAt = mSplit;
++                } else if (action == MotionEvent.ACTION_MOVE) {
++                    mAt = Math.max(0.02f, Math.min(0.98f, at));
++                    final TaskRecord one = dockedTop(1), two = dockedTop(2);
++                    if (one != null) {
++                        final Rect first = new Rect(), second = new Rect(), divider = new Rect();
++                        halves(mAt, first, second, divider);
++                        wm().jbrSetDivider(divider);
++                        wm().jbrSetChooser(second);
++                        wm().jbrSetTaskBounds(one.taskId, first, true);
++                        if (two != null) wm().jbrSetTaskBounds(two.taskId, second, true);
++                    }
++                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++                    mDragging = false;
++                    if (mAt < 0.2f) {
++                        leaveSplitLocked(dockedTop(2));
++                    } else if (mAt > 0.8f) {
++                        leaveSplitLocked(dockedTop(1));
++                    } else {
++                        // one third, half, two thirds
++                        mSplit = mAt < 0.42f ? 1f / 3 : mAt > 0.58f ? 2f / 3 : 0.5f;
++                        tidySplitLocked(true);
++                    }
++                    changed();
++                }
++            }
++            return true;
++        }
++    }
++
++    private void action(int taskId, int action) {
++        mDragging = false;
++        mService.jbrWindowTask(taskId, action);
++    }
++
++    // the one drag in progress
++    private int mDragTask = -1;
++    private int mEdges;
++    private float mDownX, mDownY;
++    private boolean mMoved;
++    private final Rect mStart = new Rect();
++    private final Rect mNow = new Rect();
++
++    private void drag(int taskId, MotionEvent event, int edges) {
++        final int action = event.getActionMasked();
++        final float x = event.getRawX(), y = event.getRawY();
++        synchronized (mService) {
++            final ActivityRecord r = topOf(taskId);
++            final TaskRecord task = r == null ? null : r.task;
++            if (task == null || task.jbrBounds == null || task.jbrDocked != 0) {
++                mDragging = false;
++                return;
++            }
++            if (action == MotionEvent.ACTION_DOWN) {
++                mDragTask = taskId;
++                mStart.set(wm().jbrFitBounds(task.jbrBounds));
++                mNow.set(mStart);
++                mDownX = x;
++                mDownY = y;
++                mMoved = false;
++                mEdges = edges != 0 ? edges : edgesAt((int) x, (int) y, mStart);
++            } else if (mDragTask != taskId) {
++                return;
++            } else if (action == MotionEvent.ACTION_MOVE) {
++                final int dx = (int) (x - mDownX), dy = (int) (y - mDownY);
++                final int slop = ViewConfiguration.get(mUi).getScaledTouchSlop();
++                if (!mMoved && Math.abs(dx) < slop && Math.abs(dy) < slop) return;
++                if (!mMoved) {
++                    mMoved = true;
++                    mDragging = true;
++                    // what the window covered has to be drawn again
++                    mService.mMainStack.ensureActivitiesVisibleLocked(null, 0);
++                    // a maximized or snapped window gets its old size back under the pointer
++                    if (mEdges == 0 && task.jbrRestore != null) {
++                        final float part = (mDownX - mStart.left) / mStart.width();
++                        final int w = task.jbrRestore.width(), h = task.jbrRestore.height();
++                        mStart.left = (int) (mDownX - w * part);
++                        mStart.right = mStart.left + w;
++                        mStart.bottom = mStart.top + h;
++                        task.jbrRestore = null;
++                    }
++                }
++                mNow.set(mStart);
++                if (mEdges == 0) {
++                    mNow.offset(dx, dy);
++                } else {
++                    final Rect work = wm().jbrWorkArea();
++                    final int min = Math.min(dp(220), work.width() / 2);
++                    if ((mEdges & LEFT) != 0) mNow.left = Math.min(mStart.left + dx, mStart.right - min);
++                    if ((mEdges & RIGHT) != 0) mNow.right = Math.max(mStart.right + dx, mStart.left + min);
++                    if ((mEdges & TOP) != 0) mNow.top = Math.min(mStart.top + dy, mStart.bottom - min);
++                    if ((mEdges & BOTTOM) != 0) mNow.bottom = Math.max(mStart.bottom + dy, mStart.top + min);
++                    mNow.intersect(work);
++                }
++                mNow.set(wm().jbrFitBounds(mNow));
++                wm().jbrSetTaskBounds(taskId, mNow);
++            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++                mDragTask = -1;
++                mDragging = false;
++                if (!mMoved) return;
++                Rect to = new Rect(mNow);
++                if (mEdges == 0 && action == MotionEvent.ACTION_UP) {
++                    final Rect work = wm().jbrWorkArea();
++                    final boolean top = y < work.top;
++                    final boolean left = x <= work.left + dp(10), right = x >= work.right - dp(10);
++                    if (top || left || right) {
++                        task.jbrRestore = new Rect(mStart);
++                        to = top ? work : half(left);
++                    }
++                } else if (mEdges != 0) {
++                    task.jbrRestore = null;
++                }
++                setLocked(task, to);
++                remember(r);
++                changed();
++            }
++        }
++    }
++
++    /** Which edges a touch outside the window pulls; 0 (move) inside it, that is on the caption. */
++    private int edgesAt(int x, int y, Rect window) {
++        if (window.contains(x, y)) return 0;
++        final int corner = dp(24);
++        int edges = 0;
++        if (x < window.left) edges |= LEFT;
++        if (x >= window.right) edges |= RIGHT;
++        if (y < window.top) edges |= TOP;
++        if (y >= window.bottom) edges |= BOTTOM;
++        if ((edges & (LEFT | RIGHT)) != 0) {
++            if (y < window.top + corner) edges |= TOP;
++            if (y >= window.bottom - corner) edges |= BOTTOM;
++        }
++        if ((edges & (TOP | BOTTOM)) != 0) {
++            if (x < window.left + corner) edges |= LEFT;
++            if (x >= window.right - corner) edges |= RIGHT;
++        }
++        return edges;
++    }
++}
+diff --git a/services/java/com/android/server/am/TaskRecord.java b/services/java/com/android/server/am/TaskRecord.java
+index 50a50a4c..0c439b99 100644
+--- a/services/java/com/android/server/am/TaskRecord.java
++++ b/services/java/com/android/server/am/TaskRecord.java
+@@ -42,6 +42,9 @@ class TaskRecord extends ThumbnailHolder {
+     android.app.ActivityManager.TaskDescription jbrDescription;
+ 
+     android.graphics.Rect jbrBounds;   // jbr [AC243]: a window on screen (pixels), null = full screen
++    int jbrDocked;                     // jbr [AC251]: 1 or 2 = that half of the split screen
++    boolean jbrMinimized;              // jbr [AC251]: stays away when the other windows come to the front
++    android.graphics.Rect jbrRestore;  // jbr [AC251]: the bounds before maximize or snap
+ 
+     String stringName;      // caching of toString() result.
+     int userId;             // user for which this task was created
+diff --git a/services/java/com/android/server/wm/AppWindowToken.java b/services/java/com/android/server/wm/AppWindowToken.java
+index 2802ad74..effe5261 100644
+--- a/services/java/com/android/server/wm/AppWindowToken.java
++++ b/services/java/com/android/server/wm/AppWindowToken.java
+@@ -146,6 +146,7 @@ class AppWindowToken extends WindowToken {
+             if (win == startingWindow || win.mAppFreezing
+                     || win.mViewVisibility != View.VISIBLE
+                     || win.mAttrs.type == TYPE_APPLICATION_STARTING
++                    || win.jbrFrameType() != 0   // jbr [AC251]
+                     || win.mDestroying) {
+                 continue;
+             }
+diff --git a/services/java/com/android/server/wm/InputMonitor.java b/services/java/com/android/server/wm/InputMonitor.java
+index 8bed7dab..546fe416 100644
+--- a/services/java/com/android/server/wm/InputMonitor.java
++++ b/services/java/com/android/server/wm/InputMonitor.java
+@@ -198,7 +198,9 @@ final class InputMonitor implements InputManagerService.WindowManagerCallbacks {
+ 
+         child.getTouchableRegion(inputWindowHandle.touchableRegion);
+         // jbr [AC243]: touches stay inside the window; a modal dialog is modal within its own window only
+-        if (child.mJbrBounds != null) {
++        if (child.jbrFrameType() != 0) {
++            mService.jbrFrameTouchRegionLocked(child, inputWindowHandle.touchableRegion);   // jbr [AC251]
++        } else if (child.mJbrBounds != null) {
+             if ((flags & (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                     | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)) == 0) {
+                 inputWindowHandle.layoutParamsFlags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+diff --git a/services/java/com/android/server/wm/WindowManagerService.java b/services/java/com/android/server/wm/WindowManagerService.java
+index 0be8be73..ced6a2ee 100755
+--- a/services/java/com/android/server/wm/WindowManagerService.java
++++ b/services/java/com/android/server/wm/WindowManagerService.java
+@@ -107,6 +107,7 @@ import android.util.EventLog;
+ import android.util.FloatMath;
+ import android.util.Log;
+ import android.util.SparseArray;
++import android.util.SparseBooleanArray;
+ import android.util.Pair;
+ import android.util.Slog;
+ import android.util.SparseIntArray;
+@@ -1188,6 +1189,12 @@ public class WindowManagerService extends IWindowManager.Stub
+         return false;
+     }
+ 
++    /** jbr [AC251]: the keyboard goes above the frame of its target's window, not between the two. */
++    private static int jbrAboveFrames(WindowList windows, int index) {
++        while (index < windows.size() && windows.get(index).jbrFrameType() != 0) index++;
++        return index;
++    }
++
+     /**
+      * Dig through the WindowStates and find the one that the Input Method will target.
+      * @param willMove
+@@ -1244,7 +1251,7 @@ public class WindowManagerService extends IWindowManager.Stub
+                 && curTarget.isClosing()
+                 && (curTarget.mWinAnimator.mAnimLayer > w.mWinAnimator.mAnimLayer)) {
+             if (DEBUG_INPUT_METHOD) Slog.v(TAG, "Current target higher, not changing");
+-            return windows.indexOf(curTarget) + 1;
++            return jbrAboveFrames(windows, windows.indexOf(curTarget) + 1);   // jbr [AC251]
+         }
+ 
+         if (DEBUG_INPUT_METHOD) Slog.v(TAG, "Desired input method target="
+@@ -1291,7 +1298,7 @@ public class WindowManagerService extends IWindowManager.Stub
+                         // hold everything until we can find out what will happen.
+                         mInputMethodTargetWaitingAnim = true;
+                         mInputMethodTarget = highestTarget;
+-                        return highestPos + 1;
++                        return jbrAboveFrames(windows, highestPos + 1);   // jbr [AC251]
+                     } else if (highestTarget.mWinAnimator.isAnimating() &&
+                             highestTarget.mWinAnimator.mAnimLayer > w.mWinAnimator.mAnimLayer) {
+                         // If the window we are currently targeting is involved
+@@ -1300,7 +1307,7 @@ public class WindowManagerService extends IWindowManager.Stub
+                         // that is done.
+                         mInputMethodTargetWaitingAnim = true;
+                         mInputMethodTarget = highestTarget;
+-                        return highestPos + 1;
++                        return jbrAboveFrames(windows, highestPos + 1);   // jbr [AC251]
+                     }
+                 }
+             }
+@@ -1319,7 +1326,7 @@ public class WindowManagerService extends IWindowManager.Stub
+                     setInputMethodAnimLayerAdjustment(0);
+                 }
+             }
+-            return i+1;
++            return jbrAboveFrames(windows, i+1);   // jbr [AC251]
+         }
+         if (willMove) {
+             if (DEBUG_INPUT_METHOD) Slog.w(TAG, "Moving IM target from " + curTarget + " to null."
+@@ -3839,15 +3846,33 @@ public class WindowManagerService extends IWindowManager.Stub
+ 
+     // jbr [AC243]: windowed tasks. Bounds in screen pixels by task id (AppWindowToken.groupId); guarded by mWindowMap.
+     final SparseArray<Rect> mJbrTaskBounds = new SparseArray<Rect>();
++    private final SparseBooleanArray mJbrDocked = new SparseBooleanArray();   // jbr [AC251]: split screen halves
++    private final Rect mJbrDivider = new Rect();
+     private InputEventReceiver mJbrTouchMonitor;
+ 
++    // jbr [AC251]: the parts of a window frame, application windows the system adds into the task's own app token
++    public static final int TYPE_JBR_CHOOSER = 92;   // the other half of a split before its app is chosen
++    public static final int TYPE_JBR_LEFT = 93;      // the thin borders of a window
++    public static final int TYPE_JBR_RIGHT = 94;
++    public static final int TYPE_JBR_BOTTOM = 95;
++    public static final int TYPE_JBR_DIVIDER = 96;
++    public static final int TYPE_JBR_GRIP = 97;
++    public static final int TYPE_JBR_CAPTION = 98;
++
+     public void jbrSetTaskBounds(int taskId, Rect bounds) {
++        jbrSetTaskBounds(taskId, bounds, false);
++    }
++
++    /** docked: a half of the split screen, taken as it is and without a caption. */
++    public void jbrSetTaskBounds(int taskId, Rect bounds, boolean docked) {
+         synchronized (mWindowMap) {
+             if (bounds == null) {
+                 if (mJbrTaskBounds.get(taskId) == null) return;
+                 mJbrTaskBounds.remove(taskId);
++                mJbrDocked.delete(taskId);
+             } else {
+                 mJbrTaskBounds.put(taskId, new Rect(bounds));
++                mJbrDocked.put(taskId, docked);
+                 if (mJbrTouchMonitor == null) jbrMonitorTouchesLocked();
+             }
+             getDefaultDisplayContentLocked().layoutNeeded = true;
+@@ -3855,6 +3880,46 @@ public class WindowManagerService extends IWindowManager.Stub
+         }
+     }
+ 
++    public void jbrSetDivider(Rect divider) {
++        synchronized (mWindowMap) {
++            if (mJbrDivider.equals(divider)) return;
++            mJbrDivider.set(divider);
++            getDefaultDisplayContentLocked().layoutNeeded = true;
++            performLayoutAndPlaceSurfacesLocked();
++        }
++    }
++
++    private final Rect mJbrChooser = new Rect();
++    private int mJbrTaskbarHeight;
++
++    public void jbrSetChooser(Rect chooser) {
++        synchronized (mWindowMap) {
++            if (mJbrChooser.equals(chooser)) return;
++            mJbrChooser.set(chooser);
++            getDefaultDisplayContentLocked().layoutNeeded = true;
++            performLayoutAndPlaceSurfacesLocked();
++        }
++    }
++
++    /** The strip the taskbar takes off the work area (0 = no taskbar). */
++    public void jbrSetTaskbar(int height) {
++        synchronized (mWindowMap) {
++            if (mJbrTaskbarHeight == height) return;
++            mJbrTaskbarHeight = height;
++            getDefaultDisplayContentLocked().layoutNeeded = true;
++            performLayoutAndPlaceSurfacesLocked();
++        }
++    }
++
++    public boolean jbrHasTaskbar() {
++        synchronized (mWindowMap) {
++            for (WindowState win : getDefaultWindowListLocked()) {
++                if (win.mAttrs.type == WindowManager.LayoutParams.TYPE_JBR_TASKBAR) return true;
++            }
++            return false;
++        }
++    }
++
+     Rect jbrBoundsLocked(AppWindowToken token) {
+         return token == null || mJbrTaskBounds.size() == 0 ? null : mJbrTaskBounds.get(token.groupId);
+     }
+@@ -3864,35 +3929,120 @@ public class WindowManagerService extends IWindowManager.Stub
+         return mContext.getResources().getDimensionPixelSize(com.android.internal.R.dimen.status_bar_height);
+     }
+ 
+-    /** The bounds kept inside the app area and at least 220 dp wide and high (no hidden or unreachable windows). */
+-    public Rect jbrFitBounds(Rect bounds) {
++    private int jbrDp(int dp) {
++        return (int) (dp * mContext.getResources().getDisplayMetrics().density + 0.5f);
++    }
++
++    public int jbrCaptionHeight() {
++        return jbrDp(32);
++    }
++
++    /** The screen without the status and navigation bars: where windows live. */
++    public Rect jbrWorkArea() {
+         synchronized (mWindowMap) {
+             final DisplayInfo info = getDefaultDisplayContentLocked().getDisplayInfo();
+-            final int top = jbrStatusBarHeight();
+-            final int min = (int) (220 * mContext.getResources().getDisplayMetrics().density);
+-            final int w = Math.min(Math.max(bounds.width(), min), info.appWidth);
+-            final int h = Math.min(Math.max(bounds.height(), min), info.appHeight - top);
+-            final int x = Math.max(0, Math.min(bounds.left, info.appWidth - w));
+-            final int y = Math.max(top, Math.min(bounds.top, info.appHeight - h));
+-            return new Rect(x, y, x + w, y + h);
++            return new Rect(0, jbrStatusBarHeight(), info.appWidth, info.appHeight - mJbrTaskbarHeight);
+         }
+     }
+ 
++    /** jbr [AC251]: 220 dp, but half the screen is enough to be seen: a snapped half on a phone stays a half. */
++    private int jbrMinSize(int wanted, int work) {
++        return wanted >= work / 2 ? Math.min(jbrDp(220), work / 2) : jbrDp(220);
++    }
++
++    /** The bounds kept inside the work area and at least 220 dp wide and high (no hidden or unreachable windows). */
++    public Rect jbrFitBounds(Rect bounds) {
++        final Rect work = jbrWorkArea();
++        final int w = Math.min(Math.max(bounds.width(), jbrMinSize(bounds.width(), work.width())), work.width());
++        final int h = Math.min(Math.max(bounds.height(), jbrMinSize(bounds.height(), work.height())), work.height());
++        final int x = Math.max(work.left, Math.min(bounds.left, work.right - w));
++        final int y = Math.max(work.top, Math.min(bounds.top, work.bottom - h));
++        return new Rect(x, y, x + w, y + h);
++    }
++
++    /** The part of a window's bounds that is the app's: all but the caption. */
++    public Rect jbrContentBounds(Rect bounds, boolean docked) {
++        if (docked) return new Rect(bounds);
++        final Rect r = jbrFitBounds(bounds);
++        r.top += jbrCaptionHeight();
++        return r;
++    }
++
+     /** Where a window of a windowed task is laid out now, or null. A focused window under the keyboard moves up. */
+     Rect jbrFrameBoundsLocked(WindowState win, Rect visible) {
+         if (win.mAttachedWindow != null) return win.mAttachedWindow.mJbrBounds;
+         final Rect bounds = jbrBoundsLocked(win.mAppToken);
+-        if (bounds == null || !win.isDefaultDisplay()) return null;
+-        final Rect r = jbrFitBounds(bounds);
++        // jbr [AC251]: a frame whose task is full screen again waits, out of sight, to be removed
++        if (bounds == null || !win.isDefaultDisplay()) return win.jbrFrameType() != 0 ? new Rect(0, 0, 1, 1) : null;
++        final boolean docked = mJbrDocked.get(win.mAppToken.groupId);
++        final Rect r = docked ? new Rect(bounds) : jbrFitBounds(bounds);
+         final WindowState focus = mCurrentFocus;
+-        if (visible.bottom < r.bottom && focus != null && focus.mAppToken != null
++        // a frame's own visible rect knows no keyboard: ask the keyboard, as the policy does for the app windows
++        int seen = visible.bottom;
++        final WindowState ime = mInputMethodWindow;
++        if (ime != null && ime.isVisibleOrBehindKeyguardLw()) {
++            seen = Math.min(seen, ime.mFrame.top + ime.mGivenContentInsets.top);
++        }
++        if (seen < r.bottom && focus != null && focus.mAppToken != null
+                 && focus.mAppToken.groupId == win.mAppToken.groupId) {
+-            final int up = Math.min(r.bottom - visible.bottom, r.top - jbrStatusBarHeight());
++            final int up = Math.min(r.bottom - seen, r.top - jbrStatusBarHeight());
+             if (up > 0) r.offset(0, -up);
+         }
++        switch (win.jbrFrameType()) {
++            case TYPE_JBR_CAPTION:
++                r.bottom = r.top + jbrCaptionHeight();
++                break;
++            case TYPE_JBR_GRIP:
++                r.set(r.right - jbrDp(20), r.bottom - jbrDp(20), r.right, r.bottom);
++                break;
++            case TYPE_JBR_DIVIDER:
++                r.set(mJbrDivider);
++                break;
++            case TYPE_JBR_CHOOSER:
++                r.set(mJbrChooser);
++                break;
++            case TYPE_JBR_LEFT:
++                r.set(r.left - jbrDp(1), r.top, r.left, r.bottom);
++                break;
++            case TYPE_JBR_RIGHT:
++                r.set(r.right, r.top, r.right + jbrDp(1), r.bottom);
++                break;
++            case TYPE_JBR_BOTTOM:
++                r.set(r.left - jbrDp(1), r.bottom, r.right + jbrDp(1), r.bottom + jbrDp(1));
++                break;
++            default:
++                if (!docked) r.top += jbrCaptionHeight();
++        }
+         return r;
+     }
+ 
++    /**
++     * jbr [AC251]: what a frame window takes touches from. The caption also takes a ring around the whole window
++     * (resize by the edges and corners), the divider a little more than it draws.
++     */
++    void jbrFrameTouchRegionLocked(WindowState win, Region region) {
++        final Rect frame = win.mJbrBounds;
++        final Rect outer = jbrBoundsLocked(win.mAppToken);
++        if (frame == null || outer == null || win.jbrFrameType() < TYPE_JBR_DIVIDER
++                && win.jbrFrameType() != TYPE_JBR_CHOOSER) {
++            region.setEmpty();   // a border takes nothing
++        } else if (win.jbrFrameType() == TYPE_JBR_CHOOSER) {
++            region.set(frame);
++        } else if (win.jbrFrameType() == TYPE_JBR_DIVIDER) {
++            final int pad = jbrDp(10);
++            final boolean sideBySide = frame.height() > frame.width();
++            region.set(frame.left - (sideBySide ? pad : 0), frame.top - (sideBySide ? 0 : pad),
++                    frame.right + (sideBySide ? pad : 0), frame.bottom + (sideBySide ? 0 : pad));
++        } else if (win.jbrFrameType() == TYPE_JBR_GRIP) {
++            region.set(frame);
++        } else {
++            final int ring = jbrDp(10);
++            final int bottom = frame.top + jbrFitBounds(outer).height();
++            region.set(frame.left - ring, frame.top - ring, frame.right + ring, bottom + ring);
++            region.op(frame.left, frame.bottom, frame.right, bottom, Region.Op.DIFFERENCE);
++        }
++    }
++
+     private void jbrMonitorTouchesLocked() {
+         mJbrTouchMonitor = new InputEventReceiver(mInputManager.monitorInput("jbrWindows"), mH.getLooper()) {
+             @Override
+@@ -3924,7 +4074,9 @@ public class WindowManagerService extends IWindowManager.Stub
+                 final boolean modal = (win.mAttrs.flags & (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)) == 0;
+                 final Rect bounds = win.mJbrBounds;
+-                if (bounds != null) {
++                if (win.jbrFrameType() != 0) {   // jbr [AC251]
++                    jbrFrameTouchRegionLocked(win, region);
++                } else if (bounds != null) {
+                     if (modal) region.set(bounds); else region.op(bounds, Region.Op.INTERSECT);
+                 } else if (modal) {
+                     break;  // a full screen or system window takes it
+@@ -9444,7 +9596,9 @@ public class WindowManagerService extends IWindowManager.Stub
+                                                 + " a=" + winAnimator.mAnimating);
+                                     }
+                                 }
+-                                if (w != atoken.startingWindow) {
++                                if (w.jbrFrameType() != 0) {
++                                    // jbr [AC251]: a frame does not count
++                                } else if (w != atoken.startingWindow) {
+                                     if (!atoken.mAppAnimator.freezingScreen || !w.mAppFreezing) {
+                                         atoken.numInterestingWindows++;
+                                         if (w.isDrawnLw()) {
+diff --git a/services/java/com/android/server/wm/WindowState.java b/services/java/com/android/server/wm/WindowState.java
+index b0d0c280..2f35cf89 100644
+--- a/services/java/com/android/server/wm/WindowState.java
++++ b/services/java/com/android/server/wm/WindowState.java
+@@ -276,6 +276,13 @@ final class WindowState implements WindowManagerPolicy.WindowState {
+ 
+     Rect mJbrBounds;   // jbr [AC243]: set by computeFrameLw for a window of a windowed task
+ 
++    /** jbr [AC251]: which part of a window frame this is (only the system may add one), 0 = an app's window. */
++    int jbrFrameType() {
++        final int type = mAttrs.type;
++        return type >= WindowManagerService.TYPE_JBR_CHOOSER && type <= WindowManagerService.TYPE_JBR_CAPTION
++                && mOwnerUid == android.os.Process.SYSTEM_UID ? type : 0;
++    }
++
+     WindowState(WindowManagerService service, Session s, IWindow c, WindowToken token,
+            WindowState attachedWindow, int seq, WindowManager.LayoutParams a,
+            int viewVisibility, final DisplayContent displayContent) {
+@@ -387,7 +394,9 @@ final class WindowState implements WindowManagerPolicy.WindowState {
+ 
+         // jbr [AC243]: a windowed task's windows see its bounds instead of the screen
+         mJbrBounds = mService.jbrFrameBoundsLocked(this, vf);
+-        if (mJbrBounds != null) {
++        if (mJbrBounds != null && jbrFrameType() != 0) {
++            pf = df = cf = vf = new Rect(mJbrBounds);   // jbr [AC251]
++        } else if (mJbrBounds != null) {
+             pf = jbrClip(pf, mJbrBounds);
+             df = jbrClip(df, mJbrBounds);
+             cf = jbrClip(cf, mJbrBounds);
+diff --git a/services/java/com/android/server/wm/WindowStateAnimator.java b/services/java/com/android/server/wm/WindowStateAnimator.java
+index 54f7a984..38d708ae 100644
+--- a/services/java/com/android/server/wm/WindowStateAnimator.java
++++ b/services/java/com/android/server/wm/WindowStateAnimator.java
+@@ -1436,7 +1436,7 @@ class WindowStateAnimator {
+             }
+ 
+             if (mWin.mAttrs.type != TYPE_APPLICATION_STARTING
+-                    && mWin.mAppToken != null) {
++                    && mWin.mAppToken != null && mWin.jbrFrameType() == 0) {   // jbr [AC251]
+                 mWin.mAppToken.firstWindowDrawn = true;
+ 
+                 if (mWin.mAppToken.startingData != null) {
+-- 
+2.56.1
+

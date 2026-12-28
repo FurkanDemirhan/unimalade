@@ -144,6 +144,9 @@ public class Ac239Tests {
         res.getString(android.R.string.ok);
         assertTrue("library added", am.addAssetPathAsSharedLibrary(f.getPath()) != 0);
         assertEquals("as a library", "from lib", res.getString(HELLO));
+        // [AC252] loading it must not change how a 0x00 library's attribute lists are merged
+        testStylesWithLibraryAndFrameworkAttributes();
+        testCompiledXml();
     }
 
     public void testProviderMustComeWithTheSystem() throws Exception {

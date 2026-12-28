@@ -9,7 +9,10 @@ import android.os.Handler;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.ConsoleMessage;
+import android.webkit.WebChromeClient;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
@@ -20,6 +23,7 @@ import android.widget.TextView;
 /**
  * jbr [AC239]: "am start -S -n com.jbr.webviewtest/.Cases --es case NAME", NAME one of multi, transparent, dialog,
  * list, layer, lifecycle, background (press Home once it shows). Each ends with "WVTEST NAME=done".
+ * [AC250] "--es case url [--es url X]": X (default: assets/modern.html) with JavaScript, console lines and titles logged.
  */
 public class Cases extends Activity {
     private final Handler handler = new Handler();
@@ -51,7 +55,10 @@ public class Cases extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.RED);
         setContentView(root);
-        if ("multi".equals(name)) {
+        if ("url".equals(name)) {
+            url(root);
+            return;
+        } else if ("multi".equals(name)) {
             LinearLayout column = new LinearLayout(this);
             column.setOrientation(LinearLayout.VERTICAL);
             String[] colors = {"#fff3e0", "#e3f2fd", "#f1f8e9"};
@@ -82,6 +89,49 @@ public class Cases extends Activity {
             return;
         }
         done(8000);
+    }
+
+    private void url(FrameLayout root) {
+        final WebView web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage message) {
+                Log.i("WVTEST", "console=" + message.message());
+                return true;
+            }
+        });
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                Log.i("WVTEST", "finished=" + url + " title=" + view.getTitle());
+            }
+
+            @Override
+            public void onReceivedError(WebView view, int code, String description, String url) {
+                Log.i("WVTEST", "error=" + code + " " + description + " " + url);
+            }
+        });
+        root.addView(web);
+        String url = getIntent().getStringExtra("url");
+        if (url != null) {
+            web.loadUrl(url);
+        } else {   // an https base: a secure context, so that today's APIs are there
+            web.loadDataWithBaseURL("https://test.invalid/", asset("modern.html"), "text/html", "utf-8", null);
+        }
+    }
+
+    private String asset(String file) {
+        try {
+            java.io.InputStream in = getAssets().open(file);
+            java.util.Scanner s = new java.util.Scanner(in, "utf-8").useDelimiter("\\A");
+            String text = s.hasNext() ? s.next() : "";
+            in.close();
+            return text;
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private WebView background;
