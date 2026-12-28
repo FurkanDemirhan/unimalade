@@ -39,7 +39,7 @@ fi
 [ -f $A/done-mainline ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/mainline-kernel.patch; touch $A/done-mainline; }
 # eglGetProcAddress on arm64 returned NULL for every unknown name (egl-forwarders); the rest of the one default image, in this order (binder protocol 7 and 8 in one libbinder; no lost addService at boot;
 # INTERNET permission without the paranoid-network kernel patch; DRM/KMS when the kernel has no fbdev)
-for p in binder-both servicemanager-wait net-permission drm-framebuffer va-copy egl-forwarders; do
+for p in binder-both servicemanager-wait net-permission drm-framebuffer va-copy egl-forwarders netd-bionic51 pc-lp64; do
   [ -f $A/done-$p ] || { patch -d /aosp -p1 --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
 # opt-in graphics (scripts/a64/gfx, docs/spikes/A64-mesa.md): gralloc that Mesa and GPU drivers can use

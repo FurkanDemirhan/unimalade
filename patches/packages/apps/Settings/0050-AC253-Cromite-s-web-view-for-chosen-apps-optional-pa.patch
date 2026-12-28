@@ -1,0 +1,227 @@
+From acd23eed497e5302883950e24de13faae38c3078 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Mon, 28 Dec 2026 03:52:40 +0300
+Subject: [PATCH] AC253: Cromite's web view for chosen apps, optional part of
+ the image
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Icb99ed3ed0e7304158fccdab86ff4fcc589d7870
+---
+ src/com/android/settings/JbrFeaturePrefs.java | 132 ++++++++++++++++++
+ src/com/android/settings/JbrPages.java        |  10 ++
+ src/com/android/settings/JbrSettings.java     |   7 +-
+ 3 files changed, 147 insertions(+), 2 deletions(-)
+
+diff --git a/src/com/android/settings/JbrFeaturePrefs.java b/src/com/android/settings/JbrFeaturePrefs.java
+index cf996c0..f6c3055 100644
+--- a/src/com/android/settings/JbrFeaturePrefs.java
++++ b/src/com/android/settings/JbrFeaturePrefs.java
+@@ -361,6 +361,17 @@ final class JbrFeaturePrefs {
+         if (key.equals("print_services")) return link(item, new Intent(mActivity, JbrPrintServices.class));
+         if (key.equals("app_links")) return appLinks(item);
+         if (key.equals("runtime_permissions")) return runtimePermissions(item);
++        if (key.equals("jbr_webview_page")) {   // jbr [AC253]
++            final Preference p = new Preference(mActivity);
++            p.setTitle(item.title);
++            p.setSummary(item.summary);
++            p.setFragment(JbrSettings.class.getName());
++            p.getExtras().putString(JbrSettings.ARG_PAGE, "webview");
++            return p;
++        }
++        if (key.equals("persist.sys.jbr_webview")) return webViewMode(item);
++        if (key.equals("jbr_webview_note")) return info(item, item.summary);
++        if (key.equals("jbr_webview_apps")) { webViewPerApp(); return null; }
+         if (key.equals("gles3")) return appControl(item, JbrAppControl.ACTION_GLES3);
+         if (key.equals("persist.sys.jbr.sdk")) return sdkAll(item);
+         if (key.equals("sdk_per_app")) { sdkPerApp(); return null; }
+@@ -619,6 +630,127 @@ final class JbrFeaturePrefs {
+         return p;
+     }
+ 
++    private final List<CheckBoxPreference> mWebViewApps = new ArrayList<CheckBoxPreference>();
++
++    private boolean webViewInstalled() {
++        try {
++            final android.content.pm.ApplicationInfo ai = mActivity.getPackageManager().getApplicationInfo(
++                    android.webkit.WebViewFactory.JBR_PROVIDER_PACKAGE, 0);
++            return (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 && ai.enabled;
++        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
++            return false;
++        }
++    }
++
++    // jbr [AC253]: apps cannot write the dex cache, so the system compiles the provider; a no-op once done
++    private static void compileWebView() {
++        new Thread("jbr-webview-dexopt") {
++            @Override
++            public void run() {
++                try {
++                    AppGlobals.getPackageManager().performDexOpt(
++                            android.webkit.WebViewFactory.JBR_PROVIDER_PACKAGE);
++                } catch (RemoteException e) {
++                    // the system is going down
++                }
++            }
++        }.start();
++    }
++
++    private Preference webViewMode(JbrPages.Item item) {   // jbr [AC253]
++        if (!webViewInstalled()) {
++            final Preference none = info(item, "No modern web view is installed in this system. All apps use "
++                    + "the old one.");
++            none.setEnabled(false);
++            return none;
++        }
++        final CharSequence[] labels = { "Old for all apps", "Modern for chosen apps", "Modern for all apps" };
++        final ListPreference p = list(item.title, labels, new CharSequence[] { "0", "apps", "true" }, "0", new Text() {
++            public String get() {
++                final String v = SystemProperties.get(android.webkit.WebViewFactory.JBR_PROPERTY);
++                return v.equals("apps") || v.equals("true") ? v : v.equals("1") ? "true" : "0";
++            }
++            public void set(String value) {
++                SystemProperties.set(android.webkit.WebViewFactory.JBR_PROPERTY, value);
++                if (!value.equals(get())) {   // the property service takes it from the system user only
++                    Toast.makeText(mActivity, "Only the owner may change this", Toast.LENGTH_SHORT).show();
++                } else if (!value.equals("0")) {
++                    compileWebView();
++                }
++                showWebViewApps();
++            }
++        });
++        final Preference.OnPreferenceChangeListener set = p.getOnPreferenceChangeListener();
++        p.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
++            public boolean onPreferenceChange(Preference pref, Object value) {
++                set.onPreferenceChange(pref, value);
++                p.setValue(SystemProperties.get(android.webkit.WebViewFactory.JBR_PROPERTY, "0"));
++                p.setSummary(p.getEntry() + ". Counts from the next start of an app.");
++                return false;
++            }
++        });
++        final Runnable show = new Runnable() {
++            public void run() { p.setSummary(p.getEntry() + ". Counts from the next start of an app."); }
++        };
++        mRefresh.add(show);
++        show.run();
++        return p;
++    }
++
++    private Set<String> webViewApps() {
++        final Set<String> set = new LinkedHashSet<String>();
++        final String value = Settings.Global.getString(mCr, android.webkit.WebViewFactory.JBR_APPS_SETTING);
++        if (value != null && value.length() > 0) java.util.Collections.addAll(set, value.split(","));
++        return set;
++    }
++
++    /** The switches count only for "chosen apps". */
++    private void showWebViewApps() {
++        final boolean chosen = "apps".equals(SystemProperties.get(android.webkit.WebViewFactory.JBR_PROPERTY));
++        final Set<String> apps = webViewApps();
++        for (CheckBoxPreference p : mWebViewApps) {
++            p.setEnabled(chosen);
++            p.setChecked(apps.contains(p.getKey()));
++        }
++    }
++
++    // All installed (not system) apps: which of them make a WebView is only known by searching every APK's code.
++    // shortcut: loaded on the UI thread, as sdkPerApp
++    private void webViewPerApp() {
++        if (!webViewInstalled()) {
++            mScreen.removePreference(mGroup);   // no heading over nothing
++            return;
++        }
++        final android.content.pm.PackageManager pm = mActivity.getPackageManager();
++        final List<android.content.pm.ApplicationInfo> apps = pm.getInstalledApplications(0);
++        java.util.Collections.sort(apps, new android.content.pm.ApplicationInfo.DisplayNameComparator(pm));
++        for (android.content.pm.ApplicationInfo ai : apps) {
++            if ((ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) continue;
++            final String pkg = ai.packageName;
++            final CheckBoxPreference p = new Toggle(mActivity);
++            p.setTitle(ai.loadLabel(pm));
++            p.setKey(pkg);
++            p.setPersistent(false);
++            p.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
++                public boolean onPreferenceChange(Preference pref, Object value) {
++                    final Set<String> set = webViewApps();
++                    if (Boolean.TRUE.equals(value)) set.add(pkg); else set.remove(pkg);
++                    Settings.Global.putString(mCr, android.webkit.WebViewFactory.JBR_APPS_SETTING,
++                            android.text.TextUtils.join(",", set));
++                    if (Boolean.TRUE.equals(value)) compileWebView();
++                    // an app keeps the web view it started with: restart it
++                    ((android.app.ActivityManager) mActivity.getSystemService(android.content.Context.ACTIVITY_SERVICE))
++                            .forceStopPackage(pkg);
++                    return true;
++                }
++            });
++            mWebViewApps.add(p);
++            mGroup.addPreference(p);
++        }
++        mRefresh.add(new Runnable() { public void run() { showWebViewApps(); } });
++        showWebViewApps();
++    }
++
+     // one entry per installed app (not system apps); a per-app level wins over the system-wide one
+     // shortcut: loaded on the UI thread; fine for a few hundred apps, move to a loader if it ever lags
+     private void sdkPerApp() {
+diff --git a/src/com/android/settings/JbrPages.java b/src/com/android/settings/JbrPages.java
+index 1b651b0..54cea8c 100644
+--- a/src/com/android/settings/JbrPages.java
++++ b/src/com/android/settings/JbrPages.java
+@@ -197,6 +197,7 @@ final class JbrPages {
+         x("app_links", "Verified app links", "Open website links in the app. The phone checks with the website.");
+         x("print_services", "Printing", "Print services on this phone.");
+         section("Newer apps");
++        x("jbr_webview_page", "Web view", "Old or modern web pages inside apps, per app.");
+         x("gles3", "OpenGL ES 3.0 (experimental)", "More memory use; some games still fail.");
+         x("persist.sys.jbr.sdk", "API level shown to apps", null);
+         s("jbr_documents_in_recents", "Documents in recent apps", "Each document or tab gets its own card.");
+@@ -204,6 +205,15 @@ final class JbrPages {
+         section("API level per app");
+         x("sdk_per_app", "API level per app", null);
+ 
++        // jbr [AC253]: a sub-page of "apps" (no card of its own, so not in IDS)
++        page("webview");
++        x("persist.sys.jbr_webview", "Web view for apps", null);
++        x("jbr_webview_note", "About the modern web view", "It is much newer than the old one. Each app that "
++                + "uses it needs 35 to 50 MB more memory and opens pages more slowly. It has no sandbox: a harmful "
++                + "web page could reach everything that app may.");
++        section("Apps with the modern web view");
++        x("jbr_webview_apps", "Apps", null);
++
+         page("privacy");
+         section("Permissions");
+         x("permissions", "App permissions", "Turn off camera, location, contacts and more per app.");
+diff --git a/src/com/android/settings/JbrSettings.java b/src/com/android/settings/JbrSettings.java
+index 771150e..5d658bd 100644
+--- a/src/com/android/settings/JbrSettings.java
++++ b/src/com/android/settings/JbrSettings.java
+@@ -62,7 +62,7 @@ public class JbrSettings extends PreferenceFragment {
+         mPage = getArguments() == null ? null : getArguments().getString(ARG_PAGE);
+         // "-e jbr_page look" on the Settings activity opens one page (screenshots, shortcuts)
+         if (mPage == null) mPage = a.getIntent().getStringExtra(ARG_PAGE);
+-        if (JbrPages.indexOf(mPage) < 0) mPage = null;
++        if (JbrPages.items(mPage == null ? "" : mPage).isEmpty()) mPage = null;   // jbr [AC253]: sub-pages too
+         final PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(a);
+         if (mPage == null) {
+             screen.addPreference(new Banner(a));
+@@ -94,6 +94,8 @@ public class JbrSettings extends PreferenceFragment {
+         super.onActivityCreated(savedInstanceState);
+         final View list = getView() == null ? null : getView().findViewById(android.R.id.list);
+         if (mPage == null && JbrTenUi.on() && list instanceof ListView) ((ListView) list).setDivider(null);
++        // jbr [AC253]: any app may open this page, none may get a tap through an overlay
++        if ("webview".equals(mPage) && getView() != null) getView().setFilterTouchesWhenObscured(true);
+     }
+ 
+     @Override
+@@ -103,7 +105,8 @@ public class JbrSettings extends PreferenceFragment {
+             getActivity().setTitle("Unimalade");   // jbr [AC229]: not "Settings"
+             return;
+         }
+-        getActivity().setTitle(JbrPages.TITLES[JbrPages.indexOf(mPage)]);   // single pane drops the card's title
++        final int page = JbrPages.indexOf(mPage);   // jbr [AC253]: -1: the sub-page "webview"
++        getActivity().setTitle(page < 0 ? "Web view" : JbrPages.TITLES[page]);   // single pane drops the card's title
+         mPrefs.refresh();
+     }
+ 
+-- 
+2.56.1
+

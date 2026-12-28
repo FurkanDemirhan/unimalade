@@ -71,23 +71,144 @@ repeated. Causes not examined. The arm64 run had a 640x480 screen and this one 1
 Per app: median 33 s here against 7 s on arm64; the VMs were nearly idle, and adb over the LAN and SSH is slow (a 68 MB pull
 ran at about 3 MB a minute during one test), so this says nothing about speed.
 
+## WebView on x86_64 (2026-12-28)
+Cromite publishes **no x86_64 WebView**: the latest releases (v153.0.8010.37, v148) carry `arm64_SystemWebView.apk` only; for
+x64 there is only the browser `x64_ChromePublic.apk` (https://github.com/uazo/cromite/releases). Nothing was downloaded. A
+build of our own would be needed (not done). The corpus apps that need a WebView fail here as before.
+
+## The PC image (2026-12-28)
+
+`scripts/a64/x86-disk.sh` now builds a system for use, not the test harness: `scripts/a64/pc/` (`stage1.sh` = `/init`, `pc.rc`,
+`start.sh`, `hotplug.sh`). The test image (`test.sh`, `run-rom.sh`, corpus) is unchanged.
+
+| part | how |
+|---|---|
+| start | stage1: drivers by modalias (`busybox modprobe`), data partition found by a PARTUUID that is random per image, grown to the end of the stick (`sfdisk`, `partx`, `e2fsck`, `resize2fs` from Debian, with their glibc, in `/pc`), then Android's init |
+| services | servicemanager, surfaceflinger, zygote, netd, installd, audioserver are restarted when they die; no timed power-off |
+| power | ACPI button and a keyboard's Power key open the power menu (Power off, Reboot); `/proc/sysrq-trigger` for `system` so that file systems are remounted read-only first |
+| errors | serial console shell; if Android is not up after 5 minutes, a root shell on the screen with the last errors; logs in `logs/` on the EFI partition (every 10 minutes) |
+| first start | `device_provisioned` and `user_setup_complete` are set (the image has no setup wizard; without them Home, Alt+Tab and the window keys do nothing) |
+| Ethernet | 4.2.2's own path: EthernetDataTracker (network "ethernet" added when `ro.jbr.pc=1`), netd (`patches/netd-bionic51.patch`), dhcpcd, DNS through netd, NTP |
+| Wi-Fi | 4.2.2's wpa_supplicant with nl80211 and libnl_2; `system.../etc/wifi/wpa_supplicant.conf` has `ctrl_interface=wlan0` |
+| sound | `jbr-a64/audio`: `audio.primary.jbrqemu` over tinyalsa and `jbr-audioserver` (AudioFlinger + policy). No mediaserver: no MediaPlayer, no MP3, SoundPool cannot decode |
+| windows | `persist.sys.jbr_windows=1` for this target (also the test image): title bars, split screen, taskbar |
+| GPU | `NOMODS`: without `FIRMWARE=` the image leaves out amdgpu and nouveau (they would take the screen from the firmware framebuffer and then fail) |
+| Mesa for real GPUs | `iris` (Intel) and `nouveau` (older NVIDIA) built with the software drivers; `radeonsi` not: it needs a libelf for the target. stage1 picks hardware GL only for a kernel driver named in `ro.jbr.mesa.gpu` whose firmware is in the image |
+
+```
+ARCH=x86_64 MODULES=1 scripts/a64/build-kernel74.sh          # kernel and modules together: modules of another build fail at random
+sh scripts/a64/pc/java32.sh                                  # qemu_arm Java parts of today's aosp-art, over jbr-out-art (read)
+OUT32=jbr-x64-o32 M4=m4-pc DIAGS=... sh scripts/a64/rom/java.sh
+OUT32=jbr-x64-o32 M4=m4-pc ARCH=x86_64 A64_GFX=1 A=/work/pc/rom OUT_DIR=/work/pc/rom-out sh scripts/a64/rom/build.sh
+ARCH=x86_64 BASE=/work/x64/pc/rom-out OUT=/work/x64/pc/out sh scripts/a64/gfx/image.sh
+KVM=1 OUT_DIR=/work/pc/out sh scripts/a64/x86-bootimage.sh
+sh scripts/a64/x86-disk.sh /work/x64/pc/out/initrd-rom.gz    # -> artifacts/scratch/x64/unimalade-x86_64.img
+sh scripts/a64/pc/vm.sh                                      # that image as a USB stick in a UEFI VM, plus an internal disk
+python3 scripts/a64/pc/qmp.py 127.0.0.1:6680 pc shot=x.png   # keys, mouse, power button, screenshots
+```
+`DIAGS`: after C++ changes, `syntax.py` over the changed units merged into the old file (`docs/CROMITE.md` section 0).
+A converted source that stops being converted keeps its old object in an old `OUT_DIR`: touch it, or use a new one.
+
+### Proven in the VM (USB stick under UEFI, 2026-12-28; pictures in `artifacts/scratch/x64/pc/shots/`)
+| what | result |
+|---|---|
+| first start | partition and file system grown from 0.7 to 4 GB stick size; `/data` mounted; home with taskbar |
+| restart of services | `kill -9` of system_server and of surfaceflinger: home comes back (`step1-after-restarts.png`) |
+| power | ACPI button: menu; "Reboot": emergency remount read-only, restart, data there; shutdown: file system clean, `e2fsck -fn` without findings |
+| Ethernet | DHCP on e1000e and virtio; `ConnectivityManager`: ETHERNET CONNECTED; name lookup and `https://example.com` HTTP 200 from an app process; clock set from NTP although the VM's clock said 2020 |
+| Wi-Fi | `mac80211_hwsim` with a WPA2 access point on the second radio: Settings shows "Connected", lease from dhcpcd (`wifi.png`) |
+| sound | emulated HDA card: a ToneGenerator tone and a WAV file through AudioTrack, recorded by QEMU: the frequencies are there |
+| windows | three windows, taskbar, Alt+Tab, snap by Meta+Left and by dragging, mouse wheel, pointer over an edge (stays an arrow: 4.2 has one pointer picture); Ten look with windows |
+| other disk | internal NVMe disk: read-only, same sha256 after every run |
+
+| corpus, first 100 | 81 of 100 (first image), 83 of the first 102 (sound fixed): no app lost against 2026-12-27 (`run-x64-pc2-100.json`) |
+| arm64 | a fresh tree with these scripts builds and boots on 7.4: `HOME PASS, crashes: 0` |
+
+The error console was proven with an image without `app_process`: after 5 minutes the screen shows the last errors (netd's
+`iptables` complaints are noise: the image has no iptables) and a shell that takes the keyboard.
+
+Not proven: r8169 and every other network chip, real hardware at all.
+
+## Try it on a real PC
+
+Nothing below was done on real hardware. The image was only started in virtual machines.
+
+**You need:** a PC with UEFI firmware (about 2012 or newer), a USB stick of 8 GB or more (USB 3 is much nicer), an Ethernet
+cable, and the file `artifacts/scratch/x64/unimalade-x86_64.img`. Everything on the stick is erased.
+
+**1. Find the stick, and check that it is the stick.** Writing to the wrong disk destroys it. Run the list command once
+without the stick and once with it: the disk that appears is the stick. Its size must be the stick's size.
+
+macOS:
+```
+diskutil list external physical          # note the number, for example /dev/disk4
+diskutil info /dev/disk4                 # must say: Protocol: USB, Device Location: External, and the size of your stick
+diskutil unmountDisk /dev/disk4
+sudo dd if=unimalade-x86_64.img of=/dev/rdisk4 bs=4m
+diskutil eject /dev/disk4
+```
+Linux:
+```
+lsblk -o NAME,SIZE,MODEL,TRAN,RM,MOUNTPOINTS     # the stick: TRAN = usb, your size; for example sdb (never sdb1, never nvme...)
+sudo umount /dev/sdX?*                            # only if one of its partitions is mounted
+sudo dd if=unimalade-x86_64.img of=/dev/sdX bs=4M conv=fsync status=progress
+```
+Replace `disk4` or `sdX` in every line. If in doubt, stop.
+
+**2. Firmware settings (UEFI).** Secure Boot **off** (the image is not signed). Start from USB: use the boot menu key
+(often F12, F11, F8 or Esc) and choose the stick's "UEFI" entry. No other setting is changed.
+
+**3. What to expect.** A short black screen with text, then the home screen; the first start also grows the data partition to
+the size of the stick. Mouse and keyboard over USB (laptop keyboard and touchpad may work; gestures will not). The Ethernet
+cable gets an address by itself. The Power button opens a menu with "Power off" and "Reboot". Do not pull the stick while it
+runs. Without GPU firmware in the image everything is drawn by the CPU: usable, not fast.
+
+**4. Logs.** The stick's first partition (EFI, named UNIMALADE) is a normal FAT partition. After a run it has a folder `logs/`
+with `kernel.txt`, `android.txt` and `state.txt`. Read it on any computer (macOS: `diskutil mount diskNs1`). If Android does
+not come up within 5 minutes you get a text screen with the errors. If nothing at all appears, note the last lines on screen.
+The logs can contain names of networks and apps: look before you send them.
+
+**5. The PC's own disks are not touched.** Before anything is mounted, every disk other than the stick is set read-only
+(`stage1.sh`); disks plugged in later too (`hotplug.sh`). Nothing mounts them (no vold), there is no swap, the kernel is built
+without software RAID and does not write crash data to the firmware. Tested in the VM with an internal NVMe disk that carried
+a partition label like ours: it was read-only and byte for byte the same after the runs. Not protected against: the PC's own
+firmware.
+
+### Which hardware
+| part | state |
+|---|---|
+| Intel graphics, including 13th generation (Raptor Lake, `i915`) | The kernel knows the chips. Default image: `i915` sets the screen mode (native resolution expected), drawing by the CPU. With `FIRMWARE=`: GuC firmware and Mesa's `iris`, drawing by the GPU expected. Untested; if the screen stays black after a `FIRMWARE=` build, use the default image |
+| NVIDIA 50 series (GB20x) | Default image: no `nouveau`, so the firmware framebuffer: a picture at the firmware's resolution, drawn by the CPU. With firmware: Linux 7.4 `nouveau` knows GB202 to GB207 (needs GSP firmware) and should give the native resolution; drawing stays on the CPU (Mesa drives these chips through NVK, which is not built). Untested |
+| AMD graphics | Default image: firmware framebuffer. With firmware: `amdgpu` gives the display; drawing stays on the CPU (`radeonsi` not built). Untested |
+| Ethernet | e1000e and virtio proven in the VM; r8169, igc, igb, alx, atl1c, tg3, USB adapters are in the image, untested; some need firmware (`rtl_nic`, `tigon`, `bnx2`) |
+| Wi-Fi | every Wi-Fi chip needs firmware, so **no Wi-Fi with the default image**; with firmware untested on hardware |
+| sound | HDA (proven with QEMU's card), USB audio. Laptops that need SOF firmware (many Intel ones from 12th generation on with digital microphones) will have no sound: SOF is not built |
+| not there | suspend, lid, brightness keys, battery level of a laptop, more than one screen, Bluetooth, camera |
+
+### Firmware
+Not in the repository and not in the image. `FIRMWARE=/path/to/linux-firmware scripts/a64/x86-disk.sh ...` copies the files
+the included modules ask for. Source: https://gitlab.com/kernel-firmware/linux-firmware (or your distribution's
+`linux-firmware`); licence of each file: its `WHENCE` file. All of these are redistributable but not free software:
+
+| driver | folder | licence file |
+|---|---|---|
+| i915 | `i915/` | LICENSE.i915 |
+| amdgpu | `amdgpu/` | LICENSE.amdgpu |
+| nouveau | `nvidia/` | LICENCE.nvidia |
+| iwlwifi | `iwlwifi-*` | LICENCE.iwlwifi-firmware |
+| rtw88, rtw89 | `rtw88/`, `rtw89/` | LICENCE.rtlwifi-firmware.txt |
+| mt7921e, mt7925e | `mediatek/` | LICENCE.mediatek |
+| ath10k, ath11k, ath12k | `ath10k/` ... | LICENSE.QualcommAtheros-ath10k and others |
+| brcmfmac | `brcm/` | LICENCE.broadcom-bcm43xx |
+| r8169, r8152 | `rtl_nic/` | LICENSE.r8169, LICENCE.rtlwifi-firmware.txt |
+| tg3, bnx2 | `tigon/`, `bnx2/` | LICENCE.tigon, LICENCE.bnx2 |
+
 ## Open
 - `-device virtio-tablet-pci`: Android takes it for a touch pad (no `BTN_TOUCH` on clicks) and it steals the mouse buttons. Use a mouse.
-- The disk image still runs `test.sh` (the `wintest` window draws once at every boot); write a real init script before anyone
-  uses it. boot.oat is precompiled into the image (`x86-bootimage.sh`; booted without a dex2oat run); `x86-disk.sh` says so, or
+- boot.oat is precompiled into the image (`x86-bootimage.sh`; booted without a dex2oat run); `x86-disk.sh` says so, or
   warns when the saved one does not match the image's jars and ART.
 - `dex2oat` cannot run at build time: under Rosetta and under qemu-user ART aborts in `Thread::InitStackHwm` (it reads the
   emulator's stack from `/proc/self/maps`). The phone and arm64 builds are not affected.
-
-## What a real PC still needs (nothing was tried on hardware)
-- Boot: UEFI with Secure Boot off (the image is unsigned).
-- Display: works without a driver on the firmware framebuffer (simpledrm, fixed resolution, CPU rendering). GPU drivers: kernel
-  `i915`/`amdgpu`/`nouveau` are built as modules but the image carries no modules and no linux-firmware; Mesa has no `iris`,
-  `radeonsi` or `nouveau`.
-- Network: Ethernet/Wi-Fi modules and firmware, loading them, DHCP (no netd, no wpa_supplicant wiring).
-- Sound (no ALSA audio HAL), battery status (shows "!"), suspend/lid/power button, more than one display, touchpad gestures.
-- `/data` is a fixed 4 GB partition; nothing grows it on a larger stick. No installer: the image is for a USB stick.
-- The image was never written to a real disk; do that with care (`dd` to the whole stick, not a partition).
 
 ## Downloads
 | what | from | bytes | sha256 |

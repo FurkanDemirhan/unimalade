@@ -8,7 +8,8 @@
 R=$(cd "$(dirname "$0")/../../.." && pwd)
 S=; W=/work/gfx; [ "${ARCH:-arm64}" != x86_64 ] || { S=-x86_64; W=/work/x64/gfx
   # a PC: 1280x800, and a navigation bar on screen (no hardware Back/Home keys)
-  GFX_PROPS="ro.jbr.drm.mode=1280x800 qemu.hw.mainkeys=0 $GFX_PROPS"; }
+  # windows with title bar, split screen and taskbar (AC251) are on for this target
+  GFX_PROPS="ro.jbr.drm.mode=1280x800 qemu.hw.mainkeys=0 persist.sys.jbr_windows=1 $GFX_PROPS"; }
 case "${GFX_DRIVER:-zink}" in
   zink) GFX_PROPS="ro.jbr.gralloc.dmabuf=1 mesa.gallium.driver=zink mesa.libgl.always.software=true $GFX_PROPS" ;;
   llvmpipe) ;;
@@ -19,6 +20,7 @@ exec docker run --rm -i --name "jbr-a64-gfx-image$VM" --platform linux/arm64 --u
 M=/work/gfx/mesa-dest$S/system/lib; T=$(mktemp -d /tmp/gfx.XXXXXX); chmod 755 $T; cd $T
 zcat $BASE/initrd-rom.gz | cpio -idm --quiet
 mkdir -p system/lib/egl $OUT
+! grep -q iris $M/../../drivers 2>/dev/null || GFX_PROPS="$GFX_PROPS ro.jbr.mesa.hw=1"
 for f in $M/*.so; do case $f in *_mesa.so) d=system/lib/egl;; *) d=system/lib;; esac; cp $f $d/; llvm-strip-19 $d/$(basename $f); done
 # the zink driver's Vulkan library, when built (scripts/a64/gfx/vrooom.sh)
 case "$GFX_PROPS" in *zink*) cp /work/gfx/vk-dest$S/*.so system/lib/;; esac   # not by default: apps would find a libvulkan.so without WSI

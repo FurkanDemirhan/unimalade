@@ -9,7 +9,7 @@ TREE=$R/aosp-art
 # STAGE=artifacts/stage-sNAME: its Java files replace the tree's (a stage that is not merged yet)
 M=; [ -z "${STAGE:-}" ] || for f in $(cd "$R/$STAGE" && find frameworks -name '*.java'); do M="$M -v $R/$STAGE/$f:/work/src/$f:ro"; done
 run() { img=$1; shift; docker run --rm --ulimit core=0 --platform linux/amd64 --network none -w /work/a64/copy \
-  -v "$TREE:/work/src:ro" $M -v jbr-out-art:/work/src/out:ro -v "$R/scripts:/work/scripts:ro" -v "$R/tools/j1:/opt/j1:ro" \
+  -v "$TREE:/work/src:ro" $M -v ${OUT32:-jbr-out-art}:/work/src/out:ro -v "$R/scripts:/work/scripts:ro" -v "$R/tools/j1:/opt/j1:ro" \
   -v "$W:/work/a64" -e PYTHONDONTWRITEBYTECODE=1 -e JOBS="${JOBS:-6}" "$img" sh -ec "$*"; }
 J=out/target/common/obj/JAVA_LIBRARIES
 CP=$J/framework_intermediates/classes.jar:$J/ext_intermediates/classes.jar:$J/services_intermediates/classes.jar:$J/telephony-common_intermediates/classes.jar:$J/bouncycastle_intermediates/classes.jar:$J/core-junit_intermediates/classes.jar

@@ -1,0 +1,249 @@
+wrong	class	method	params	ours_file	ours_line	newer_line	marked_stub
+does nothing with a callback	FingerprintGestureController	registerFingerprintGestureCallback	FingerprintGestureCallback,Handler	aosp-art/frameworks/base/core/java/android/accessibilityservice/FingerprintGestureController.java	15	105	
+does nothing with a callback	FingerprintGestureController	unregisterFingerprintGestureCallback	FingerprintGestureCallback	aosp-art/frameworks/base/core/java/android/accessibilityservice/FingerprintGestureController.java	16	118	
+null, Android 10 has no return null (check by reading)	AccountManager	getPreviousName	Account	aosp-art/frameworks/base/core/java/android/accounts/AccountManager.java	2114	1122	stub
+field is null, Android 10 sets it	AnimatorSet	mDelayAnim	ValueAnimator.ofFloat(0f, 1f).setDuration(0)	aosp-art/frameworks/base/core/java/android/animation/AnimatorSet.java	115	112	
+null, Android 10 has no return null (check by reading)	Activity	getContentScene		aosp-art/frameworks/base/core/java/android/app/Activity.java	5582	3407	stub
+null, Android 10 has no return null (check by reading)	Activity	getVoiceInteractor		aosp-art/frameworks/base/core/java/android/app/Activity.java	5632	1938	stub
+does nothing with a callback	Application	registerOnProvideAssistDataListener	OnProvideAssistDataListener	aosp-art/frameworks/base/core/java/android/app/Application.java	381	317	stub
+does nothing with a callback	Application	unregisterOnProvideAssistDataListener	OnProvideAssistDataListener	aosp-art/frameworks/base/core/java/android/app/Application.java	386	326	stub
+null, Android 10 has no return null (check by reading)	Notification.Builder	createHeadsUpContentView		aosp-art/frameworks/base/core/java/android/app/Notification.java	2269	5437	stub
+null, Android 10 has no return null (check by reading)	Notification.WearableExtender	getBackground		aosp-art/frameworks/base/core/java/android/app/Notification.java	3410	9386	
+null, Android 10 has no return null (check by reading)	Notification.WearableExtender	getBridgeTag		aosp-art/frameworks/base/core/java/android/app/Notification.java	3411	9755	
+null, Android 10 has no return null (check by reading)	Notification.WearableExtender	getDismissalId		aosp-art/frameworks/base/core/java/android/app/Notification.java	3418	9734	
+null, Android 10 has no return null (check by reading)	Notification.WearableExtender	getDisplayIntent		aosp-art/frameworks/base/core/java/android/app/Notification.java	3419	9297	
+null, Android 10 has no return null (check by reading)	SharedElementCallback	onCaptureSharedElementSnapshot	View,Matrix,RectF	aosp-art/frameworks/base/core/java/android/app/SharedElementCallback.java	11	176	stub
+does nothing with a callback	SharedElementCallback	onSharedElementsArrived	List,List,OnSharedElementsReadyListener	aosp-art/frameworks/base/core/java/android/app/SharedElementCallback.java	17	288	
+null, Android 10 has no return null (check by reading)	VoiceInteractor.Request	getActivity		aosp-art/frameworks/base/core/java/android/app/VoiceInteractor.java	233	273	stub
+null, Android 10 has no return null (check by reading)	VoiceInteractor.Request	getContext		aosp-art/frameworks/base/core/java/android/app/VoiceInteractor.java	234	265	stub
+null, Android 10 has no return null (check by reading)	VoiceInteractor.Request	getName		aosp-art/frameworks/base/core/java/android/app/VoiceInteractor.java	235	243	
+null, Android 10 has no return null (check by reading)	DeviceAdminService	onBind	Intent	aosp-art/frameworks/base/core/java/android/app/admin/DeviceAdminService.java	11	57	stub
+null, Android 10 has no return null (check by reading)	DnsEvent	getHostname		aosp-art/frameworks/base/core/java/android/app/admin/DnsEvent.java	15	67	
+null, Android 10 has no return null (check by reading)	JobService	onBind	Intent	aosp-art/frameworks/base/core/java/android/app/job/JobService.java	60	57	
+null, Android 10 has no return null (check by reading)	JobService	onBind	Intent	overlay/jbr-compat-src/android/app/job/JobService.java	60	57	
+null, Android 10 has no return null (check by reading)	JobServiceEngine	getBinder		aosp-art/frameworks/base/core/java/android/app/job/JobServiceEngine.java	37	191	
+null, Android 10 has no return null (check by reading)	JobServiceEngine	getBinder		overlay/jbr-compat-src/android/app/job/JobServiceEngine.java	37	191	
+null, Android 10 says @NonNull	SliceProvider	onCreatePermissionRequest	Uri	aosp-art/frameworks/base/core/java/android/app/slice/SliceProvider.java	135	305	
+null, Android 10 says @NonNull	SliceProvider	onMapIntentToUri	Intent	aosp-art/frameworks/base/core/java/android/app/slice/SliceProvider.java	143	287	
+null, Android 10 says @NonNull	SliceProvider	onCreatePermissionRequest	Uri	overlay/jbr-compat-src/android/app/slice/SliceProvider.java	135	305	
+null, Android 10 says @NonNull	SliceProvider	onMapIntentToUri	Intent	overlay/jbr-compat-src/android/app/slice/SliceProvider.java	143	287	
+does nothing with a callback	NetworkStatsManager	registerUsageCallback	int,String,long,UsageCallback	aosp-art/frameworks/base/core/java/android/app/usage/NetworkStatsManager.java	129	453	
+does nothing with a callback	NetworkStatsManager	registerUsageCallback	int,String,long,UsageCallback,Handler	aosp-art/frameworks/base/core/java/android/app/usage/NetworkStatsManager.java	130	474	
+does nothing with a callback	NetworkStatsManager	unregisterUsageCallback	UsageCallback	aosp-art/frameworks/base/core/java/android/app/usage/NetworkStatsManager.java	131	492	
+does nothing with a callback	NetworkStatsManager	registerUsageCallback	int,String,long,UsageCallback	overlay/jbr-compat-src/android/app/usage/NetworkStatsManager.java	129	453	
+does nothing with a callback	NetworkStatsManager	registerUsageCallback	int,String,long,UsageCallback,Handler	overlay/jbr-compat-src/android/app/usage/NetworkStatsManager.java	130	474	
+does nothing with a callback	NetworkStatsManager	unregisterUsageCallback	UsageCallback	overlay/jbr-compat-src/android/app/usage/NetworkStatsManager.java	131	492	
+null, Android 10 has no return null (check by reading)	UsageEvents.Event	getConfiguration		aosp-art/frameworks/base/core/java/android/app/usage/UsageEvents.java	73	506	
+null, Android 10 has no return null (check by reading)	UsageEvents.Event	getShortcutId		aosp-art/frameworks/base/core/java/android/app/usage/UsageEvents.java	76	516	
+does nothing with a callback	AppWidgetHostView	setExecutor	Executor	aosp-art/frameworks/base/core/java/android/appwidget/AppWidgetHostView.java	696	356	stub
+null, Android 10 says @NonNull	BluetoothAdapter	listenUsingInsecureL2capChannel		aosp-art/frameworks/base/core/java/android/bluetooth/BluetoothAdapter.java	1583	3121	stub
+null, Android 10 says @NonNull	BluetoothAdapter	listenUsingL2capChannel		aosp-art/frameworks/base/core/java/android/bluetooth/BluetoothAdapter.java	1588	3063	stub
+null, Android 10 says @NonNull	BluetoothDevice	createInsecureL2capChannel	int	aosp-art/frameworks/base/core/java/android/bluetooth/BluetoothDevice.java	1267	2233	stub
+null, Android 10 says @NonNull	BluetoothDevice	createL2capChannel	int	aosp-art/frameworks/base/core/java/android/bluetooth/BluetoothDevice.java	1272	2194	stub
+null, Android 10 has no return null (check by reading)	BluetoothManager	openGattServer	Context,BluetoothGattServerCallback	aosp-art/frameworks/base/core/java/android/bluetooth/BluetoothManager.java	36	199	
+null, Android 10 has no return null (check by reading)	BluetoothManager	openGattServer	Context,BluetoothGattServerCallback	overlay/jbr-compat-src/android/bluetooth/BluetoothManager.java	36	199	
+does nothing with a callback	BluetoothLeAdvertiser	startAdvertisingSet	AdvertisingSetParameters,AdvertiseData,AdvertiseData,PeriodicAdvertisingParameters,AdvertiseData,AdvertisingSetCallback	aosp-art/frameworks/base/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java	17	235	
+does nothing with a callback	BluetoothLeAdvertiser	startAdvertisingSet	AdvertisingSetParameters,AdvertiseData,AdvertiseData,PeriodicAdvertisingParameters,AdvertiseData,AdvertisingSetCallback,Handler	aosp-art/frameworks/base/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java	18	265	
+does nothing with a callback	BluetoothLeAdvertiser	startAdvertisingSet	AdvertisingSetParameters,AdvertiseData,AdvertiseData,PeriodicAdvertisingParameters,AdvertiseData,int,int,AdvertisingSetCallback	aosp-art/frameworks/base/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java	19	300	
+does nothing with a callback	BluetoothLeAdvertiser	startAdvertisingSet	AdvertisingSetParameters,AdvertiseData,AdvertiseData,PeriodicAdvertisingParameters,AdvertiseData,int,int,AdvertisingSetCallback,Handler	aosp-art/frameworks/base/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java	20	340	
+does nothing with a callback	BluetoothLeAdvertiser	stopAdvertising	AdvertiseCallback	aosp-art/frameworks/base/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java	21	200	
+does nothing with a callback	BluetoothLeAdvertiser	stopAdvertisingSet	AdvertisingSetCallback	aosp-art/frameworks/base/core/java/android/bluetooth/le/BluetoothLeAdvertiser.java	22	448	
+does nothing with a callback	BluetoothLeAdvertiser	startAdvertisingSet	AdvertisingSetParameters,AdvertiseData,AdvertiseData,PeriodicAdvertisingParameters,AdvertiseData,AdvertisingSetCallback	overlay/jbr-compat-src/android/bluetooth/le/BluetoothLeAdvertiser.java	17	235	
+does nothing with a callback	BluetoothLeAdvertiser	startAdvertisingSet	AdvertisingSetParameters,AdvertiseData,AdvertiseData,PeriodicAdvertisingParameters,AdvertiseData,AdvertisingSetCallback,Handler	overlay/jbr-compat-src/android/bluetooth/le/BluetoothLeAdvertiser.java	18	265	
+does nothing with a callback	BluetoothLeAdvertiser	startAdvertisingSet	AdvertisingSetParameters,AdvertiseData,AdvertiseData,PeriodicAdvertisingParameters,AdvertiseData,int,int,AdvertisingSetCallback	overlay/jbr-compat-src/android/bluetooth/le/BluetoothLeAdvertiser.java	19	300	
+does nothing with a callback	BluetoothLeAdvertiser	startAdvertisingSet	AdvertisingSetParameters,AdvertiseData,AdvertiseData,PeriodicAdvertisingParameters,AdvertiseData,int,int,AdvertisingSetCallback,Handler	overlay/jbr-compat-src/android/bluetooth/le/BluetoothLeAdvertiser.java	20	340	
+does nothing with a callback	BluetoothLeAdvertiser	stopAdvertising	AdvertiseCallback	overlay/jbr-compat-src/android/bluetooth/le/BluetoothLeAdvertiser.java	21	200	
+does nothing with a callback	BluetoothLeAdvertiser	stopAdvertisingSet	AdvertisingSetCallback	overlay/jbr-compat-src/android/bluetooth/le/BluetoothLeAdvertiser.java	22	448	
+does nothing with a callback	BluetoothLeScanner	flushPendingScanResults	ScanCallback	aosp-art/frameworks/base/core/java/android/bluetooth/le/BluetoothLeScanner.java	52	304	
+does nothing with a callback	BluetoothLeScanner	flushPendingScanResults	ScanCallback	overlay/jbr-compat-src/android/bluetooth/le/BluetoothLeScanner.java	52	304	
+does nothing with a callback	LauncherApps	registerPackageInstallerSessionCallback	Executor,SessionCallback	aosp-art/frameworks/base/core/java/android/content/pm/LauncherApps.java	123	1473	
+does nothing with a callback	LauncherApps	unregisterPackageInstallerSessionCallback	SessionCallback	aosp-art/frameworks/base/core/java/android/content/pm/LauncherApps.java	187	1498	
+does nothing with a callback	LauncherApps	registerPackageInstallerSessionCallback	Executor,SessionCallback	overlay/jbr-compat-src/android/content/pm/LauncherApps.java	123	1473	
+does nothing with a callback	LauncherApps	unregisterPackageInstallerSessionCallback	SessionCallback	overlay/jbr-compat-src/android/content/pm/LauncherApps.java	187	1498	
+null, Android 10 says @NonNull	PackageInstaller.SessionInfo	getStagedSessionErrorMessage		aosp-art/frameworks/base/core/java/android/content/pm/PackageInstaller.java	405	2322	
+null, Android 10 says @NonNull	PackageInstaller.SessionInfo	getStagedSessionErrorMessage		overlay/jbr-compat-src/android/content/pm/PackageInstaller.java	405	2322	
+null, Android 10 says @NonNull	ColorStateList	createFromXml	Resources,XmlPullParser,Theme	aosp-art/frameworks/base/core/java/android/content/res/ColorStateList.java	468	246	stub
+does nothing with a callback	ColorStateListDrawable	scheduleDrawable	Drawable,Runnable,long	aosp-art/frameworks/base/core/java/android/graphics/drawable/ColorStateListDrawable.java	33	174	
+does nothing with a callback	ColorStateListDrawable	unscheduleDrawable	Drawable,Runnable	aosp-art/frameworks/base/core/java/android/graphics/drawable/ColorStateListDrawable.java	38	181	
+does nothing with a callback	ColorStateListDrawable	scheduleDrawable	Drawable,Runnable,long	overlay/jbr-compat-src/android/graphics/drawable/ColorStateListDrawable.java	33	174	
+does nothing with a callback	ColorStateListDrawable	unscheduleDrawable	Drawable,Runnable	overlay/jbr-compat-src/android/graphics/drawable/ColorStateListDrawable.java	38	181	
+null, Android 10 has no return null (check by reading)	SensorManager	createDirectChannel	MemoryFile	aosp-art/frameworks/base/core/java/android/hardware/SensorManager.java	1468	908	stub
+null, Android 10 has no return null (check by reading)	SensorManager	createDirectChannel	HardwareBuffer	aosp-art/frameworks/base/core/java/android/hardware/SensorManager.java	1473	930	stub
+does nothing with a callback	SensorManager	registerDynamicSensorCallback	DynamicSensorCallback	aosp-art/frameworks/base/core/java/android/hardware/SensorManager.java	1500	990	stub
+does nothing with a callback	SensorManager	registerDynamicSensorCallback	DynamicSensorCallback,Handler	aosp-art/frameworks/base/core/java/android/hardware/SensorManager.java	1505	1008	stub
+does nothing with a callback	SensorManager	unregisterDynamicSensorCallback	DynamicSensorCallback	aosp-art/frameworks/base/core/java/android/hardware/SensorManager.java	1534	1023	stub
+does nothing with a callback	CameraManager	unregisterAvailabilityCallback	AvailabilityCallback	aosp-art/frameworks/base/core/java/android/hardware/camera2/CameraManager.java	87	173	
+does nothing with a callback	CameraManager	unregisterAvailabilityCallback	AvailabilityCallback	overlay/jbr-compat-src/android/hardware/camera2/CameraManager.java	87	173	
+null, Android 10 says @NonNull	UsbDevice	getConfiguration	int	aosp-art/frameworks/base/core/java/android/hardware/usb/UsbDevice.java	314	222	stub
+null, Android 10 says @NonNull	UsbDevice	getVersion		aosp-art/frameworks/base/core/java/android/hardware/usb/UsbDevice.java	339	129	stub
+does nothing with a callback	LocationManager	unregisterGnssNavigationMessageCallback	Callback	aosp-art/frameworks/base/location/java/android/location/LocationManager.java	1490	2146	
+does nothing with a callback	LocationManager	unregisterGnssMeasurementsCallback	Callback	aosp-art/frameworks/base/location/java/android/location/LocationManager.java	1587	2084	
+null, Android 10 has no return null (check by reading)	AudioRecord	getMetrics		aosp-art/frameworks/base/media/java/android/media/AudioRecord.java	1081	1425	stub
+null, Android 10 has no return null (check by reading)	AudioTrack	getMetrics		aosp-art/frameworks/base/media/java/android/media/AudioTrack.java	1392	1940	stub
+does nothing with a callback	AudioTrack	registerStreamEventCallback	Executor,StreamEventCallback	aosp-art/frameworks/base/media/java/android/media/AudioTrack.java	1699	3284	
+does nothing with a callback	AudioTrack	unregisterStreamEventCallback	StreamEventCallback	aosp-art/frameworks/base/media/java/android/media/AudioTrack.java	1712	3314	
+does nothing with a callback	MediaCas	setEventListener	EventListener,Handler	aosp-art/frameworks/base/core/java/android/media/MediaCas.java	21	514	
+null, Android 10 says @NonNull	MediaCodec.CodecException	getDiagnosticInfo		aosp-art/frameworks/base/media/java/android/media/MediaCodec.java	838	2246	
+null, Android 10 says @NonNull	MediaCodec	createPersistentInputSurface		aosp-art/frameworks/base/media/java/android/media/MediaCodec.java	934	2058	stub
+null, Android 10 has no return null (check by reading)	MediaCodec	getMetrics		aosp-art/frameworks/base/media/java/android/media/MediaCodec.java	974	3403	stub
+null, Android 10 has no return null (check by reading)	MediaCodecInfo.CodecCapabilities	getDefaultFormat		aosp-art/frameworks/base/media/java/android/media/MediaCodecInfo.java	179	868	stub
+null, Android 10 has no return null (check by reading)	MediaDrm	getCryptoSession	byte[][],String,String	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	48	1790	
+null, Android 10 says @NonNull	MediaDrm	getProvisionRequest		aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	59	1192	
+does nothing with a callback	MediaDrm	setOnEventListener	OnEventListener	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	80	600	
+does nothing with a callback	MediaDrm	setOnEventListener	OnEventListener,Handler	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	81	614	
+does nothing with a callback	MediaDrm	setOnEventListener	Executor,OnEventListener	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	82	627	
+does nothing with a callback	MediaDrm	setOnExpirationUpdateListener	OnExpirationUpdateListener,Handler	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	83	345	
+does nothing with a callback	MediaDrm	setOnExpirationUpdateListener	Executor,OnExpirationUpdateListener	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	84	359	
+does nothing with a callback	MediaDrm	setOnKeyStatusChangeListener	OnKeyStatusChangeListener,Handler	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	85	402	
+does nothing with a callback	MediaDrm	setOnKeyStatusChangeListener	Executor,OnKeyStatusChangeListener	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	86	417	
+does nothing with a callback	MediaDrm	setOnSessionLostStateListener	OnSessionLostStateListener,Handler	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	87	467	
+does nothing with a callback	MediaDrm	setOnSessionLostStateListener	Executor,OnSessionLostStateListener	aosp-art/frameworks/base/core/java/android/media/MediaDrm.java	88	482	
+null, Android 10 has no return null (check by reading)	MediaExtractor.CasInfo	getSession		aosp-art/frameworks/base/media/java/android/media/MediaExtractor.java	402	321	stub
+null, Android 10 has no return null (check by reading)	MediaExtractor	getMetrics		aosp-art/frameworks/base/media/java/android/media/MediaExtractor.java	435	759	stub
+null, Android 10 has no return null (check by reading)	MediaMetadataRetriever	getImageAtIndex	int,BitmapParams	aosp-art/frameworks/base/media/java/android/media/MediaMetadataRetriever.java	643	566	stub
+null, Android 10 has no return null (check by reading)	MediaMetadataRetriever	getImageAtIndex	int	aosp-art/frameworks/base/media/java/android/media/MediaMetadataRetriever.java	648	604	stub
+null, Android 10 has no return null (check by reading)	MediaMetadataRetriever	getPrimaryImage	BitmapParams	aosp-art/frameworks/base/media/java/android/media/MediaMetadataRetriever.java	653	626	stub
+null, Android 10 has no return null (check by reading)	MediaMetadataRetriever	getPrimaryImage		aosp-art/frameworks/base/media/java/android/media/MediaMetadataRetriever.java	658	642	stub
+null, Android 10 has no return null (check by reading)	MediaPlayer	getDrmInfo		aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2733	4546	stub
+null, Android 10 has no return null (check by reading)	MediaPlayer	getMetrics		aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2748	1649	stub
+does nothing with a callback	MediaPlayer	setOnDrmInfoListener	OnDrmInfoListener	aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2916	4360	stub
+does nothing with a callback	MediaPlayer	setOnDrmInfoListener	OnDrmInfoListener,Handler	aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2921	4371	stub
+does nothing with a callback	MediaPlayer	setOnDrmPreparedListener	OnDrmPreparedListener	aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2926	4443	stub
+does nothing with a callback	MediaPlayer	setOnDrmPreparedListener	OnDrmPreparedListener,Handler	aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2931	4454	stub
+does nothing with a callback	MediaPlayer	setOnSubtitleDataListener	OnSubtitleDataListener,Handler	aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2970	3896	stub
+does nothing with a callback	MediaPlayer	setOnSubtitleDataListener	OnSubtitleDataListener	aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2975	3917	stub
+does nothing with a callback	MediaPlayer	setOnTimedMetaDataAvailableListener	OnTimedMetaDataAvailableListener	aosp-art/frameworks/base/media/java/android/media/MediaPlayer.java	2980	4060	stub
+null, Android 10 has no return null (check by reading)	MediaRecorder	getMetrics		aosp-art/frameworks/base/media/java/android/media/MediaRecorder.java	1175	1697	stub
+null, Android 10 has no return null (check by reading)	RemoteControlClient	getMediaSession		aosp-art/frameworks/base/media/java/android/media/RemoteControlClient.java	1470	396	stub
+does nothing with a callback	RemoteControlClient	setOnGetPlaybackPositionListener	OnGetPlaybackPositionListener	aosp-art/frameworks/base/media/java/android/media/RemoteControlClient.java	1475	807	stub
+field is null, Android 10 sets it	AudioEffect	EFFECT_TYPE_LOUDNESS_ENHANCER	UUID .fromString( )	aosp-art/frameworks/base/media/java/android/media/audiofx/AudioEffect.java	1386	132	
+does nothing with a callback	MediaSessionManager	addOnSession2TokensChangedListener	OnSession2TokensChangedListener	aosp-art/frameworks/base/core/java/android/media/session/MediaSessionManager.java	181	357	
+does nothing with a callback	MediaSessionManager	addOnSession2TokensChangedListener	OnSession2TokensChangedListener,Handler	aosp-art/frameworks/base/core/java/android/media/session/MediaSessionManager.java	182	373	
+does nothing with a callback	MediaSessionManager	removeOnSession2TokensChangedListener	OnSession2TokensChangedListener	aosp-art/frameworks/base/core/java/android/media/session/MediaSessionManager.java	183	424	
+does nothing with a callback	MediaSessionManager	addOnSession2TokensChangedListener	OnSession2TokensChangedListener	overlay/jbr-compat-src/android/media/session/MediaSessionManager.java	181	357	
+does nothing with a callback	MediaSessionManager	addOnSession2TokensChangedListener	OnSession2TokensChangedListener,Handler	overlay/jbr-compat-src/android/media/session/MediaSessionManager.java	182	373	
+does nothing with a callback	MediaSessionManager	removeOnSession2TokensChangedListener	OnSession2TokensChangedListener	overlay/jbr-compat-src/android/media/session/MediaSessionManager.java	183	424	
+does nothing with a callback	ConnectivityManager	addDefaultNetworkActiveListener	OnNetworkActiveListener	aosp-art/frameworks/base/core/java/android/net/ConnectivityManager.java	1255	2200	stub
+null, Android 10 says @NonNull	ConnectivityManager	createSocketKeepalive	Network,UdpEncapsulationSocket,InetAddress,InetAddress,Executor,Callback	aosp-art/frameworks/base/core/java/android/net/ConnectivityManager.java	1266	1929	stub
+does nothing with a callback	ConnectivityManager	removeDefaultNetworkActiveListener	OnNetworkActiveListener	aosp-art/frameworks/base/core/java/android/net/ConnectivityManager.java	1407	2222	stub
+null, Android 10 says @NonNull	IpPrefix	getAddress		aosp-art/frameworks/base/core/java/android/net/IpPrefix.java	17	154	
+null, Android 10 says @NonNull	IpSecTransform.Builder	buildTransportModeTransform	InetAddress,SecurityParameterIndex	aosp-art/frameworks/base/core/java/android/net/IpSecTransform.java	16	451	stub
+null, Android 10 has no return null (check by reading)	WifiManager.LocalOnlyHotspotReservation	getWifiConfiguration		aosp-art/frameworks/base/wifi/java/android/net/wifi/WifiManager.java	2159	3217	stub
+does nothing with a callback	WifiP2pManager	createGroup	Channel,WifiP2pConfig,ActionListener	aosp-art/frameworks/base/wifi/java/android/net/wifi/p2p/WifiP2pManager.java	1571	1309	stub
+field is null, Android 10 sets it	Build.VERSION	BASE_OS	SystemProperties.get( , )	aosp-art/frameworks/base/core/java/android/os/Build.java	248	243	
+field is null, Android 10 sets it	Build.VERSION	SECURITY_PATCH	SystemProperties.get( , )	aosp-art/frameworks/base/core/java/android/os/Build.java	258	248	
+null, Android 10 has no return null (check by reading)	Debug	getRuntimeStat	String	aosp-art/frameworks/base/core/java/android/os/Debug.java	1540	1773	stub
+field is null, Android 10 sets it	Environment	DIRECTORY_AUDIOBOOKS		aosp-art/frameworks/base/core/java/android/os/Environment.java	753	695	
+field is null, Android 10 sets it	Environment	DIRECTORY_SCREENSHOTS		aosp-art/frameworks/base/core/java/android/os/Environment.java	758	689	
+field is null, Android 10 sets it	CalendarContract.Calendars	ENTERPRISE_CONTENT_URI	Uri.parse( + AUTHORITY + )	aosp-art/frameworks/base/core/java/android/provider/CalendarContract.java	765	803	
+field is null, Android 10 sets it	CalendarContract.Events	ENTERPRISE_CONTENT_URI	Uri.parse( + AUTHORITY + )	aosp-art/frameworks/base/core/java/android/provider/CalendarContract.java	1758	1802	
+field is null, Android 10 sets it	CalendarContract.Instances	ENTERPRISE_CONTENT_BY_DAY_URI	Uri.parse( + AUTHORITY + )	aosp-art/frameworks/base/core/java/android/provider/CalendarContract.java	1941	2024	
+field is null, Android 10 sets it	CalendarContract.Instances	ENTERPRISE_CONTENT_SEARCH_BY_DAY_URI	Uri.parse( + AUTHORITY + )	aosp-art/frameworks/base/core/java/android/provider/CalendarContract.java	1946	2043	
+field is null, Android 10 sets it	CalendarContract.Instances	ENTERPRISE_CONTENT_SEARCH_URI	Uri.parse( + AUTHORITY + )	aosp-art/frameworks/base/core/java/android/provider/CalendarContract.java	1951	2033	
+field is null, Android 10 sets it	CalendarContract.Instances	ENTERPRISE_CONTENT_URI	Uri.parse( + AUTHORITY + )	aosp-art/frameworks/base/core/java/android/provider/CalendarContract.java	1956	2015	
+field is null, Android 10 sets it	ContactsContract.Directory	ENTERPRISE_CONTENT_URI	Uri.withAppendedPath(AUTHORITY_URI, )	aosp-art/frameworks/base/core/java/android/provider/ContactsContract.java	688	432	
+field is null, Android 10 sets it	ContactsContract.CommonDataKinds.Email	ENTERPRISE_CONTENT_LOOKUP_URI	Uri.withAppendedPath(CONTENT_URI, )	aosp-art/frameworks/base/core/java/android/provider/ContactsContract.java	5916	6353	
+field is null, Android 10 sets it	ContactsContract.CommonDataKinds.Contactables	CONTENT_FILTER_URI	Uri.withAppendedPath( Contactables.CONTENT_URI, )	aosp-art/frameworks/base/core/java/android/provider/ContactsContract.java	7161	7654	
+field is null, Android 10 sets it	ContactsContract.CommonDataKinds.Contactables	CONTENT_URI	Uri.withAppendedPath(Data.CONTENT_URI, )	aosp-art/frameworks/base/core/java/android/provider/ContactsContract.java	7162	7642	
+field is null, Android 10 sets it	SettingsSlicesContract	BASE_URI	new Uri.Builder() .scheme(ContentResolver.SCHEME_CONTENT) .a	aosp-art/frameworks/base/core/java/android/provider/SettingsSlicesContract.java	11	58	
+null, Android 10 says @NonNull	Channel	getSession		aosp-art/frameworks/base/core/java/android/se/omapi/Channel.java	12	186	
+null, Android 10 says @NonNull	Reader	getName		aosp-art/frameworks/base/core/java/android/se/omapi/Reader.java	11	74	stub
+null, Android 10 says @NonNull	Reader	getSEService		aosp-art/frameworks/base/core/java/android/se/omapi/Reader.java	12	134	
+null, Android 10 says @NonNull	Reader	openSession		aosp-art/frameworks/base/core/java/android/se/omapi/Reader.java	14	90	
+null, Android 10 says @NonNull	SEService	getVersion		aosp-art/frameworks/base/core/java/android/se/omapi/SEService.java	12	255	
+does nothing with a callback	SEService	<init>	Context,Executor,OnConnectedListener	aosp-art/frameworks/base/core/java/android/se/omapi/SEService.java	10	136	stub
+null, Android 10 says @NonNull	Session	getReader		aosp-art/frameworks/base/core/java/android/se/omapi/Session.java	13	65	
+null, Android 10 has no return null (check by reading)	CarrierService	onBind	Intent	aosp-art/frameworks/base/core/java/android/service/carrier/CarrierService.java	25	136	
+null, Android 10 has no return null (check by reading)	CarrierService	onBind	Intent	overlay/jbr-compat-src/android/service/carrier/CarrierService.java	25	136	
+null, Android 10 has no return null (check by reading)	ConditionProviderService	onBind	Intent	aosp-art/frameworks/base/core/java/android/service/notification/ConditionProviderService.java	18	225	
+null, Android 10 has no return null (check by reading)	NotificationListenerService.Ranking	getImportanceExplanation		aosp-art/frameworks/base/core/java/android/service/notification/NotificationListenerService.java	309	1656	
+null, Android 10 has no return null (check by reading)	NotificationListenerService.Ranking	getOverrideGroupKey		aosp-art/frameworks/base/core/java/android/service/notification/NotificationListenerService.java	312	1664	
+null, Android 10 has no return null (check by reading)	NotificationListenerService.Ranking	getImportanceExplanation		overlay/jbr-compat-src/android/service/notification/NotificationListenerService.java	309	1656	
+null, Android 10 has no return null (check by reading)	NotificationListenerService.Ranking	getOverrideGroupKey		overlay/jbr-compat-src/android/service/notification/NotificationListenerService.java	312	1664	
+null, Android 10 has no return null (check by reading)	AlwaysOnHotwordDetector	createEnrollIntent		aosp-art/frameworks/base/core/java/android/service/voice/AlwaysOnHotwordDetector.java	18	463	
+null, Android 10 has no return null (check by reading)	AlwaysOnHotwordDetector	createReEnrollIntent		aosp-art/frameworks/base/core/java/android/service/voice/AlwaysOnHotwordDetector.java	19	505	
+null, Android 10 has no return null (check by reading)	AlwaysOnHotwordDetector	createUnEnrollIntent		aosp-art/frameworks/base/core/java/android/service/voice/AlwaysOnHotwordDetector.java	20	484	
+null, Android 10 has no return null (check by reading)	VoiceInteractionSession	getWindow		aosp-art/frameworks/base/core/java/android/service/voice/VoiceInteractionSession.java	30	1530	
+null, Android 10 says @NonNull	VoiceInteractionSession.AssistState	getActivityId		aosp-art/frameworks/base/core/java/android/service/voice/VoiceInteractionSession.java	89	2016	stub
+null, Android 10 has no return null (check by reading)	VoiceInteractionSession.CommandRequest	getCommand		aosp-art/frameworks/base/core/java/android/service/voice/VoiceInteractionSession.java	101	786	stub
+null, Android 10 has no return null (check by reading)	VoiceInteractionSession.Request	getCallingPackage		aosp-art/frameworks/base/core/java/android/service/voice/VoiceInteractionSession.java	148	398	stub
+null, Android 10 has no return null (check by reading)	VoiceInteractionSession.Request	getExtras		aosp-art/frameworks/base/core/java/android/service/voice/VoiceInteractionSession.java	150	405	
+null, Android 10 has no return null (check by reading)	VoiceInteractionSessionService	onBind	Intent	aosp-art/frameworks/base/core/java/android/service/voice/VoiceInteractionSessionService.java	11	79	stub
+null, Android 10 has no return null (check by reading)	VrListenerService	onBind	Intent	aosp-art/frameworks/base/core/java/android/service/vr/VrListenerService.java	13	98	
+null, Android 10 has no return null (check by reading)	SynthesisRequest	getVoiceName		aosp-art/frameworks/base/core/java/android/speech/tts/SynthesisRequest.java	192	81	stub
+null, Android 10 has no return null (check by reading)	Os	fstatvfs	FileDescriptor	overlay/jbr-compat-src/android/system/Os.java	28	178	
+null, Android 10 has no return null (check by reading)	Os	getpeername	FileDescriptor	overlay/jbr-compat-src/android/system/Os.java	36	227	
+null, Android 10 says @NonNull	Os	getsockoptTimeval	FileDescriptor,int,int	overlay/jbr-compat-src/android/system/Os.java	40	282	
+null, Android 10 has no return null (check by reading)	Os	readlink	String	overlay/jbr-compat-src/android/system/Os.java	74	473	
+null, Android 10 has no return null (check by reading)	Os	statvfs	String	overlay/jbr-compat-src/android/system/Os.java	98	660	
+null, Android 10 has no return null (check by reading)	Os	strsignal	int	overlay/jbr-compat-src/android/system/Os.java	100	670	
+null, Android 10 has no return null (check by reading)	Os	uname		overlay/jbr-compat-src/android/system/Os.java	106	700	
+null, Android 10 has no return null (check by reading)	Call	getVideoCall		aosp-art/frameworks/base/core/java/android/telecom/Call.java	169	1886	
+null, Android 10 has no return null (check by reading)	Call.Details	getCallerDisplayName		aosp-art/frameworks/base/core/java/android/telecom/Call.java	342	743	
+null, Android 10 has no return null (check by reading)	Call.Details	getGatewayInfo		aosp-art/frameworks/base/core/java/android/telecom/Call.java	348	811	
+null, Android 10 has no return null (check by reading)	Call.Details	getIntentExtras		aosp-art/frameworks/base/core/java/android/telecom/Call.java	351	840	
+null, Android 10 has no return null (check by reading)	Call.Details	getStatusHints		aosp-art/frameworks/base/core/java/android/telecom/Call.java	352	826	
+null, Android 10 has no return null (check by reading)	Conference	getCallAudioState		aosp-art/frameworks/base/core/java/android/telecom/Conference.java	51	255	
+null, Android 10 has no return null (check by reading)	ConnectionService	createRemoteIncomingConnection	PhoneAccountHandle,ConnectionRequest	aosp-art/frameworks/base/core/java/android/telecom/ConnectionService.java	56	1985	
+null, Android 10 has no return null (check by reading)	ConnectionService	createRemoteOutgoingConnection	PhoneAccountHandle,ConnectionRequest	aosp-art/frameworks/base/core/java/android/telecom/ConnectionService.java	57	2004	
+null, Android 10 has no return null (check by reading)	ConnectionService	onBind	Intent	aosp-art/frameworks/base/core/java/android/telecom/ConnectionService.java	66	1521	
+null, Android 10 has no return null (check by reading)	RemoteConference	getDisconnectCause		aosp-art/frameworks/base/core/java/android/telecom/RemoteConference.java	15	483	
+null, Android 10 has no return null (check by reading)	RemoteConference	getExtras		aosp-art/frameworks/base/core/java/android/telecom/RemoteConference.java	16	393	
+does nothing with a callback	RemoteConference	registerCallback	Callback	aosp-art/frameworks/base/core/java/android/telecom/RemoteConference.java	21	551	
+does nothing with a callback	RemoteConference	registerCallback	Callback,Handler	aosp-art/frameworks/base/core/java/android/telecom/RemoteConference.java	22	562	
+does nothing with a callback	RemoteConference	unregisterCallback	Callback	aosp-art/frameworks/base/core/java/android/telecom/RemoteConference.java	28	576	
+null, Android 10 has no return null (check by reading)	RemoteConnection	getAddress		aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	13	828	
+null, Android 10 has no return null (check by reading)	RemoteConnection	getCallerDisplayName		aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	15	847	
+null, Android 10 has no return null (check by reading)	RemoteConnection	getConference		aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	17	1163	
+null, Android 10 has no return null (check by reading)	RemoteConnection	getDisconnectCause		aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	21	779	
+null, Android 10 has no return null (check by reading)	RemoteConnection	getExtras		aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	22	884	
+null, Android 10 has no return null (check by reading)	RemoteConnection	getStatusHints		aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	24	818	
+null, Android 10 has no return null (check by reading)	RemoteConnection	getVideoProvider		aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	25	875	
+does nothing with a callback	RemoteConnection	registerCallback	Callback	aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	33	730	
+does nothing with a callback	RemoteConnection	registerCallback	Callback,Handler	aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	34	740	
+does nothing with a callback	RemoteConnection	unregisterCallback	Callback	aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	39	752	
+does nothing with a callback	RemoteConnection.VideoProvider	registerCallback	Callback	aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	68	477	stub
+does nothing with a callback	RemoteConnection.VideoProvider	unregisterCallback	Callback	aosp-art/frameworks/base/core/java/android/telecom/RemoteConnection.java	79	486	
+null, Android 10 has no return null (check by reading)	CellIdentity	createFromParcel	Parcel	aosp-art/frameworks/base/core/java/android/telephony/CellIdentity.java	12	222	
+null, Android 10 says @NonNull	CellInfoNr	getCellIdentity		aosp-art/frameworks/base/core/java/android/telephony/CellInfoNr.java	15	51	
+null, Android 10 says @NonNull	CellInfoNr	getCellSignalStrength		aosp-art/frameworks/base/core/java/android/telephony/CellInfoNr.java	16	60	
+null, Android 10 says @NonNull	CellInfoTdscdma	getCellIdentity		aosp-art/frameworks/base/core/java/android/telephony/CellInfoTdscdma.java	15	82	
+null, Android 10 says @NonNull	CellInfoTdscdma	getCellSignalStrength		aosp-art/frameworks/base/core/java/android/telephony/CellInfoTdscdma.java	16	95	
+null, Android 10 has no return null (check by reading)	CellInfoWcdma	getCellIdentity		aosp-art/frameworks/base/core/java/android/telephony/CellInfoWcdma.java	15	78	
+null, Android 10 has no return null (check by reading)	CellInfoWcdma	getCellSignalStrength		aosp-art/frameworks/base/core/java/android/telephony/CellInfoWcdma.java	16	91	
+does nothing with a callback	SubscriptionManager	addOnOpportunisticSubscriptionsChangedListener	Executor,OnOpportunisticSubscriptionsChangedListener	aosp-art/frameworks/base/core/java/android/telephony/SubscriptionManager.java	22	1100	
+does nothing with a callback	SubscriptionManager	removeOnOpportunisticSubscriptionsChangedListener	OnOpportunisticSubscriptionsChangedListener	aosp-art/frameworks/base/core/java/android/telephony/SubscriptionManager.java	89	1136	
+does nothing with a callback	SubscriptionManager	addOnOpportunisticSubscriptionsChangedListener	Executor,OnOpportunisticSubscriptionsChangedListener	overlay/jbr-compat-src/android/telephony/SubscriptionManager.java	22	1100	
+does nothing with a callback	SubscriptionManager	removeOnOpportunisticSubscriptionsChangedListener	OnOpportunisticSubscriptionsChangedListener	overlay/jbr-compat-src/android/telephony/SubscriptionManager.java	89	1136	
+null, Android 10 has no return null (check by reading)	TelephonyManager	getMeid		aosp-art/frameworks/base/telephony/java/android/telephony/TelephonyManager.java	1504	1780	stub
+null, Android 10 has no return null (check by reading)	TelephonyManager	getNai		aosp-art/frameworks/base/telephony/java/android/telephony/TelephonyManager.java	1524	1859	stub
+null, Android 10 has no return null (check by reading)	TelephonyManager	requestNetworkScan	NetworkScanRequest,Executor,NetworkScanCallback	aosp-art/frameworks/base/telephony/java/android/telephony/TelephonyManager.java	1759	7153	stub
+null, Android 10 has no return null (check by reading)	VisualVoicemailService	onBind	Intent	aosp-art/frameworks/base/core/java/android/telephony/VisualVoicemailService.java	12	184	
+does nothing with a callback	GestureDetector	setContextClickListener	OnContextClickListener	aosp-art/frameworks/base/core/java/android/view/GestureDetector.java	828	481	stub
+null, Android 10 says @NonNull	SurfaceControl.Builder	build		aosp-art/frameworks/base/core/java/android/view/SurfaceControl.java	41	522	stub
+null, Android 10 has no return null (check by reading)	SurfaceView	getSurfaceControl		aosp-art/frameworks/base/core/java/android/view/SurfaceView.java	873	1203	stub
+does nothing with a callback	View	setOnCapturedPointerListener	OnCapturedPointerListener	aosp-art/frameworks/base/core/java/android/view/View.java	20157	26929	stub
+null, Android 10 has no return null (check by reading)	ViewDebug	pre		aosp-art/frameworks/base/core/java/android/view/ViewDebug.java	508	580	
+null, Android 10 has no return null (check by reading)	ViewRootImpl	keyboardNavigationClusterSearch	View,int	aosp-art/frameworks/base/core/java/android/view/ViewRootImpl.java	5829	7032	
+does nothing with a callback	Window	setRestrictedCaptionAreaListener	OnRestrictedCaptionAreaChangedListener	aosp-art/frameworks/base/core/java/android/view/Window.java	1653	942	stub
+null, Android 10 says @NonNull	AutofillManager	getAvailableFieldClassificationAlgorithms		aosp-art/frameworks/base/core/java/android/view/autofill/AutofillManager.java	538	1581	
+null, Android 10 says @NonNull	AutofillManager	getAvailableFieldClassificationAlgorithms		overlay/jbr-compat-src/android/view/autofill/AutofillManager.java	538	1581	
+null, Android 10 says @NonNull	ContentCaptureSession	getContentCaptureSessionId		aosp-art/frameworks/base/core/java/android/view/contentcapture/ContentCaptureSession.java	14	241	
+null, Android 10 says @NonNull	ContentCaptureSession	newAutofillId	AutofillId,long	aosp-art/frameworks/base/core/java/android/view/contentcapture/ContentCaptureSession.java	15	494	
+null, Android 10 says @NonNull	ContentCaptureSession	newViewStructure	View	aosp-art/frameworks/base/core/java/android/view/contentcapture/ContentCaptureSession.java	16	478	
+null, Android 10 says @NonNull	ContentCaptureSession	newVirtualViewStructure	AutofillId,long	aosp-art/frameworks/base/core/java/android/view/contentcapture/ContentCaptureSession.java	17	511	
+does nothing with a callback	WebView	setWebViewRenderProcessClient	Executor,WebViewRenderProcessClient	aosp-art/frameworks/base/core/java/android/webkit/WebView.java	2442	1754	stub
+null, Android 10 has no return null (check by reading)	WebViewDelegate	getDataDirectorySuffix		aosp-art/frameworks/base/core/java/android/webkit/WebViewDelegate.java	143	250	
+null, Android 10 has no return null (check by reading)	CodeSource	getLocation		aosp-art/libcore/luni/src/main/java/java/security/CodeSource.java	36	61	
+null, Android 10 has no return null (check by reading)	Permission	getName		aosp-art/libcore/luni/src/main/java/java/security/Permission.java	28	46	
+null, Android 10 has no return null (check by reading)	PrivilegedActionException	getException		aosp-art/libcore/luni/src/main/java/java/security/PrivilegedActionException.java	31	89	
+null, Android 10 has no return null (check by reading)	X509Certificate	getExtendedKeyUsage		aosp-art/libcore/luni/src/main/java/java/security/cert/X509Certificate.java	358	507	
+null, Android 10 has no return null (check by reading)	X509Certificate	getSubjectAlternativeNames		aosp-art/libcore/luni/src/main/java/java/security/cert/X509Certificate.java	404	603	
+null, Android 10 has no return null (check by reading)	X509Certificate	getIssuerAlternativeNames		aosp-art/libcore/luni/src/main/java/java/security/cert/X509Certificate.java	438	645	
+null, Android 10 has no return null (check by reading)	Cipher	getExemptionMechanism		aosp-art/libcore/luni/src/main/java/javax/crypto/Cipher.java	569	897	
+null, Android 10 has no return null (check by reading)	SSLEngine	getHandshakeSession		aosp-art/libcore/luni/src/main/java/javax/net/ssl/SSLEngine.java	1148	1690	
+null, Android 10 has no return null (check by reading)	SSLEngine	getApplicationProtocol		aosp-art/libcore/luni/src/main/java/javax/net/ssl/SSLEngine.java	1157	1965	stub
+null, Android 10 has no return null (check by reading)	SSLEngine	getHandshakeApplicationProtocol		aosp-art/libcore/luni/src/main/java/javax/net/ssl/SSLEngine.java	1162	1990	stub
+null, Android 10 has no return null (check by reading)	SSLSocket	getApplicationProtocol		aosp-art/libcore/luni/src/main/java/javax/net/ssl/SSLSocket.java	1058	1466	
+null, Android 10 has no return null (check by reading)	SSLSocket	getHandshakeSession		aosp-art/libcore/luni/src/main/java/javax/net/ssl/SSLSocket.java	1062	1186	
+null, Android 10 has no return null (check by reading)	SSLSocket	getHandshakeApplicationProtocol		aosp-art/libcore/luni/src/main/java/javax/net/ssl/SSLSocket.java	1071	1491	stub

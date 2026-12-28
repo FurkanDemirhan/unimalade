@@ -35,5 +35,5 @@ TABLES= FIELDS= SYNTAX=0 HAND="$A/hand-all.py" sh "$A/convert.sh" "$W" > "$W/con
 ! grep -q "public API changed" "$W/apicheck.log" || { cat "$W/apicheck.log"; exit 1; }
 tail -1 "$W/apicheck.log"
 tail -1 "$W/check-after.log"
-docker run --rm --name jbr-a64-jars$VM --ulimit core=0 --platform linux/amd64 --network none -v jbr-out-art:/o:ro -v "$R:/w:ro" -v "$W:/work" -v "$R/tools/j1:/opt/j1:ro" \
+docker run --rm --name jbr-a64-jars$VM --ulimit core=0 --platform linux/amd64 --network none -v ${OUT32:-jbr-out-art}:/o:ro -v "$R:/w:ro" -v "$W:/work" -v "$R/tools/j1:/opt/j1:ro" \
   jbr-builder python3 -I /w/scripts/a64/rom/jars.py /work /work/jars

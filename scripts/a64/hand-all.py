@@ -169,3 +169,25 @@ sub("services/java/com/android/server/MountService.java", r"if \(volume\.isEmula
 # every app initialises RenderScript's disk cache at start, and RenderScript (32-bit bitcode) is not in this image
 sub("core/java/android/app/ActivityThread.java", r"RenderScript\.setupDiskCache\(cacheDir\);",
     'if (!"1".equals(SystemProperties.get("ro.kernel.qemu"))) RenderScript.setupDiskCache(cacheDir);', 1)
+
+# The PC image (x86-disk.sh sets ro.jbr.pc=1; without it each of these lines does nothing). docs/spikes/X64-port.md.
+PC = '"1".equals(android.os.SystemProperties.get("ro.jbr.pc"))'
+# cable networking: the stock resources name no Ethernet network, a PC has one
+CS = "services/java/com/android/server/ConnectivityService.java"
+for res, extra in (("radioAttributes", "9,1"), ("networkAttributes", "ethernet,9,9,9,-1,true")):
+    sub(CS, r"String\[\] (ra|na)Strings = context\.getResources\(\)\.getStringArray\(\s*com\.android\.internal\.R\.array\.%s\);" % res,
+        lambda m, res=res, extra=extra: '%s\n        if (%s) {\n            %sStrings = java.util.Arrays.copyOf(%sStrings, %sStrings.length + 1);\n'
+        '            %sStrings[%sStrings.length - 1] = "%s";\n        }' % ((m.group(0), PC) + (m.group(1),) * 5 + (extra,)), 1)
+# an ACPI power button (and a keyboard's Power key) is one short press: the power menu, not "screen off"
+sub("policy/src/com/android/internal/policy/impl/PhoneWindowManager.java",
+    r"(if \(interceptPowerKeyUp\(canceled \|\| mPendingPowerKeyUpCanceled\)\) \{\n)(\s*)(result = \(result & ~ACTION_WAKE_UP\) \| ACTION_GO_TO_SLEEP;)",
+    lambda m: "%s%sif (%s) mHandler.post(new Runnable() { public void run() { showGlobalActionsDialog(); } });\n%selse %s"
+    % (m.group(1), m.group(2), PC, m.group(2), m.group(3)), 1)
+# no battery: on mains, full (else an empty battery with "!" and the screen rules of a phone that is not charging)
+sub("services/java/com/android/server/BatteryService.java", r"(?m)^( +)native_update\(\);\n",
+    r'\1native_update();' + '\n            if (' + PC + ''' && !mBatteryPresent) {
+                mAcOnline = true;
+                mBatteryLevel = 100;
+                mBatteryStatus = BatteryManager.BATTERY_STATUS_FULL;
+            }
+''', 1)

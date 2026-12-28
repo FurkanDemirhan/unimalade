@@ -10,11 +10,16 @@ MODS=$(sed 's/#.*//' /w/scripts/a64/rom/modules.txt)
 [ -z "$A64_GFX" ] || MODS="$MODS frameworks/base/libs/hwui"
 WV="external/jbr-dlext frameworks/base/native/webview/plat_support"
 [ -z "$A64_WEBVIEW" ] || MODS="$MODS $WV"
+# sound: x86_64 only (the PC image; docs/spikes/X64-port.md)
+AU="external/tinyalsa frameworks/av/media/common_time frameworks/av/media/libeffects/factory"
+AU="$AU frameworks/av/media/libnbaio frameworks/native/libs/cpustats frameworks/native/services/powermanager frameworks/av/services/audioflinger jbr-a64/audio"
+[ $ARCH != x86_64 ] || MODS="$MODS $AU system/core/libnl_2 jbr-a64/wifi"   # wpa_supplicant
 cd /aosp && . build/envsetup.sh >/dev/null 2>&1 && lunch jbr_$P-eng >/dev/null || exit 1
 export ONE_SHOT_MAKEFILE="$(for d in $MODS; do printf '%s ' $d/Android.mk; done)"
 GOALS=$(sed 's/#.*//' /w/scripts/a64/rom/goals.txt)
 [ -z "$A64_GFX" ] || GOALS="$GOALS system/lib/libhwui.so"
 [ -z "$A64_WEBVIEW" ] || for l in jbrdlext binder_ndk aaudio mediandk webviewchromium_plat_support; do GOALS="$GOALS system/lib/lib$l.so"; done
+[ $ARCH != x86_64 ] || for g in lib/libtinyalsa.so lib/hw/audio.primary.jbrqemu.so lib/hw/audio_policy.default.so lib/hw/local_time.default.so lib/libaudioflinger.so lib/libeffects.so bin/jbr-audioserver bin/wpa_supplicant bin/wpa_cli; do GOALS="$GOALS system/$g"; done
 [ $# -gt 0 ] || set -- $(for g in $GOALS; do echo $OUT_DIR/target/product/$P/$g; done)
 make -k -j${J:-4} "$@" > $OUT_DIR/build.log 2>&1
 rc=$?

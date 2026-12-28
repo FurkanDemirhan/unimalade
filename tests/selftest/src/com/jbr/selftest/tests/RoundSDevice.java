@@ -22,7 +22,7 @@ final class RoundSDevice {
 
     static Context ctx() throws Exception {
         if (sContext == null) {
-            if (Looper.getMainLooper() == null) Looper.prepareMainLooper();
+            if (Looper.myLooper() == null) Looper.prepareMainLooper();
             Class<?> at = Class.forName("android.app.ActivityThread");
             sContext = (Context) at.getMethod("getSystemContext").invoke(at.getMethod("systemMain").invoke(null));
         }

@@ -1,0 +1,127 @@
+From 9b3c51f0a5d708f80a9e430cbd5876b9d8944c30 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Mon, 28 Dec 2026 03:52:40 +0300
+Subject: [PATCH] AC253: Cromite's web view for chosen apps, optional part of
+ the image
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I6a33cb537ae889c76600651f2dec1cd603cc3b7c
+---
+ core/java/android/webkit/WebViewFactory.java  | 56 +++++++++++++++++--
+ .../server/pm/PackageManagerService.java      | 10 ++--
+ 2 files changed, 55 insertions(+), 11 deletions(-)
+
+diff --git a/core/java/android/webkit/WebViewFactory.java b/core/java/android/webkit/WebViewFactory.java
+index 07afd96f..50c89e55 100644
+--- a/core/java/android/webkit/WebViewFactory.java
++++ b/core/java/android/webkit/WebViewFactory.java
+@@ -29,6 +29,7 @@ import android.os.Process;
+ import android.os.StrictMode;
+ import android.os.UserHandle;
+ import android.os.SystemProperties;
++import android.provider.Settings;
+ import android.util.Log;
+ 
+ import dalvik.system.PathClassLoader;
+@@ -50,12 +51,17 @@ public final class WebViewFactory {
+             "com.android.webviewchromium.WebViewChromiumFactoryProvider";
+     private static final String CHROMIUM_WEBVIEW_JAR = "/system/framework/webviewchromium.jar";
+ 
+-    // jbr [WebView]: opt-in, "true" hosts the Chromium WebView package below instead of the
+-    // built-in WebKit. Unset: stock behaviour.
+-    private static final String ENABLE_PROPERTY = "persist.sys.jbr_webview";
++    // jbr [WebView] [AC253]: opt-in, which apps use the Chromium WebView package below instead of the
++    // built-in WebKit. Unset or "0": none (stock), "apps": those in JBR_APPS_SETTING, "true": all.
++    // persist.sys.* and Settings.Global: only the system can write them.
++    /** @hide */
++    public static final String JBR_PROPERTY = "persist.sys.jbr_webview";
++    /** jbr [AC253] @hide: Settings.Global, comma list of package names. */
++    public static final String JBR_APPS_SETTING = "jbr_webview_apps";
+     // The one place that names the provider. It is loaded only as a system package (see
+     // isAllowedProvider): the name alone is never enough.
+-    private static final String PROVIDER_PACKAGE = "com.android.webview";
++    /** @hide */
++    public static final String JBR_PROVIDER_PACKAGE = "com.android.webview";
+     private static final String PACKAGE_WEBVIEW_FACTORY =
+             "com.android.webview.chromium.WebViewChromiumFactoryProviderForQ";
+ 
+@@ -107,8 +113,8 @@ public final class WebViewFactory {
+             // us honest and minimize usage of WebViewClassic internals when binding the proxy.
+             if (sProviderInstance != null) return sProviderInstance;
+ 
+-            if (SystemProperties.getBoolean(ENABLE_PROPERTY, false)) {
+-                sProviderInstance = loadPackageProvider(PROVIDER_PACKAGE);
++            if (jbrWantsPackageProvider()) {
++                sProviderInstance = loadPackageProvider(JBR_PROVIDER_PACKAGE);
+                 if (sProviderInstance != null) return sProviderInstance;
+             }
+ 
+@@ -139,6 +145,44 @@ public final class WebViewFactory {
+         }
+     }
+ 
++    /** jbr [AC253] @hide: the rule. apps = the value of JBR_APPS_SETTING, read only in mode "apps". */
++    public static boolean jbrUsesModern(String mode, String apps, String pkg) {
++        // the ROM's Browser casts its WebViews to WebViewClassic
++        if (pkg == null || "com.android.browser".equals(pkg)) return false;
++        if ("apps".equals(mode)) return apps != null && ("," + apps + ",").contains("," + pkg + ",");
++        return jbrAll(mode);
++    }
++
++    private static boolean jbrAll(String mode) {
++        return "true".equals(mode) || "1".equals(mode);
++    }
++
++    /** jbr [AC253] @hide: whether any app may use the package provider (PackageManagerService compiles it then). */
++    public static boolean jbrModernWanted() {
++        String mode = SystemProperties.get(JBR_PROPERTY);
++        return "apps".equals(mode) || jbrAll(mode);
++    }
++
++    // jbr [AC253]: only reached when an app makes its first WebView, so other apps pay nothing
++    private static boolean jbrWantsPackageProvider() {
++        String mode = SystemProperties.get(JBR_PROPERTY);
++        String apps = null;
++        if ("apps".equals(mode)) {
++            Application app = ActivityThread.currentApplication();
++            if (app == null) return false;
++            StrictMode.ThreadPolicy oldPolicy = StrictMode.allowThreadDiskReads();
++            try {
++                apps = Settings.Global.getString(app.getContentResolver(), JBR_APPS_SETTING);
++            } catch (RuntimeException e) {   // isolated processes have no settings provider
++                Log.w(LOGTAG, "Cannot read " + JBR_APPS_SETTING, e);
++            } finally {
++                StrictMode.setThreadPolicy(oldPolicy);
++            }
++        }
++        // the package the system bound this process to, not what the app's Context says
++        return jbrUsesModern(mode, apps, ActivityThread.currentPackageName());
++    }
++
+     // jbr [WebView]: the provider's code runs inside every app that has a WebView, so it must come
+     // with the system: FLAG_SYSTEM is only set for packages found on the system partition, and
+     // PackageManager lets only the same signer update one. No exception for debuggable builds.
+diff --git a/services/java/com/android/server/pm/PackageManagerService.java b/services/java/com/android/server/pm/PackageManagerService.java
+index 3a76cbcd..2d4793e2 100644
+--- a/services/java/com/android/server/pm/PackageManagerService.java
++++ b/services/java/com/android/server/pm/PackageManagerService.java
+@@ -9386,11 +9386,11 @@ public class PackageManagerService extends IPackageManager.Stub {
+                 mContext.getContentResolver(),
+                 android.provider.Settings.Global.COMPATIBILITY_MODE, 1) == 1;
+         PackageParser.setCompatibilityModeEnabled(compatibilityModeEnabled);
+-        // jbr [AC252]: apps load the WebView provider's dex (WebViewFactory.PROVIDER_PACKAGE) themselves and may
+-        // not write the dex cache, so compile it here or they interpret it. GT-I8200: 6 s, once per new image.
+-        // shortcut: switched on at run time it is interpreted until the next restart.
+-        if (SystemProperties.getBoolean("persist.sys.jbr_webview", false)) {
+-            performDexOpt("com.android.webview");
++        // jbr [AC252]: apps load the WebView provider's dex themselves and may not write the dex cache, so
++        // compile it here or they interpret it. GT-I8200: 6 s, once per new image. (Switched on at run time,
++        // Settings asks for it, AC253.)
++        if (android.webkit.WebViewFactory.jbrModernWanted()) {
++            performDexOpt(android.webkit.WebViewFactory.JBR_PROVIDER_PACKAGE);
+         }
+         if (DEBUG_SETTINGS) {
+             Log.d(TAG, "compatibility mode:" + compatibilityModeEnabled);
+-- 
+2.56.1
+

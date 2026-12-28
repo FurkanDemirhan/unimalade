@@ -52,7 +52,10 @@ FIXES = [
      'sm->checkService(String16("media.audio_policy"))'),
 ]
 
+arch = sys.argv[2] if len(sys.argv) > 2 else "arm64"
 for path, old, new in FIXES:
+    if arch == "x86_64" and path.endswith("/AudioSystem.cpp"):
+        continue
     p = sys.argv[1] + "/" + path
     s = open(p).read()
     if new in s:
@@ -60,7 +63,6 @@ for path, old, new in FIXES:
     assert old in s, (path, old)
     open(p, "w").write(s.replace(old, new))
 
-arch = sys.argv[2] if len(sys.argv) > 2 else "arm64"
 # installd hardcodes the phone's instruction set for ART's cache and dex2oat
 for path, old, new in (("frameworks/base/cmds/installd/installd.h", "/data/dalvik-cache/arm/", "/data/dalvik-cache/%s/" % arch),
                        ("frameworks/base/cmds/installd/commands.c", "--instruction-set=arm\"", "--instruction-set=%s\"" % arch),
@@ -69,6 +71,10 @@ for path, old, new in (("frameworks/base/cmds/installd/installd.h", "/data/dalvi
     s = open(p).read()
     assert old in s or new in s, (path, old)
     open(p, "w").write(s.replace(old, new))
+
+# x86_64 has audioflinger (jbr-a64/audio), so AudioSystem stays as it is there
+if arch == "x86_64":
+    sys.exit(0)
 
 # no audioflinger in this image: the Java AudioSystem's natives answer "done" at once instead of waiting for it, so that
 # AudioService can run (SystemUI and most apps ask it for the ringer mode and volumes)

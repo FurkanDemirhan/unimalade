@@ -8,6 +8,10 @@ d=$(dirname "$IMG"); [ ! -f "${d}2/system.img" ] || { echo "FLASH FAILED: $IMG i
 k=$(adb shell cat /proc/version | awk '{print $3}'); grep -a -q "vermagic=$k " "$IMG" || { echo "FLASH FAILED: $IMG has no modules for the running kernel $k; flash the matching boot image first"; exit 4; }
 adb reboot recovery
 for i in $(seq 1 60); do sleep 3; adb shell 'ls /sbin/jbr-flash-system' 2>/dev/null | grep -q jbr-flash && break; done
+# /tmp in the recovery is memory: the image plus 100 MB for writing must fit, else nothing is written
+need=$(( $(wc -c < "$IMG") / 1024 + 102400 )); have=$(adb shell cat /proc/meminfo | tr -d '\r' | awk '/^MemFree:|^Cached:/{s+=$2} END{print s+0}')
+echo "recovery memory: need $need kB, have $have kB"
+[ "$have" -ge "$need" ] || { adb reboot recovery_done; echo "FLASH FAILED: the image does not fit into the recovery's memory; nothing written, the phone restarts"; exit 1; }
 adb push $IMG /tmp/system.img || exit 1
 out=$(adb shell 'jbr-flash-system /tmp/system.img' 2>&1 | tail -n 3); echo "$out"
 case "$out" in *"flash OK"*) ;; *) echo "FLASH FAILED: the write did not report success; the phone is left in recovery"; exit 1;; esac

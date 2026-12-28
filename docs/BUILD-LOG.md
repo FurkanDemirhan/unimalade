@@ -939,3 +939,29 @@ Real regression: `com.eblan.launcher` crashed because `UserManager.isUserRunning
 
 ### 2026-12-28 — Settings crashes with the Ten look on mdpi builds (simulator only)
 "Resource is not a Drawable ... 0x1080386": the `jbr_ten_*` pictures exist only in `drawable-hdpi`; aapt drops them from products with `PRODUCT_AAPT_CONFIG` mdpi (qemu_arm; the arm64 and x86_64 targets are likely hit too). The phone is hdpi: not affected, light or dark. Fix comes with AC251 (hdpi kept in the mdpi products).
+
+### 2026-12-28 — x86_64 PC image (`docs/spikes/X64-port.md`)
+- **Kernel modules of another build** (new config, old `/work/k74/mods`): `e1000e` probe -5. Build kernel and modules together.
+- **A new overlay tree with an old `OUT_DIR` kept stale objects**: files that an earlier tree had patched or converted looked
+  unchanged (older mtime): `AssetManager.cpp` link error; the audio stubs stayed in `AudioSystem` and every stream had volume
+  range 0..1 (silence). Touch them or use a new `OUT_DIR`.
+- A script of `/w` edited while the build container ran it (`inner-build.sh`): syntax error after `make`.
+- `jbr-audioserver` SIGSEGV in `libcommon_time_client`: AudioFlinger needs `hw/local_time.default.so`.
+- AudioFlinger refuses a HAL with device version 1.0 ("could not find output"): 2.0.
+- No Home, Alt+Tab or window keys: `device_provisioned=0` (no setup wizard in the image).
+- `/data` not clean after power off: `android_reboot` waits only for `/dev/block/*` mounts, and `system` needs write access to
+  `/proc/sysrq-trigger`.
+- `wpa_supplicant -g@android:wpa_wlan0` fails under this init; without `-g`, `ctrl_interface=wlan0`, socket `wpa_wlan0`.
+- netd/dhcpcd/AudioFlinger/libnl_2 on LP64 and bionic 5.1: `patches/pc-lp64.patch`, `patches/netd-bionic51.patch`.
+- Mesa x86_64: `radeonsi` needs a libelf for the target (left out); `mkfifoat` (API 23) in `gfx/compat.h`.
+
+### 2026-12-28 — "core.jar's java.math is not built from luni" (sAC248) was wrong; which luni classes really do not run
+
+`javap -cp core.jar java.math.BigDecimal` does not read the jar: for `java.*` and `javax.*` javap reads the JDK's own `java.base`,
+so it showed OpenJDK's class (`intCompact`, class version 61). The class in `core_intermediates/classes.jar` is Harmony's from
+`libcore/luni/src/main/java/java/math` (version 51). To look at a platform class of the ROM, unzip it first:
+`unzip classes.jar java/math/BigDecimal.class && javap -p java/math/BigDecimal.class`.
+
+What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `java.util`, `java.util.concurrent`, `java.util.function`,
+`java.util.stream`, `java.nio.file`, `java.time`, `java.lang.Iterable` ...) are deleted from core's dex and taken from `java8.jar`
+(`tools/j1`). An edit of their luni copies does nothing; `scripts/behaviour-diff.py` now skips them.

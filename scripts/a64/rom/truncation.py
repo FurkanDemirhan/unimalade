@@ -7,6 +7,8 @@ import re, sys
 
 # (file regex, source line regex, reason)
 HARMLESS = [
+    (r"libnl_2/genl/genl\.c$", r"nl80211_genl_id|gf_id", "a family id kept in a pointer (libnl_2's cache stub)"),
+    (r"libnl_2/netlink\.c$", r"\(int\) hdr", "stock bug of nl_sendmsg (pointer as flags, broken on 32-bit too); not called by wpa_supplicant"),
     (r"external/jpeg/jdcolor\.c$", r".", "low bits of a pointer, alignment test"),
     (r"servicemanager/binder\.c$", r"\(uint32_t\) ?ptr", "the pointer-typed value is a 32-bit binder handle"),
     (r"libs/hwui/DisplayListRenderer\.h$", r".", "hwui is not built: no code of this header is called"),

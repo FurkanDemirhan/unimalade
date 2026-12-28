@@ -40,7 +40,8 @@ public class TenHubTests {
         for (Object item : all) {
             String key = (String) field(item, "key");
             assertTrue("listed twice: " + key, keys.add(key));
-            assertTrue("unknown page of " + key, (Integer) call(pages, "indexOf", field(item, "page")) >= 0);
+            assertTrue("unknown page of " + key, "webview".equals(field(item, "page"))   // jbr [AC253]: sub-page
+                    || (Integer) call(pages, "indexOf", field(item, "page")) >= 0);
         }
         for (Object item : all) {
             Object dep = field(item, "dep");

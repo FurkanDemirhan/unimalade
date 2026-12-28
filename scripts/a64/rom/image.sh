@@ -47,6 +47,8 @@ if [ -f $JARS/framework.jar ]; then
   # what this image does not have: bluetooth (qemu), netd, vold, audioflinger (hand-native.py stubs it out), conscrypt, keyguard
   printf 'ro.kernel.qemu=1\nsystem_init.startnetd=0\nsystem_init.startsurfaceflinger=0\nro.lockscreen.disable.default=true\npersist.sys.jbr.tls=legacy\n' >> $T/system/build.prop
   cp $W/zygote.sh $T/; sed "s/arm64/$ARCH/g" $W/framework.rc >> $T/init.rc
+  # sound (x86_64 builds it, jbr-a64/audio): AudioFlinger and the policy service; without a card the HAL drops the samples
+  [ ! -x $T/system/bin/jbr-audioserver ] || printf '\nservice audioserver /system/bin/jbr-audioserver\n    class core\n    user media\n    group audio inet\n' >> $T/init.rc
   # the command line tools (pm, am, input ...) and, for adb shell and adb install, the class path in init's environment
   # (no shebang line in them, and busybox looks for /bin/sh then)
   for c in pm am input settings monkey svc; do (echo '#!/system/bin/sh'; cat $S/bin/$c) > $T/system/bin/$c; done; mkdir -p $T/cache

@@ -16,3 +16,5 @@ system/lib/libsoundpool.so system/lib/libdefcontainer_jni.so
 system/lib/libandroid.so system/lib/libjnigraphics.so system/lib/libGLESv3.so system/lib/libOpenSLES.so system/lib/libmedia_jni_stub.so
 system/bin/toolbox system/bin/dumpsys system/bin/service system/bin/screencap
 system/bin/jbrlogd
+# network (docs/spikes/X64-port.md): netd and dhcpcd, started by the PC init script only
+system/bin/netd system/bin/dhcpcd system/lib/libsysutils.so system/lib/libmdnssd.so

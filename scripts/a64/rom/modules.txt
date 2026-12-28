@@ -78,3 +78,8 @@ frameworks/base/cmds/service
 frameworks/base/cmds/screencap
 # the log buffers for kernels without the logger driver (patches/mainline-kernel.patch)
 system/core/jbrlogd
+# network
+system/core/libsysutils
+external/mdnsresponder
+system/netd
+external/dhcpcd

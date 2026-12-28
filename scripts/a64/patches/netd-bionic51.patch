@@ -1,0 +1,207 @@
+diff --git a/system/netd/Android.mk b/system/netd/Android.mk
+index 8b7acf0..7fca767 100644
+--- a/system/netd/Android.mk
++++ b/system/netd/Android.mk
+@@ -34,9 +34,11 @@ LOCAL_C_INCLUDES := $(KERNEL_HEADERS) \
+                     external/stlport/stlport \
+                     bionic \
+                     bionic/libc/private \
++                    bionic/libc/dns/include \
+                     $(call include-path-for, libhardware_legacy)/hardware_legacy
+ 
+-LOCAL_CFLAGS := -Werror=format
++# %lld for int64_t: same size on LP64
++LOCAL_CFLAGS := -Wno-format
+ 
+ LOCAL_SHARED_LIBRARIES := libstlport libsysutils libcutils libnetutils \
+                           libcrypto libhardware_legacy libmdnssd libdl
+diff --git a/system/netd/DnsProxyListener.cpp b/system/netd/DnsProxyListener.cpp
+index 7da6b43..de9feac 100644
+--- a/system/netd/DnsProxyListener.cpp
++++ b/system/netd/DnsProxyListener.cpp
+@@ -39,6 +39,7 @@ DnsProxyListener::DnsProxyListener() :
+                  FrameworkListener("dnsproxyd") {
+     registerCmd(new GetAddrInfoCmd());
+     registerCmd(new GetHostByAddrCmd());
++    registerCmd(new GetHostByNameCmd());
+ }
+ 
+ DnsProxyListener::GetAddrInfoHandler::~GetAddrInfoHandler() {
+@@ -69,6 +70,52 @@ static bool sendLenAndData(SocketClient *c, const int len, const void* data) {
+         (len == 0 || c->sendData(data, len) == 0);
+ }
+ 
++// what bionic 5.1's android_read_hostent reads
++static void sendHostent(SocketClient* c, struct hostent* hp) {
++    if (!hp) {
++        uint32_t error = h_errno;
++        c->sendBinaryMsg(ResponseCode::DnsProxyOperationFailed, &error, sizeof(error));
++        return;
++    }
++    bool ok = !c->sendCode(ResponseCode::DnsProxyQueryResult) && sendLenAndData(c, strlen(hp->h_name) + 1, hp->h_name);
++    for (char** p = hp->h_aliases; ok && *p; p++) ok = sendLenAndData(c, strlen(*p) + 1, *p);
++    uint32_t type = htonl(hp->h_addrtype), len = htonl(hp->h_length);
++    ok = ok && sendLenAndData(c, 0, "") && !c->sendData(&type, 4) && !c->sendData(&len, 4);
++    for (char** p = hp->h_addr_list; ok && *p; p++) ok = sendLenAndData(c, hp->h_length, *p);
++    ok = ok && sendLenAndData(c, 0, "");
++    if (!ok) ALOGW("Error writing DNS result to client");
++}
++
++namespace {
++struct NameQuery { SocketClient* client; char* name; int af; };
++void* nameThread(void* arg) {
++    NameQuery* q = reinterpret_cast<NameQuery*>(arg);
++    sendHostent(q->client, gethostbyname2(q->name, q->af));
++    q->client->decRef();
++    free(q->name);
++    delete q;
++    return NULL;
++}
++}
++
++DnsProxyListener::GetHostByNameCmd::GetHostByNameCmd() : NetdCommand("gethostbyname") {
++}
++
++// gethostbyname netid name family
++int DnsProxyListener::GetHostByNameCmd::runCommand(SocketClient *cli, int argc, char **argv) {
++    if (argc != 4 || !strcmp(argv[2], "^")) {
++        cli->sendMsg(ResponseCode::CommandParameterError, "Invalid arguments to gethostbyname", false);
++        return -1;
++    }
++    cli->incRef();
++    NameQuery* q = new NameQuery();
++    q->client = cli; q->name = strdup(argv[2]); q->af = atoi(argv[3]);
++    pthread_t t;
++    pthread_create(&t, NULL, nameThread, q);
++    pthread_detach(t);
++    return 0;
++}
++
+ void DnsProxyListener::GetAddrInfoHandler::run() {
+     if (DBG) {
+         ALOGD("GetAddrInfoHandler, now for %s / %s", mHost, mService);
+@@ -112,7 +159,7 @@ int DnsProxyListener::GetAddrInfoCmd::runCommand(SocketClient *cli,
+             ALOGD("argv[%i]=%s", i, argv[i]);
+         }
+     }
+-    if (argc != 7) {
++    if (argc != 7 && argc != 8) {   // bionic 5.1 appends the netid
+         char* msg = NULL;
+         asprintf( &msg, "Invalid number of arguments to getaddrinfo: %i", argc);
+         ALOGW("%s", msg);
+@@ -178,7 +225,7 @@ int DnsProxyListener::GetHostByAddrCmd::runCommand(SocketClient *cli,
+         }
+     }
+ 
+-    if (argc != 4) {
++    if (argc != 4 && argc != 5) {
+         char* msg = NULL;
+         asprintf(&msg, "Invalid number of arguments to gethostbyaddr: %i", argc);
+         ALOGW("%s", msg);
+@@ -247,19 +294,6 @@ void DnsProxyListener::GetHostByAddrHandler::run() {
+                 (hp && hp->h_name) ? strlen(hp->h_name)+ 1 : 0);
+     }
+ 
+-    bool failed = true;
+-    if (hp) {
+-        failed = mClient->sendBinaryMsg(ResponseCode::DnsProxyQueryResult,
+-                                        hp->h_name ? hp->h_name : "",
+-                                        hp->h_name ? strlen(hp->h_name)+ 1 : 0);
+-    } else {
+-        uint32_t error = h_errno;
+-        failed = mClient->sendBinaryMsg(ResponseCode::DnsProxyOperationFailed,
+-                                        &error, sizeof(error));
+-    }
+-
+-    if (failed) {
+-        ALOGW("GetHostByAddrHandler: Error writing DNS result to client\n");
+-    }
++    sendHostent(mClient, hp);
+     mClient->decRef();
+ }
+diff --git a/system/netd/DnsProxyListener.h b/system/netd/DnsProxyListener.h
+index 24c3b6a..815c4cb 100644
+--- a/system/netd/DnsProxyListener.h
++++ b/system/netd/DnsProxyListener.h
+@@ -58,6 +58,14 @@ private:
+         struct addrinfo* mHints;  // owned
+     };
+ 
++    /* ------ gethostbyname ------*/
++    class GetHostByNameCmd : public NetdCommand {
++    public:
++        GetHostByNameCmd();
++        virtual ~GetHostByNameCmd() {}
++        int runCommand(SocketClient *c, int argc, char** argv);
++    };
++
+     /* ------ gethostbyaddr ------*/
+     class GetHostByAddrCmd : public NetdCommand {
+     public:
+diff --git a/system/netd/ResolverController.cpp b/system/netd/ResolverController.cpp
+index 23554e8..6340514 100644
+--- a/system/netd/ResolverController.cpp
++++ b/system/netd/ResolverController.cpp
+@@ -23,56 +23,31 @@
+ 
+ // NOTE: <resolv_iface.h> is a private C library header that provides
+ //       declarations for _resolv_set_default_iface() and others.
+-#include <resolv_iface.h>
++#include <resolv_netid.h>
+ 
+ #include "ResolverController.h"
+ 
++// bionic 5.1 keeps name servers per netid, not per interface. There is one default network here: netid 0 (NETID_UNSET), which
++// is what every process without netd's client library asks for.
+ int ResolverController::setDefaultInterface(const char* iface) {
+-    if (DBG) {
+-        ALOGD("setDefaultInterface iface = %s\n", iface);
+-    }
+-
+-    _resolv_set_default_iface(iface);
+-
+     return 0;
+ }
+ 
+ int ResolverController::setInterfaceDnsServers(const char* iface, char** servers, int numservers) {
+-    if (DBG) {
+-        ALOGD("setInterfaceDnsServers iface = %s\n", iface);
+-    }
+-
+-    _resolv_set_nameservers_for_iface(iface, servers, numservers);
+-
++    _resolv_set_nameservers_for_net(NETID_UNSET, (const char**) servers, numservers, "");
+     return 0;
+ }
+ 
+ int ResolverController::setInterfaceAddress(const char* iface, struct in_addr* addr) {
+-    if (DBG) {
+-        ALOGD("setInterfaceAddress iface = %s\n", iface);
+-    }
+-
+-    _resolv_set_addr_of_iface(iface, addr);
+-
+     return 0;
+ }
+ 
+ int ResolverController::flushDefaultDnsCache() {
+-    if (DBG) {
+-        ALOGD("flushDefaultDnsCache\n");
+-    }
+-
+-    _resolv_flush_cache_for_default_iface();
+-
++    _resolv_flush_cache_for_net(NETID_UNSET);
+     return 0;
+ }
+ 
+ int ResolverController::flushInterfaceDnsCache(const char* iface) {
+-    if (DBG) {
+-        ALOGD("flushInterfaceDnsCache iface = %s\n", iface);
+-    }
+-
+-    _resolv_flush_cache_for_iface(iface);
+-
++    _resolv_flush_cache_for_net(NETID_UNSET);
+     return 0;
+ }

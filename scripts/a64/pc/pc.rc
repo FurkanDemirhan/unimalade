@@ -1,0 +1,58 @@
+
+# PC image (x86-disk.sh appends this; the test harness's services are taken out). docs/spikes/X64-port.md.
+# stock init.rc: android_reboot in system_server remounts everything read-only through this before it powers off
+on init
+    chown root system /proc/sysrq-trigger
+    chmod 0220 /proc/sysrq-trigger
+
+on boot
+    class_start main
+
+# uevents after the first stage: drivers for what is plugged in, other disks read-only
+service hotplug /sbin/busybox uevent /pc/hotplug.sh
+    class core
+
+# boot image if missing, then zygote's go; after that the error console and the logs on the stick
+service pcstart /sbin/busybox sh /pc/start.sh
+    class main
+    oneshot
+
+# a root shell on the first serial port, if the PC has one
+service console /sbin/busybox sh
+    class main
+    console
+
+service netd /system/bin/netd
+    class main
+    socket netd stream 0660 root system
+    socket dnsproxyd stream 0660 root inet
+    socket mdns stream 0660 root system
+
+# started by the framework (ctl.start dhcpcd_eth0:<arguments>)
+service dhcpcd_eth0 /system/bin/dhcpcd -ABKL
+    disabled
+    oneshot
+service dhcpcd_eth1 /system/bin/dhcpcd -ABKL
+    disabled
+    oneshot
+service dhcpcd_wlan0 /system/bin/dhcpcd -ABKL
+    disabled
+    oneshot
+service iprenew_eth0 /system/bin/dhcpcd -n
+    disabled
+    oneshot
+service iprenew_wlan0 /system/bin/dhcpcd -n
+    disabled
+    oneshot
+
+# Wi-Fi: the framework starts it (WifiStateMachine) when Wi-Fi is switched on
+on boot
+    mkdir /data/misc/wifi 0770 wifi wifi
+    mkdir /data/misc/wifi/sockets 0770 wifi wifi
+    mkdir /data/misc/dhcp 0770 system system
+
+service wpa_supplicant /system/bin/wpa_supplicant -iwlan0 -Dnl80211 -c/data/misc/wifi/wpa_supplicant.conf -e/data/misc/wifi/entropy.bin
+    class main
+    socket wpa_wlan0 dgram 660 wifi wifi
+    disabled
+    oneshot

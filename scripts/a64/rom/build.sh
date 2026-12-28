@@ -9,8 +9,8 @@ V="-v jbr-a64:/work"; [ -z "$A64_SUB" ] || V="--mount type=volume,src=jbr-a64,ds
 # converted framework (kept between builds: remove artifacts/scratch/a64/m4/jars after a change to aosp-art or the converter)
 [ -f "$R/artifacts/scratch/a64/${M4:-m4}/jars/framework.jar" ] || sh "$R/scripts/a64/rom/java.sh" || exit 1
 # host acp (file copy tool of the build system): taken from the 32-bit build, read-only
-docker run --rm --name jbr-$D-acp$VM -v jbr-out-art:/o:ro $V -e O="$OUT_DIR" alpine sh -c \
+docker run --rm --name jbr-$D-acp$VM -v ${OUT32:-jbr-out-art}:/o:ro $V -e O="$OUT_DIR" alpine sh -c \
   'mkdir -p $O/host/linux-x86/bin; cp -p /o/host/linux-x86/bin/acp $O/host/linux-x86/bin/' || exit 1
 exec docker run --rm --name jbr-$D-rom-build$VM --privileged --platform linux/amd64 --ulimit core=0 --cpus "$J" \
-  -e J="$J" -e ARCH="$ARCH" -e A="$A" -e OUT_DIR="$OUT_DIR" -e CHECKJNI -e M4 -e A64_GFX="$A64_GFX" -e A64_PAGE16="$A64_PAGE16" -e A64_WEBVIEW="$A64_WEBVIEW" -e STAGE="$STAGE" $V -v jbr-out-art:/o:ro -v "$R:/w:ro" jbr-builder \
+  -e J="$J" -e ARCH="$ARCH" -e A="$A" -e OUT_DIR="$OUT_DIR" -e CHECKJNI -e M4 -e A64_GFX="$A64_GFX" -e A64_PAGE16="$A64_PAGE16" -e A64_WEBVIEW="$A64_WEBVIEW" -e STAGE="$STAGE" $V -v ${OUT32:-jbr-out-art}:/o:ro -v "$R:/w:ro" jbr-builder \
   sh -c 'sh /w/scripts/a64/rom/setup.sh && bash /w/scripts/a64/rom/inner-build.sh && sh /w/scripts/a64/rom/image.sh'

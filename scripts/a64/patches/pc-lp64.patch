@@ -1,0 +1,469 @@
+diff --git a/external/dhcpcd/compat/closefrom.c b/external/dhcpcd/compat/closefrom.c
+index 664c4bc..ce89085 100644
+--- a/external/dhcpcd/compat/closefrom.c
++++ b/external/dhcpcd/compat/closefrom.c
+@@ -32,7 +32,7 @@
+ int
+ closefrom(int fd)
+ {
+-	int max = getdtablesize();
++	int max = sysconf(_SC_OPEN_MAX);
+ 	int i;
+ 	int r = 0;
+ 
+diff --git a/external/libnl-headers/netlink/netlink-kernel.h b/external/libnl-headers/netlink/netlink-kernel.h
+index a0f5535..24cce7e 100644
+--- a/external/libnl-headers/netlink/netlink-kernel.h
++++ b/external/libnl-headers/netlink/netlink-kernel.h
+@@ -1,196 +1,3 @@
+-#ifndef __LINUX_NETLINK_H
+-#define __LINUX_NETLINK_H
+-
+-/**
+- * Netlink socket address
+- * @ingroup nl
+- */
+-struct sockaddr_nl
+-{
+-	/** socket family (AF_NETLINK) */
+-	sa_family_t     nl_family;
+-
+-	/** Padding (unused) */
+-	unsigned short  nl_pad;
+-
+-	/** Unique process ID  */
+-	uint32_t        nl_pid;
+-
+-	/** Multicast group subscriptions */
+-	uint32_t        nl_groups;
+-};
+-
+-/**
+- * Netlink message header
+- * @ingroup msg
+- */
+-struct nlmsghdr
+-{
+-	/**
+-	 * Length of message including header.
+-	 */
+-	uint32_t	nlmsg_len;
+-
+-	/**
+-	 * Message type (content type)
+-	 */
+-	uint16_t	nlmsg_type;
+-
+-	/**
+-	 * Message flags
+-	 */
+-	uint16_t	nlmsg_flags;
+-
+-	/**
+-	 * Sequence number
+-	 */
+-	uint32_t	nlmsg_seq;
+-
+-	/**
+-	 * Netlink PID of the proccess sending the message.
+-	 */
+-	uint32_t	nlmsg_pid;
+-};
+-
+-/**
+- * @name Standard message flags
+- * @{
+- */
+-
+-/**
+- * Must be set on all request messages (typically from user space to
+- * kernel space).
+- * @ingroup msg
+- */
+-#define NLM_F_REQUEST		1
+-
+-/**
+- * Indicates the message is part of a multipart message terminated
+- * by NLMSG_DONE.
+- */
+-#define NLM_F_MULTI		2
+-
+-/**
+- * Request for an acknowledgment on success.
+- */
+-#define NLM_F_ACK		4
+-
+-/**
+- * Echo this request
+- */
+-#define NLM_F_ECHO		8
+-
+-/** @} */
+-
+-/**
+- * @name Additional message flags for GET requests
+- * @{
+- */
+-
+-/**
+- * Return the complete table instead of a single entry.
+- * @ingroup msg
+- */
+-#define NLM_F_ROOT	0x100
+-
+-/**
+- * Return all entries matching criteria passed in message content.
+- */
+-#define NLM_F_MATCH	0x200
+-
+-/**
+- * Return an atomic snapshot of the table being referenced. This
+- * may require special privileges because it has the potential to
+- * interrupt service in the FE for a longer time.
+- */
+-#define NLM_F_ATOMIC	0x400
+-
+-/**
+- * Dump all entries
+- */
+-#define NLM_F_DUMP	(NLM_F_ROOT|NLM_F_MATCH)
+-
+-/** @} */
+-
+-/**
+- * @name Additional messsage flags for NEW requests
+- * @{
+- */
+-
+-/**
+- * Replace existing matching config object with this request.
+- * @ingroup msg
+- */
+-#define NLM_F_REPLACE	0x100
+-
+-/**
+- * Don't replace the config object if it already exists.
+- */
+-#define NLM_F_EXCL	0x200
+-
+-/**
+- * Create config object if it doesn't already exist.
+- */
+-#define NLM_F_CREATE	0x400
+-
+-/**
+- * Add to the end of the object list.
+- */
+-#define NLM_F_APPEND	0x800
+-
+-/** @} */
+-
+-/**
+- * @name Standard Message types
+- * @{
+- */
+-
+-/**
+- * No operation, message must be ignored
+- * @ingroup msg
+- */
+-#define NLMSG_NOOP		0x1
+-
+-/**
+- * The message signals an error and the payload contains a nlmsgerr
+- * structure. This can be looked at as a NACK and typically it is
+- * from FEC to CPC.
+- */
+-#define NLMSG_ERROR		0x2
+-
+-/**
+- * Message terminates a multipart message.
+- */
+-#define NLMSG_DONE		0x3
+-
+-/**
+- * The message signals that data got lost
+- */
+-#define NLMSG_OVERRUN		0x4
+-
+-/**
+- * Lower limit of reserved message types
+- */
+-#define NLMSG_MIN_TYPE		0x10
+-
+-/** @} */
+-
+-/**
+- * Netlink error message
+- * @ingroup msg
+- */
+-struct nlmsgerr
+-{
+-	/** Error code (errno number) */
+-	int		error;
+-
+-	/** Original netlink message causing the error */
+-	struct nlmsghdr	msg;
+-};
+-
+-struct nl_pktinfo
+-{
+-	__u32	group;
+-};
+-
+-#endif	/* __LINUX_NETLINK_H */
++/* 5.1 bionic's kernel headers have all of it (the 4.2.2 copies here defined the structs a second time) */
++#include <sys/socket.h>
++#include <linux/netlink.h>
+diff --git a/frameworks/av/services/audioflinger/Android.mk b/frameworks/av/services/audioflinger/Android.mk
+index 2899953..4ad9da8 100644
+--- a/frameworks/av/services/audioflinger/Android.mk
++++ b/frameworks/av/services/audioflinger/Android.mk
+@@ -54,6 +54,9 @@ LOCAL_STATIC_LIBRARIES := \
+ 
+ LOCAL_MODULE:= libaudioflinger
+ 
++# 5.1 bionic names it dprintf
++LOCAL_CFLAGS += -Dfdprintf=dprintf
++
+ LOCAL_SRC_FILES += FastMixer.cpp FastMixerState.cpp
+ 
+ LOCAL_CFLAGS += -DFAST_MIXER_STATISTICS
+diff --git a/frameworks/av/services/audioflinger/AudioFlinger.cpp b/frameworks/av/services/audioflinger/AudioFlinger.cpp
+index db38822..9fdcab0 100644
+--- a/frameworks/av/services/audioflinger/AudioFlinger.cpp
++++ b/frameworks/av/services/audioflinger/AudioFlinger.cpp
+@@ -2402,7 +2402,7 @@ AudioFlinger::MixerThread::~MixerThread()
+         if (state->mCommand == FastMixerState::COLD_IDLE) {
+             int32_t old = android_atomic_inc(&mFastMixerFutex);
+             if (old == -1) {
+-                __futex_syscall3(&mFastMixerFutex, FUTEX_WAKE_PRIVATE, 1);
++                syscall(__NR_futex, &mFastMixerFutex, FUTEX_WAKE_PRIVATE, 1);
+             }
+         }
+         state->mCommand = FastMixerState::EXIT;
+@@ -2736,7 +2736,7 @@ void AudioFlinger::MixerThread::threadLoop_write()
+             if (state->mCommand == FastMixerState::COLD_IDLE) {
+                 int32_t old = android_atomic_inc(&mFastMixerFutex);
+                 if (old == -1) {
+-                    __futex_syscall3(&mFastMixerFutex, FUTEX_WAKE_PRIVATE, 1);
++                    syscall(__NR_futex, &mFastMixerFutex, FUTEX_WAKE_PRIVATE, 1);
+                 }
+ #ifdef AUDIO_WATCHDOG
+                 if (mAudioWatchdog != 0) {
+@@ -3225,9 +3225,9 @@ AudioFlinger::PlaybackThread::mixer_state AudioFlinger::MixerThread::prepareTrac
+             mAudioMixer->setBufferProvider(name, track);
+             mAudioMixer->enable(name);
+ 
+-            mAudioMixer->setParameter(name, param, AudioMixer::VOLUME0, (void *)vl);
+-            mAudioMixer->setParameter(name, param, AudioMixer::VOLUME1, (void *)vr);
+-            mAudioMixer->setParameter(name, param, AudioMixer::AUXLEVEL, (void *)va);
++            mAudioMixer->setParameter(name, param, AudioMixer::VOLUME0, (void *)(intptr_t)vl);
++            mAudioMixer->setParameter(name, param, AudioMixer::VOLUME1, (void *)(intptr_t)vr);
++            mAudioMixer->setParameter(name, param, AudioMixer::AUXLEVEL, (void *)(intptr_t)va);
+             mAudioMixer->setParameter(
+                 name,
+                 AudioMixer::TRACK,
+@@ -3235,12 +3235,12 @@ AudioFlinger::PlaybackThread::mixer_state AudioFlinger::MixerThread::prepareTrac
+             mAudioMixer->setParameter(
+                 name,
+                 AudioMixer::TRACK,
+-                AudioMixer::CHANNEL_MASK, (void *)track->channelMask());
++                AudioMixer::CHANNEL_MASK, (void *)(intptr_t)track->channelMask());
+             mAudioMixer->setParameter(
+                 name,
+                 AudioMixer::RESAMPLE,
+                 AudioMixer::SAMPLE_RATE,
+-                (void *)(cblk->sampleRate));
++                (void *)(intptr_t)(cblk->sampleRate));
+             mAudioMixer->setParameter(
+                 name,
+                 AudioMixer::TRACK,
+@@ -4498,8 +4498,8 @@ void AudioFlinger::PlaybackThread::Track::dump(char* buffer, size_t size)
+             20.0 * log10((vlr >> 16) / 4096.0),
+             mCblk->server,
+             mCblk->user,
+-            (int)mMainBuffer,
+-            (int)mAuxBuffer,
++            (int)(intptr_t)mMainBuffer,
++            (int)(intptr_t)mAuxBuffer,
+             mCblk->flags,
+             mUnderrunCount,
+             nowInUnderrun);
+@@ -4525,8 +4525,8 @@ status_t AudioFlinger::PlaybackThread::Track::jbrSetSpeed(int perMille)
+             return NO_MEMORY;
+         }
+         stretch->setSpeed(perMille);
+-        // release store: the mixer reads the pointer without the lock (pointers are 32 bit here)
+-        android_atomic_release_store((int32_t) stretch, (volatile int32_t*) &mJbrStretch);
++        // release store: the mixer reads the pointer without the lock 
++        __atomic_store_n(&mJbrStretch, stretch, __ATOMIC_RELEASE);
+     }
+     return NO_ERROR;
+ }
+@@ -8953,7 +8953,7 @@ void AudioFlinger::EffectModule::dump(int fd, const Vector<String16>& args)
+ 
+     result.append("\t\tSession Status State Engine:\n");
+     snprintf(buffer, SIZE, "\t\t%05d   %03d    %03d   0x%08x\n",
+-            mSessionId, mStatus, mState, (uint32_t)mEffectInterface);
++            mSessionId, mStatus, mState, (uint32_t)(uintptr_t)mEffectInterface);
+     result.append(buffer);
+ 
+     result.append("\t\tDescriptor:\n");
+@@ -8981,7 +8981,7 @@ void AudioFlinger::EffectModule::dump(int fd, const Vector<String16>& args)
+     result.append("\t\t- Input configuration:\n");
+     result.append("\t\t\tBuffer     Frames  Smp rate Channels Format\n");
+     snprintf(buffer, SIZE, "\t\t\t0x%08x %05d   %05d    %08x %d\n",
+-            (uint32_t)mConfig.inputCfg.buffer.raw,
++            (uint32_t)(uintptr_t)mConfig.inputCfg.buffer.raw,
+             mConfig.inputCfg.buffer.frameCount,
+             mConfig.inputCfg.samplingRate,
+             mConfig.inputCfg.channels,
+@@ -8991,7 +8991,7 @@ void AudioFlinger::EffectModule::dump(int fd, const Vector<String16>& args)
+     result.append("\t\t- Output configuration:\n");
+     result.append("\t\t\tBuffer     Frames  Smp rate Channels Format\n");
+     snprintf(buffer, SIZE, "\t\t\t0x%08x %05d   %05d    %08x %d\n",
+-            (uint32_t)mConfig.outputCfg.buffer.raw,
++            (uint32_t)(uintptr_t)mConfig.outputCfg.buffer.raw,
+             mConfig.outputCfg.buffer.frameCount,
+             mConfig.outputCfg.samplingRate,
+             mConfig.outputCfg.channels,
+@@ -9702,8 +9702,8 @@ void AudioFlinger::EffectChain::dump(int fd, const Vector<String16>& args)
+     result.append("\tNum fx In buffer   Out buffer   Active tracks:\n");
+     snprintf(buffer, SIZE, "\t%02d     0x%08x  0x%08x   %d\n",
+             mEffects.size(),
+-            (uint32_t)mInBuffer,
+-            (uint32_t)mOutBuffer,
++            (uint32_t)(uintptr_t)mInBuffer,
++            (uint32_t)(uintptr_t)mOutBuffer,
+             mActiveTrackCnt);
+     result.append(buffer);
+     write(fd, result.string(), result.size());
+diff --git a/frameworks/av/services/audioflinger/AudioMixer.cpp b/frameworks/av/services/audioflinger/AudioMixer.cpp
+index 1e4049a..4a3ea92 100644
+--- a/frameworks/av/services/audioflinger/AudioMixer.cpp
++++ b/frameworks/av/services/audioflinger/AudioMixer.cpp
+@@ -409,7 +409,7 @@ void AudioMixer::setParameter(int name, int target, int param, void *value)
+     ALOG_ASSERT(uint32_t(name) < MAX_NUM_TRACKS, "bad track name %d", name);
+     track_t& track = mState.tracks[name];
+ 
+-    int valueInt = (int)value;
++    int valueInt = (int)(intptr_t)value;
+     int32_t *valueBuf = (int32_t *)value;
+ 
+     switch (target) {
+@@ -417,7 +417,7 @@ void AudioMixer::setParameter(int name, int target, int param, void *value)
+     case TRACK:
+         switch (param) {
+         case CHANNEL_MASK: {
+-            audio_channel_mask_t mask = (audio_channel_mask_t) value;
++            audio_channel_mask_t mask = (audio_channel_mask_t)(intptr_t) value;
+             if (track.channelMask != mask) {
+                 uint32_t channelCount = popcount(mask);
+                 ALOG_ASSERT((channelCount <= MAX_NUM_CHANNELS_TO_DOWNMIX) && channelCount);
+diff --git a/frameworks/av/services/audioflinger/FastMixer.cpp b/frameworks/av/services/audioflinger/FastMixer.cpp
+index 3c8a256..d864eee 100644
+--- a/frameworks/av/services/audioflinger/FastMixer.cpp
++++ b/frameworks/av/services/audioflinger/FastMixer.cpp
+@@ -17,7 +17,8 @@
+ #define LOG_TAG "FastMixer"
+ //#define LOG_NDEBUG 0
+ 
+-#include <sys/atomics.h>
++#include <sys/syscall.h>
++#include <unistd.h>
+ #include <time.h>
+ #include <utils/Log.h>
+ #include <utils/Trace.h>
+@@ -155,7 +156,7 @@ bool FastMixer::threadLoop()
+                 ALOG_ASSERT(coldFutexAddr != NULL);
+                 int32_t old = android_atomic_dec(coldFutexAddr);
+                 if (old <= 0) {
+-                    __futex_syscall4(coldFutexAddr, FUTEX_WAIT_PRIVATE, old - 1, NULL);
++                    syscall(__NR_futex, coldFutexAddr, FUTEX_WAIT_PRIVATE, old - 1, NULL);
+                 }
+                 // This may be overly conservative; there could be times that the normal mixer
+                 // requests such a brief cold idle that it doesn't require resetting this flag.
+@@ -292,10 +293,10 @@ bool FastMixer::threadLoop()
+                         // newly allocated track names default to full scale volume
+                         if (fastTrack->mSampleRate != 0 && fastTrack->mSampleRate != sampleRate) {
+                             mixer->setParameter(name, AudioMixer::RESAMPLE,
+-                                    AudioMixer::SAMPLE_RATE, (void*) fastTrack->mSampleRate);
++                                    AudioMixer::SAMPLE_RATE, (void*)(intptr_t) fastTrack->mSampleRate);
+                         }
+                         mixer->setParameter(name, AudioMixer::TRACK, AudioMixer::CHANNEL_MASK,
+-                                (void *) fastTrack->mChannelMask);
++                                (void *)(intptr_t) fastTrack->mChannelMask);
+                         mixer->enable(name);
+                     }
+                     generations[i] = fastTrack->mGeneration;
+@@ -324,13 +325,13 @@ bool FastMixer::threadLoop()
+                             if (fastTrack->mSampleRate != 0 &&
+                                     fastTrack->mSampleRate != sampleRate) {
+                                 mixer->setParameter(name, AudioMixer::RESAMPLE,
+-                                        AudioMixer::SAMPLE_RATE, (void*) fastTrack->mSampleRate);
++                                        AudioMixer::SAMPLE_RATE, (void*)(intptr_t) fastTrack->mSampleRate);
+                             } else {
+                                 mixer->setParameter(name, AudioMixer::RESAMPLE,
+                                         AudioMixer::REMOVE, NULL);
+                             }
+                             mixer->setParameter(name, AudioMixer::TRACK, AudioMixer::CHANNEL_MASK,
+-                                    (void *) fastTrack->mChannelMask);
++                                    (void *)(intptr_t) fastTrack->mChannelMask);
+                             // already enabled
+                         }
+                         generations[i] = fastTrack->mGeneration;
+@@ -362,9 +363,9 @@ bool FastMixer::threadLoop()
+                 if (fastTrack->mVolumeProvider != NULL) {
+                     uint32_t vlr = fastTrack->mVolumeProvider->getVolumeLR();
+                     mixer->setParameter(name, AudioMixer::VOLUME, AudioMixer::VOLUME0,
+-                            (void *)(vlr & 0xFFFF));
++                            (void *)(intptr_t)(vlr & 0xFFFF));
+                     mixer->setParameter(name, AudioMixer::VOLUME, AudioMixer::VOLUME1,
+-                            (void *)(vlr >> 16));
++                            (void *)(intptr_t)(vlr >> 16));
+                 }
+                 // FIXME The current implementation of framesReady() for fast tracks
+                 // takes a tryLock, which can block
+diff --git a/frameworks/av/services/audioflinger/StateQueue.cpp b/frameworks/av/services/audioflinger/StateQueue.cpp
+index 3e891a5..52a4345 100644
+--- a/frameworks/av/services/audioflinger/StateQueue.cpp
++++ b/frameworks/av/services/audioflinger/StateQueue.cpp
+@@ -57,7 +57,7 @@ template<typename T> StateQueue<T>::~StateQueue()
+ 
+ template<typename T> const T* StateQueue<T>::poll()
+ {
+-    const T *next = (const T *) android_atomic_acquire_load((volatile int32_t *) &mNext);
++    const T *next = __atomic_load_n(&mNext, __ATOMIC_ACQUIRE);
+     if (next != mCurrent) {
+         mAck = next;    // no additional barrier needed
+         mCurrent = next;
+@@ -139,7 +139,7 @@ template<typename T> bool StateQueue<T>::push(StateQueue<T>::block_t block)
+         }
+ 
+         // publish
+-        android_atomic_release_store((int32_t) mMutating, (volatile int32_t *) &mNext);
++        __atomic_store_n(&mNext, mMutating, __ATOMIC_RELEASE);
+         mExpecting = mMutating;
+ 
+         // copy with circular wraparound
+diff --git a/system/netd/logwrapper.c b/system/netd/logwrapper.c
+index e84ae89..c514d3d 100644
+--- a/system/netd/logwrapper.c
++++ b/system/netd/logwrapper.c
+@@ -220,11 +220,11 @@ int fork_and_execve(const char* filename, char* argv[]) {
+         _exit(127);
+     }
+ 
+-    intsave = (sig_t)  bsd_signal(SIGINT, SIG_IGN);
+-    quitsave = (sig_t) bsd_signal(SIGQUIT, SIG_IGN);
++    intsave = (sig_t)  signal(SIGINT, SIG_IGN);
++    quitsave = (sig_t) signal(SIGQUIT, SIG_IGN);
+     pid = waitpid(pid, (int *)&pstat, 0);
+     sigprocmask(SIG_SETMASK, &omask, NULL);
+-    (void)bsd_signal(SIGINT, intsave);
+-    (void)bsd_signal(SIGQUIT, quitsave);
++    (void)signal(SIGINT, intsave);
++    (void)signal(SIGQUIT, quitsave);
+     return (pid == -1 ? -1 : pstat);
+ }

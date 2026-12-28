@@ -32,8 +32,24 @@ command-line method, run `tests/webviewtest` on the phone, check the linker need
 as a normal app update over the image's provider (`adb install -r`); uninstalling it returns to the image's copy. An
 APK signed with any other key is refused (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
 
-**The simulator cannot run it as built:** its software GL is ES 1 only and Chromium 153 crashes in its GPU thread
-(`--disable-gpu` does not help); it needs `scripts/gvm-glhost`.
+**Tested on the phone (r169 + bind mounts, 2026-12-28).** Three apps switched on (CanIWebView, Mather, the test app)
+mapped the Chromium 153 library, the unchosen one did not; choice and list survived a reboot; setting the property as
+an app's uid is refused. Ac253/Ac239/TenHub self-tests 10/10.
+
+| same app | old | modern |
+|---|---|---|
+| `tests/webviewtest`, PSS | 18 MB | 47 MB |
+| Deine Rechte (`ch.gassenarbeit.bern.your.rights`) | white page, 31 MB | the text shows, 72 MB |
+
+**LibreTube with its switch on** (five openings, no tricks): videos played; in one of them (Sintel, second opening) it
+made a Chromium 153 WebView, and that opening ended in ExoPlayer "Source error". The same video then played with the
+switch off, and again with it on, both times without any WebView. So the engine is loaded when LibreTube asks for it, but
+nothing shows whether YouTube's check passed there, or that the error came from it.
+
+**The simulator cannot run it** (2026-12-28): its software GL is ES 1 only and Chromium 153 crashes in its GPU thread
+(`--disable-gpu` does not help), and with `androidboot.jbr_gl=host` SurfaceFlinger segfaults in `libEGL_emulation` (also
+in the plain `artifacts/qemu_art` image). The corpus with "modern for all" was therefore not run here; the arm64 run of
+section 0 (327 of 375 against 305) is the latest one. Page, compile, update and other-key refusal were tested there.
 
 ## 0. Modern WebView proven on arm64; a ready ARMv7 library exists (AC250, 2026-12-27)
 
@@ -148,8 +164,7 @@ of 2012 has no such wall either and 14 years of unfixed holes, so for web pages 
 the safer one, as long as somebody keeps updating it.
 
 #### Recommendation (2026-12-28)
-**Ship it in the image, off by default, and let the owner choose apps in Settings > Unimalade** (per-app list: not
-written; `WebViewFactory` today only knows on or off). Reasons on 1 GB: a trivial page costs 35-50 MB more and starts
+**Ship it in the image, off by default, and let the owner choose apps in Settings > Unimalade** (done: section 0a). Reasons on 1 GB: a trivial page costs 35-50 MB more and starts
 2 to 4 times slower, and many apps hold a WebView only for a licence page or an advert. A global switch can ship first.
 Make it the default for all apps only after a 32-bit corpus run with it on and some weeks of daily use.
 
