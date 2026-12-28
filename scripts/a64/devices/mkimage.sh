@@ -61,6 +61,8 @@ for f in /o/fixlib/*.apk; do [ ! -f $f ] || { cp $f system/app/; chmod 644 syste
 if [ -f /o/fixlib/bin/keystore ]; then
   cp /o/fixlib/bin/keystore system/bin/; mkdir -p system/lib/hw; cp /o/fixlib/hw/*.so system/lib/hw/; chmod 755 system/bin/keystore; chmod 644 system/lib/hw/keystore.default.so
 fi
+for f in /o/fixlib/framework/*.jar; do [ ! -f $f ] || cp $f system/framework/; done   # then delete BOOTIMG and compile it again
+[ ! -d /o/fixlib/soundfx ] || { mkdir -p system/lib/soundfx; cp /o/fixlib/soundfx/*.so system/lib/soundfx/; chmod 755 system/lib/soundfx; chmod 644 system/lib/soundfx/*; }
 # a base built before rom/image/framework.rc had the key store
 grep -q '^service keystore' init.rc || [ ! -f system/bin/keystore ] || printf '\non init\n    mkdir /data/misc/keystore 0700 keystore keystore\n\nservice keystore /system/bin/keystore /data/misc/keystore\n    class core\n    user keystore\n    group keystore drmrpc\n    socket keystore stream 666\n' >>init.rc
 # no disk: /data lives in RAM; SurfaceFlinger and adbd wait for devsetup.sh and gadget.sh
@@ -115,7 +117,15 @@ fi
 sed -i '/^service m2test /,/^$/{/^    console$/d}' init.rc
 sed -i -e "s/^ro.sf.lcd_density=.*/ro.sf.lcd_density=$DPI/" -e '/^service.adb.tcp.port=/d' default.prop
 sed -i '/^mesa.android.no.kms.swrast=/d' system/build.prop
-echo qemu.hw.mainkeys=0 >>system/build.prop
+if [ $DEV = j7 ]; then
+  # real keys, so no navigation bar on screen: Back and Recents (sec_touchkey) beside Home. No Menu key among them:
+  # apps keep their overflow button, holding Recents is Menu (ro.jbr.nomenukey). Key lights: lights.jbrj7 (rom/tree).
+  cp /s/j7-touchkey.kl system/usr/keylayout/sec_touchkey.kl; chmod 644 system/usr/keylayout/sec_touchkey.kl
+  [ ! -f system/lib/hw/lights.jbrj7.so ] || { mv system/lib/hw/lights.jbrj7.so system/lib/hw/lights.default.so; chmod 644 system/lib/hw/lights.default.so; }
+  printf 'qemu.hw.mainkeys=1\nro.jbr.nomenukey=1\n' >>system/build.prop
+else
+  echo qemu.hw.mainkeys=0 >>system/build.prop
+fi
 chmod 755 *.sh
 find . | cpio -o -H newc -R 0:0 --quiet | gzip -9 >/o/rootfs.cpio.gz
 # stage 1

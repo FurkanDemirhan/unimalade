@@ -30,7 +30,7 @@
 | Google uygulamaları | yok; Google hizmetlerinin bir kısmının yerini microG alır |
 
 ## Uygulamam çalışır mı?
-375 deneme uygulamasından 324'ü testimizde açılıyor. "Açılıyor" demek, her özelliği çalışıyor demek değildir. Android 10 veya daha eskisini isteyen uygulamaların çoğu açılır;
+375 deneme uygulamasından 322'si testimizde açılıyor. "Açılıyor" demek, her özelliği çalışıyor demek değildir. Android 10 veya daha eskisini isteyen uygulamaların çoğu açılır;
 Android 11 veya daha yenisini isteyenler kurulamaz. Açılanlar arasında resmi Mastodon uygulaması, Tusky, F-Droid ve Aurora Store var. Telefonda 1 GB bellek olduğu için büyük uygulamalar yavaştır.
 Banka uygulamaları ve kopya korumalı oyunlar genellikle çalışmayı reddeder.
 

@@ -1,29 +1,41 @@
-**JB-Reborn is now called Unimalade** (universal + marmalade). Android 4.2.2 with the ART runtime that runs many apps made for Android 5 to 10.
+**The first release you can install without building anything.** Android 4.2.2 with the ART runtime, for the **Samsung Galaxy S III Mini Value Edition (GT-I8200Q)**. It runs many apps made for Android 5 to 10.
 
-This is a **source release**: no ready images, and no files from Samsung. How to build: `docs/BUILD-ART-IMAGE.md`; other devices: `docs/PORTING.md`.
+### Install
+Guide: **[English](https://github.com/FurkanDemirhan/unimalade/blob/main/wiki/Install.md)** · **[Türkçe](https://github.com/FurkanDemirhan/unimalade/blob/main/wiki/Kurulum.md)**
 
-### New since 2026-12-18
-**Phone (Samsung GT-I8200, 1 GB RAM)**
-- **Windows** (off by default): split screen with a divider, free windows with a title bar, a taskbar for large screens.
-- **A web engine of today** (Cromite 153) for the apps you choose, beside the WebKit of 2012. Optional; it needs 30 to 50 MB more memory per app and has no sandbox for web pages.
-- **"Ten"**, a second look beside Holo: the design of Android 10, light and dark.
-- **Apps stay open:** 12 instead of 4 in our test. Going back to Aurora Store takes 0.4 s instead of 2.7 s, and it uses 55 MB in the background instead of 91 MB.
-- Current video players work better: changing the video surface (full screen), and decoding to a surface.
-- More than 25 small differences to Android 10 that crashed apps are fixed.
-- Security: sizes of graphics buffers from other processes are checked (CVE-2015-1474, CVE-2015-1528); forged certificate chains are refused ("Fake ID").
+| File | What it is |
+|---|---|
+| `unimalade-recovery-v3.tar` | The recovery, for Odin or Heimdall. Install it first |
+| `unimalade-installer-r174.zip` | The system. Copy it to the SD card or the internal storage, do not unpack it |
 
-**64-bit and PC (experimental)**
-- arm64 and x86_64 builds on kernels 3.18, Linux 7.4 and Google's GKI 5.15 to 6.18, with 4 and 16 KB pages, and free Mesa graphics.
-- An image that starts a PC from a USB stick. It reached the home screen on a first real laptop (Intel N4020), but **very slowly**: that image draws everything with the processor. Graphics drivers are the next step.
+- **There are no Samsung files in it.** The installer takes them from the Samsung software on your phone, so do not delete that before.
+- Needs firmware **I8200QJVUAOI1** on the phone, or its `CODE_` file on the SD card.
+- Tried twice on a real GT-I8200Q, from Samsung's software: with an SD card and without one.
+
+### Please read before you start
+- **You do this at your own risk. It deletes all apps and settings.** Make the EFS backup that the guide shows: it holds your IMEI.
+- **Calls, SMS and mobile data were never tested with a SIM card.** Do not use a phone you need.
+- Vibration does not work on our test phone. GPS was not tested outside.
+- It is a test build: its system apps are signed with public test keys, and a computer you allow for USB debugging gets full access. Not for banking or work.
+- Only for the GT-I8200Q. **Not** for the GT-I8190.
+
+### New since r170
+- **Installer and recovery, for everybody.** The recovery makes a backup of your IMEI and can no longer erase your photos with one tap.
+- Apps that use one of 22 functions no longer crash; Android 10 offers them, and they were hidden here.
+- Very large pictures no longer crash an app when memory is short.
+- A crash when searching for devices in the network (KDE Connect) is fixed.
+- Official firmware on the SD card can be read by the installer.
 
 ### State (source commit @SHA@)
-- Image r170 on the phone: 10,831 self-test checks pass. One check stopped because of a mistake in the test itself; it is fixed.
-- 322 of 375 open-source apps start cleanly in the emulator (r169).
-- The sources already hold 8 more fixes (AC255) that have only been tested in the emulator.
+- On the phone: 10,850 self-test checks pass, none fails.
+- 322 of 375 open-source apps open in the emulator (321 to 325 in the last ten versions, a few apps are unreliable there). Mastodon, Tusky, an e-book reader and KDE Connect were also opened on the phone.
+- Known: the Bluetooth service can crash once at the first start; it restarts by itself.
 
-### Files
-- `jbr-patches-*.tar.gz`: our commits for every AOSP project, the overlay and the kernel patches
-- `aosp-art.diff.xz`: the ART tree as a diff against the patched AOSP 4.2.2
-- `jbr-default-manifest.xml`, `jbr-local-manifest.xml`: manifests for `repo`
+### Source code and licences
+- `jbr-patches-*.tar.gz`: our patches for every AOSP project, the overlay and the kernel patches; also the source of the recovery's busybox (GPL-2.0)
+- `aosp-art.diff.xz`: the ART tree as a diff (also holds a few changes made after r174 for the Galaxy J7, not tested on this phone); `jbr-default-manifest.xml`, `jbr-local-manifest.xml`: manifests for `repo`
+- Kernel 3.4.113 (GPL-2.0): [source](https://github.com/FurkanDemirhan/android_kernel_samsung_goldenve3g)
+- Apps by others in the image, unchanged unless noted: [F-Droid](https://gitlab.com/fdroid/fdroidclient) 2.0.3 and [Aurora Store](https://gitlab.com/AuroraOSS/AuroraStore) 4.8.4 and [BCR](https://github.com/chenxiaolong/BCR) 3.12 (GPL-3.0), [microG](https://github.com/microg/GmsCore) 0.3.18 (Apache-2.0), the web engine of [Cromite](https://github.com/uazo/cromite) 153.0.8010.37 (GPL-3.0, repackaged by `scripts/webview/package.sh`). All licence texts: Settings, About phone, Legal information
+- `SHA256SUMS`: checksums of all files
 
-This is a hobby project for old devices. Back up your phone, EFS included, before you flash anything.
+Found a bug? Please use the [forms](https://github.com/FurkanDemirhan/unimalade/issues/new/choose), and never post your IMEI. This is a hobby project, not affiliated with Google or Samsung.

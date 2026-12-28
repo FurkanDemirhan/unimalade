@@ -1,0 +1,68 @@
+[
+ {
+  "pkg": "app.seeneva.reader",
+  "minSdk": 16,
+  "targetSdk": 33,
+  "apk": "app.seeneva.reader_4.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.96,
+  "data_free_mb": 4096,
+  "secs": 25
+ },
+ {
+  "pkg": "org.joinmastodon.android",
+  "minSdk": 23,
+  "targetSdk": 37,
+  "apk": "org.joinmastodon.android_199.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.96,
+  "data_free_mb": 4096,
+  "secs": 17
+ },
+ {
+  "pkg": "org.kde.kdeconnect_tp",
+  "minSdk": 23,
+  "targetSdk": 37,
+  "apk": "org.kde.kdeconnect_tp_13703.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.96,
+  "data_free_mb": 4096,
+  "secs": 14
+ },
+ {
+  "pkg": "com.keylesspalace.tusky",
+  "minSdk": 24,
+  "targetSdk": 36,
+  "apk": "com.keylesspalace.tusky_145.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.93,
+  "data_free_mb": 4096,
+  "secs": 18
+ },
+ {
+  "pkg": "io.github.fseixaspt.psyjournal",
+  "minSdk": 26,
+  "targetSdk": 36,
+  "apk": "io.github.fseixaspt.psyjournal_66.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": false,
+  "focus": "null",
+  "nonblack": 0.0,
+  "data_free_mb": 4096,
+  "secs": 13
+ }
+]

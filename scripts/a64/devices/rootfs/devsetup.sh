@@ -8,6 +8,10 @@ echo unimalade >/sys/power/wake_lock 2>/dev/null   # no suspend: nothing here ca
 # system_server drives these (no vendor init.rc chowns them here). Without them libsuspend 4.2.2 finds no back end, counts itself
 # as set up anyway and the first screen-off calls through a null pointer: system_server dies. The wake lock still holds.
 $b chown 1000:1000 /sys/power/autosleep /sys/power/wakeup_count /sys/power/state 2>/dev/null
+# the J7's touch key lights and vibrator, for system_server
+for f in /sys/class/sec/sec_touchkey/brightness /sys/class/timed_output/vibrator/enable; do
+  [ ! -e $f ] || $b chown 1000:1000 $f
+done
 # data counting (Android kernels), as AOSP's init.rc: system_server (net_bw_acct) sets the counter sets, apps read their tags
 $b chown 0:3007 /proc/net/xt_qtaguid/ctrl 2>/dev/null; $b chown 0:3006 /proc/net/xt_qtaguid/stats 2>/dev/null
 $b chmod 644 /dev/xt_qtaguid 2>/dev/null

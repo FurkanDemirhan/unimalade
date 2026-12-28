@@ -1,0 +1,41 @@
+[
+ {
+  "pkg": "org.mattvchandler.a2050",
+  "minSdk": 19,
+  "targetSdk": 33,
+  "apk": "org.mattvchandler.a2050_190010010.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.96,
+  "data_free_mb": 4096,
+  "secs": 13
+ },
+ {
+  "pkg": "app.organicmaps",
+  "minSdk": 21,
+  "targetSdk": 36,
+  "apk": "app.organicmaps_26111139.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.96,
+  "data_free_mb": 4096,
+  "secs": 36
+ },
+ {
+  "pkg": "org.solovyev.android.calculator",
+  "minSdk": 21,
+  "targetSdk": 33,
+  "apk": "org.solovyev.android.calculator_161.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.96,
+  "data_free_mb": 4096,
+  "secs": 13
+ }
+]

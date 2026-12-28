@@ -32,4 +32,26 @@
   /* the stubs' AHardwareBuffer (the ROM libraries have none) */
   AHardwareBuffer_acquire; AHardwareBuffer_allocate; AHardwareBuffer_describe; AHardwareBuffer_isSupported;
   AHardwareBuffer_lock; AHardwareBuffer_lockPlanes; AHardwareBuffer_release; AHardwareBuffer_unlock;
+  /* the browser app (ChromePublic): the stubs' surface control, used only at SDK 29, and one system call 5.1 has no name for */
+  process_vm_readv;
+  ASurfaceControl_create;
+  ASurfaceControl_createFromWindow;
+  ASurfaceControl_release;
+  ASurfaceTransactionStats_getASurfaceControls;
+  ASurfaceTransactionStats_getPreviousReleaseFenceFd;
+  ASurfaceTransactionStats_releaseASurfaceControls;
+  ASurfaceTransaction_apply;
+  ASurfaceTransaction_create;
+  ASurfaceTransaction_delete;
+  ASurfaceTransaction_reparent;
+  ASurfaceTransaction_setBuffer;
+  ASurfaceTransaction_setBufferAlpha;
+  ASurfaceTransaction_setBufferDataSpace;
+  ASurfaceTransaction_setBufferTransparency;
+  ASurfaceTransaction_setDamageRegion;
+  ASurfaceTransaction_setDesiredPresentTime;
+  ASurfaceTransaction_setGeometry;
+  ASurfaceTransaction_setOnComplete;
+  ASurfaceTransaction_setVisibility;
+  ASurfaceTransaction_setZOrder;
 local: *; };

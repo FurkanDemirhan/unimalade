@@ -1029,3 +1029,12 @@ What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `jav
 | keystore on arm64: `narrowing conversion` errors | `char` command codes and `size_t` into byte arrays; C++11 in gcc 4.9 | `-Wno-narrowing` for `keystore` and `libkeystore_client` (`hand-native.py`); goals and `framework.rc` service added |
 | `uiautomator: not found` on the J7 | the images have `uiautomator.jar` but not the script | `phone_ops.py` calls `app_process` |
 | `am start <package>`: "unable to resolve" for Browser, F-Droid | launcher filters have no category `DEFAULT` | `phone_ops.py` takes the component from `dumpsys package` |
+| J7: overflow buttons gone or software keys shown | real keys without Menu had no description | `ro.jbr.nomenukey`, key layout for `sec_touchkey` (`DEVICES-MAINLINE.md` 1.0.5) |
+| Pico TTS on arm64: stack overwrite in `pico_initialize` | `picoos_uint32 *` passed as `size_t *` (`picoapi.c`) | local of the right type |
+| Pico: SIGSEGV in `picoos_deallocate` at engine shutdown | upstream off-by-one: `mel_2_lin_lookup` clears `FFTSIZE+1` words of an `FFTSIZE` buffer; on 32 bit it zeroes the next cell's size silently, on LP64 it leaves half a negative size | one word more for `int_vec28` (found with ASan and poisoned cell headers) |
+| Pico service would crash on arm64 | `SynthProxy` kept a native pointer in a Java `int` | `long`, JNI signatures with `J` |
+| Equalizer: `mediaserver` SIGSEGV in `LVM_GetInstanceHandle` | LVM types its 32-bit words `long` and keeps addresses in them | `int`/`unsigned`, `uintptr_t` for addresses |
+| effects: 8 bytes written into `effect_param_t.vsize` | `(size_t *)&p->vsize` in both LVM wrappers | a local `size_t` |
+| J7: a start ended in TWRP after 20 minutes, software drawing afterwards | a changed boot class jar with a stored boot image: `dex2oat` cannot write the read-only `/system`; the guard was never stopped | compile on the running system before any restart |
+| host `cp` inside a container gave a file of zeros from a mounted folder | virtiofs | `cat source > copy` |
+| Cromite (browser app) on arm64: five stops | `process_vm_readv` and 20 `ASurface*` not exported; theme drawables of `TextView` null; `eglGetProcAddress("eglGetDisplay")` a dead GL forwarder; more than 256 GL names; `bindIsolatedService` a stub | `docs/CROMITE.md` section 0b |

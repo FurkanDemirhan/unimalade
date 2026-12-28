@@ -308,6 +308,54 @@ which `mkimage.sh` lays over the base image (delete after the next base build). 
 tombstones) with `M4=m4-wififix`. **Not yet rebuilt:** other libraries that include `Errors.h` (`libandroid_runtime`,
 `libbinder`, ...) and `libnbaio`; a full build takes them (new `A` and `OUT_DIR`).
 
+### 1.0.5 Real keys, the missing apps (2026-12-28, later)
+
+**Keys.** `sec_touchkey` (BACK 158, recents 254) has a key layout (`devices/rootfs/j7-touchkey.kl`, both `VIRTUAL`, so the
+ROM's own vibration applies), `qemu.hw.mainkeys=1` (no navigation bar), and `ro.jbr.nomenukey=1`: apps keep the overflow
+button, holding recents sends Menu, a short press opens SystemUI's recents. Both behaviours are off without the property
+(the GT-I8200 is unchanged). Proof with `sendevent` on the real key device: screenshots of Calculator (three dots, its menu
+after a long press), `RecentsActivity` after a short press. Key lights: our small `lights.jbrj7` HAL (buttons only); the
+framework sets them to 255 on a key press and to 0 after 5 s (`dumpsys power`). `devsetup.sh` gives `system` the light and
+the vibrator file. **Nobody saw the light or felt the vibration.** No owner switch for the navigation bar: the ROM has none.
+
+**Apps added:** BackupRestoreConfirmation, SharedStorageBackup, Development (Dev Tools), SpeechRecorder, VpnDialogs,
+MusicFX (with the four effect libraries), PicoTts (with `libttspico`, `libttscompat`). APKs from the 32-bit build (mdpi
+only) except PicoTts's classes. Opened on the phone without a crash: SpeechRecorder, Dev Tools and seven of its pages,
+MusicFX's picker, Text-to-speech settings; VpnDialogs and the backup screens have no way in without a caller and were not
+opened. Dev Tools' entry "Google Login Service" crashes (class missing in AOSP's own sources, not fixed). Effects: all
+create and answer on the output mix, Equalizer has 5 bands and 10 presets. Pico: 115,712 bytes of speech from one
+sentence, three times, then shutdown (into memory: **nothing was played or heard**); "Listen to an example" says nothing
+when the phone's language has no Pico voice.
+
+**64-bit faults fixed for this** (`docs/BUILD-LOG.md`): Pico (two memory overwrites, a handle in an `int`), the LVM effect
+library (`long` as its "32-bit word", and a `size_t*` over a 4-byte field).
+
+**Left out, with the reason:**
+| app | reason |
+|---|---|
+| Phone, Mms, VoiceDialer, BCR | need a modem (calls, texts, call recording) |
+| WAPPushManager, DrmProvider | only receive WAP push messages (DrmProvider: DRM rights sent that way); no `drmserver` either |
+| JbrFm | FM radio |
+| LiveWallpapers, Galaxy4, HoloSpiral, MagicSmoke, NoiseField, PhaseBeam, VisualizationWallpapers | RenderScript. 4.2.2's LLVM has no AArch64 back end, so `librs`/`libbcc` cannot compile on the phone. It would take LLVM and RenderScript of a later Android (5.x): a project of its own |
+| VideoEditor | its JNI keeps a pointer in an `int` and its native libraries were never built for arm64 |
+| Camera | the app is in Gallery2; the camera needs Samsung's Android 11 HAL blobs. None here |
+
+**Trap (cost one unplanned visit to TWRP).** `/system` is read-only at a start and the boot image is stored in it. A changed
+boot class path jar **must be compiled on the running system** (`artifacts/scratch/a64/j7-apps/jar/put.sh`); else
+`test.sh` ends without HOME, and stage 1's 20-minute guard reboots to TWRP and leaves `/cache/unimalade-starting` (remove it
+there, then reboot) and `/data/jbr-gfx-trying` (software drawing until removed).
+
+**State left:** `SYSTEM` patched in place (originals in `artifacts/devices/j7/fixlib-orig/`, new files in `fixlib/`, which
+`mkimage.sh` lays over the base image; the boot image and `jars.sha256` in `bootimg/` are of these jars). `BOOT` unchanged.
+The boot class jars were made from the previous build's classes plus only today's changed ones
+(`j7-apps/jar/merge.sh`); **the next full build (`rom/java.sh`, `build.sh`) makes them from `aosp-art`: not done.**
+
+**Open: the last restart was not seen.** After the last jar change (framework and services, tried with a framework restart
+only) an `adb reboot` at about 20:57 was meant as the cold-start check. The phone did not appear on USB again in 24 minutes:
+not Android, not stage 1 (which shows at about 15 s and is unchanged), not TWRP. Cable out, phone off, or stuck before
+stage 1: not known. If it is stuck: Volume Down + Power until dark, then Volume Up + Home + Power (TWRP),
+`rm /cache/unimalade-starting`, Reboot > System; if it then ends in TWRP again, read `/cache/stage1.log`.
+
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.
 - **Our kernel goes into BOOT** (32 MB). Nothing else is written. The system stays in RAM (later SYSTEM/DATA).

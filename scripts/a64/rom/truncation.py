@@ -40,6 +40,8 @@ HARMLESS = [
     (r"libs/binder/(IPCThreadState|Parcel)\.cpp$", r"\(void\*\)err", "error code printed as a pointer"),
     (r"libagl/egl\.cpp$", r"\(EGLConfig\)i|\(void\*\)error", "config index, error code"),
     (r"system/core/init/logo\.c$", r"KD_GRAPHICS", "ioctl constant"),
+    # Pico: a validity mark made from the low bits of the address (set and checked the same way), and alignment
+    (r"external/svox/pico/lib/pico\w+\.c$", r"MAGIC_NUMBER|PICOOS_ALIGN_SIZE", "address bits as a magic number, alignment"),
     (r"system/core/adb/(transport_local|services)\.c$", r"cookie|port|arg\b|pid|atoi", "small integers (fd, port, pid) passed through void*"),
     (r"libpixelflinger/codeflinger/", r"CONTEXT_(ADDR_)?(LOAD|STORE)|GGL_OFFSETOF", "offset of a field in context_t"),
     (r"modules/gralloc/gralloc\.cpp$", r"hnd->offset = ", "offset inside the framebuffer"),

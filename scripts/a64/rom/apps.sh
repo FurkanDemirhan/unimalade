@@ -6,7 +6,7 @@ K=/work/apps/apks
 cp $K/framework-res.apk $F/
 for a in $T/system/app/*.apk; do [ ! -f $K/${a##*/} ] || cp $K/${a##*/} $a; done
 for a in Provision Gallery2 Music LatinIME OpenWnn PinyinIME Email Exchange2 DocumentsUI ExternalStorageProvider DownloadProviderUi \
-  SoundRecorder LiveWallpapersPicker PhotoTable BasicDreams QuickSearchBox; do cp $K/$a.apk $T/system/app/; done
+  SoundRecorder LiveWallpapersPicker PhotoTable BasicDreams QuickSearchBox BackupRestoreConfirmation Development SharedStorageBackup SpeechRecorder VpnDialogs MusicFX PicoTts; do cp $K/$a.apk $T/system/app/; done
 # F-Droid, Aurora Store and microG as the phone has them (original signatures; their libraries in /system/app-lib).
 # Not the phone's Aurora device profile: it says ARMv7.
 B=/w/aosp-art/vendor/jbr/apps

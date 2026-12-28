@@ -118,3 +118,13 @@ external/dhcpcd
 # the key store (Settings > Security asks it in onResume and dies without it)
 system/security/keystore
 system/security/softkeymaster
+
+# sound effects, Pico speech, the J7's touch key lights
+frameworks/av/media/libeffects/lvm/wrapper
+frameworks/av/media/libeffects/lvm/lib
+frameworks/av/media/libeffects/visualizer
+frameworks/av/media/libeffects/downmix
+external/svox/pico/compat/jni
+external/svox/pico/lib
+external/svox/pico/tts
+jbr-a64/lights

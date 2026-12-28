@@ -1,0 +1,46 @@
+--- a/frameworks/native/opengl/libs/EGL/eglApi.cpp
++++ b/frameworks/native/opengl/libs/EGL/eglApi.cpp
+@@ -718,7 +718,7 @@
+                     if (attr == EGL_CONTEXT_CLIENT_VERSION) {
+                         if (value == 1) {
+                             version = egl_connection_t::GLESv1_INDEX;
+-                        } else if (value == 2) {
++                        } else if (value >= 2) {   // jbr: ES 3 goes through the ES 2 table (Android 4.3+)
+                             version = egl_connection_t::GLESv2_INDEX;
+                         }
+                     }
+@@ -747,6 +747,7 @@
+             EGLint error = cnx->egl.eglGetError();
+             ALOGE("eglCreateContext(%p, %p, %p, %p) returned EGL_NO_CONTEXT, error %#x",
+                     dpy, config, share_list, attrib_list, error);
++            for (const EGLint* a = attrib_list; a && *a != EGL_NONE; a += 2) ALOGE("  attribute %#x = %#x", a[0], a[1]);
+             return setError(error, EGL_NO_CONTEXT);
+         }
+     }
+@@ -996,6 +997,14 @@
+     __eglMustCastToProperFunctionPointerType addr;
+     addr = findProcAddress(procname, sExtentionMap, NELEM(sExtentionMap));
+     if (addr) return addr;
++
++    // jbr: Android 10 answers the core EGL names with the loader's own functions (Chromium's ANGLE asks for eglGetDisplay).
++    // The path below made a GL forwarder for them, which answers 0 without a current context.
++    if (!strncmp(procname, "egl", 3)) {
++        void* self = dlopen("libEGL.so", RTLD_NOW);
++        void* f = self ? dlsym(self, procname) : NULL;
++        if (f) return reinterpret_cast<__eglMustCastToProperFunctionPointerType>(f);
++    }
+ 
+     // jbr [G1]: an app chosen for ES 3 gets libGLESv3's functions (core ES 3.0 names are unknown to the driver)
+     if (jbrGles3Enabled() && !strncmp(procname, "gl", 2)) {
+@@ -1063,6 +1072,11 @@
+             }
+         }
+ 
++        // jbr: a browser asks for every GL function by name (more than 256). There is one driver, so its own pointer is right.
++        if (!addr && slot >= MAX_NUMBER_OF_GL_EXTENSIONS && gEGLImpl.dso && gEGLImpl.egl.eglGetProcAddress) {
++            addr = gEGLImpl.egl.eglGetProcAddress(procname);
++        }
++
+     pthread_mutex_unlock(&sExtensionMapMutex);
+     return addr;
+ }

@@ -2,8 +2,7 @@
 
 *[Türkçe](Kurulum)*
 
-> **Status, 28 December 2026: the installer files are not released yet.** The installer passes its test in a simulation, the last test on a real phone is
-> still open. When it has passed, the files appear on the [release page](https://github.com/FurkanDemirhan/unimalade/releases). Until then this page shows how it will work.
+> **Download:** [release r174](https://github.com/FurkanDemirhan/unimalade/releases/tag/v2026.12.28-r174), 28 December 2026. Installed twice on a real GT-I8200Q from Samsung's software, with an SD card and without one.
 
 **Read first**
 - You do this at your own risk. Something can go wrong, and you may lose the warranty.
@@ -23,7 +22,7 @@ From the release page:
 | File | What it is |
 |---|---|
 | `unimalade-recovery-v3.tar` | The recovery: a small menu that installs the system |
-| `unimalade-installer-rNNN.zip` | The system itself |
+| `unimalade-installer-r174.zip` | The system itself |
 
 You do **not** have to look for Samsung's drivers. We may not share them, so the installer takes them from the software that is on your phone now.
 **So do not delete the system before you install.**
@@ -37,7 +36,7 @@ Look at Settings, About phone, **Build number**: the part after the dot. (The ba
 If you do not know, go on. The installer checks every file **before** it changes the system, and stops if one is missing.
 
 ## 2. Prepare
-1. Copy `unimalade-installer-rNNN.zip` to the SD card. Do not unpack it.
+1. Copy `unimalade-installer-r174.zip` to the SD card. Do not unpack it.
 2. Put the card into the phone.
 
 ## 3. Install the recovery

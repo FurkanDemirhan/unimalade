@@ -10,7 +10,7 @@ if ! docker volume inspect jbr-apps-o32 >/dev/null 2>&1; then
   docker volume create --driver local --opt type=overlay --opt device=overlay \
     --opt o=lowerdir=$V/jbr-out-art/_data,upperdir=$V/jbr-a64/_data/apps/o32/up,workdir=$V/jbr-a64/_data/apps/o32/wd jbr-apps-o32 >/dev/null || exit 1
 fi
-M="framework-res Gallery2 Music LatinIME OpenWnn PinyinIME Email Exchange2 DocumentsUI ExternalStorageProvider DownloadProviderUi SoundRecorder LiveWallpapers LiveWallpapersPicker Galaxy4 HoloSpiralWallpaper MagicSmokeWallpapers NoiseField PhaseBeam VisualizationWallpapers PhotoTable BasicDreams MusicFX QuickSearchBox Provision PicoTts Calculator Calendar Contacts DeskClock Launcher2 Settings SystemUI HTMLViewer CertInstaller PackageInstaller DownloadProvider"
+M="framework-res BackupRestoreConfirmation Development SharedStorageBackup SpeechRecorder VpnDialogs Gallery2 Music LatinIME OpenWnn PinyinIME Email Exchange2 DocumentsUI ExternalStorageProvider DownloadProviderUi SoundRecorder LiveWallpapers LiveWallpapersPicker Galaxy4 HoloSpiralWallpaper MagicSmokeWallpapers NoiseField PhaseBeam VisualizationWallpapers PhotoTable BasicDreams MusicFX QuickSearchBox Provision PicoTts Calculator Calendar Contacts DeskClock Launcher2 Settings SystemUI HTMLViewer CertInstaller PackageInstaller DownloadProvider"
 [ -n "$COLLECT_ONLY" ] || docker run --rm --platform linux/amd64 --name jbr-apps-apks --ulimit core=0 --cpus ${J:-2} \
   -v "$R/aosp-art:/work/src:ro" -v jbr-apps-o32:/work/src/out -v "$R/ref:/work/ref:ro" -v "$R/patches:/work/patches:ro" \
   -v "$R/scripts:/work/scripts:ro" -v "$R/kernel:/work/kernel:ro" -v "$R/tools/j1:/opt/j1:ro" -e M="$M" jbr-builder sh -c '

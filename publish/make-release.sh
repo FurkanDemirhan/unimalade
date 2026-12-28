@@ -1,12 +1,14 @@
 #!/bin/bash
 # Make a GitHub release like v2026.12.09: patches tarball (patches + overlay + kernel-patches), aosp-art.diff.xz, the two manifests.
 #   usage: RELNOTE_IMAGE=r170 GH_TOKEN=<token> publish/make-release.sh [--dry-run]   (text: publish/release-notes.md, @SHA@ = commit)     run publish/update-github.sh first (the tag points at main)
-# Everything is scrubbed like update-github.sh (serial, local user, e-mail). No blobs, no images. Token only in curl headers.
+#   TAGX=-r174: added to the tag, for a second release on one day
+#   BIN=dir: also uploads the files of that folder as they are (installer zip, recovery tar), with a SHA256SUMS over all assets
+# Everything is scrubbed like update-github.sh (serial, local user, e-mail). No blobs. Token only in curl headers.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . artifacts/private.env   # P_SERIAL, P_USER, P_MAIL_RE: private values, git-ignored; without the file nothing is published
-OWNER=FurkanDemirhan; REPO=unimalade; D=$(date +%Y-%m-%d); TAG="v${D//-/.}"; DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
-NAME="Unimalade $D (${RELNOTE_IMAGE:?set RELNOTE_IMAGE, for example r170} sources)"
+OWNER=FurkanDemirhan; REPO=unimalade; D=$(date +%Y-%m-%d); TAG="v${D//-/.}${TAGX:-}"; DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
+NAME="Unimalade $D (${RELNOTE_IMAGE:?set RELNOTE_IMAGE, for example r170}$([ -n "${BIN:-}" ] && echo ", with installer" || echo " sources"))"
 W=$(mktemp -d /private/tmp/jbr-release.XXXXXX)
 SHA=$(git rev-parse HEAD); mkdir "$W/src"; git archive "$SHA" | tar -x -C "$W/src"
 scrub() { perl -pi -e 's/\Q$ENV{P_SERIAL}\E/<DEVICE_SERIAL>/g; s/\Q$ENV{P_USER}\E/user/g; s/$ENV{P_MAIL_RE}/noreply\@users.noreply.github.com/gi' "$@"; }
@@ -21,6 +23,8 @@ for pat in "$P_SERIAL_PART" "$P_USER" "$P_MAIL_RE" 'gh[pousr]_[A-Za-z0-9]{30}' '
   n=$({ tar -xzOf "$A/jbr-patches-$D.tar.gz" | grep -a${i}Ec "$pat" || true; }); m=$({ grep -a${i}Ec "$pat" "$W/art.diff" || true; })
   echo "   ${pat:0:3}...${#pat}: tarball $n, diff $m"; [ "$n" != 0 ] || [ "$m" != 0 ] && bad=1
 done
+if [ -n "${BIN:-}" ]; then cp "$BIN"/* "$A/"; fi
+(cd "$A" && shasum -a 256 * > /tmp/jbr-sums && mv /tmp/jbr-sums SHA256SUMS)
 ls -l "$A" | awk 'NR>1 {printf "   %-34s %.1f MB\n", $9, $5/1048576}'
 [ $bad = 0 ] || { echo "STOP: secret-like text in the assets"; exit 3; }
 BODY=$(sed "s/@SHA@/${SHA:0:7}/" publish/release-notes.md)
@@ -33,6 +37,6 @@ REL=$(api -X POST "https://api.github.com/repos/$OWNER/$REPO/releases" -d "$JSON
 ID=$(printf '%s' "$REL" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
 echo "created release $TAG (id $ID)"
 for f in "$A"/*; do
-  api -X POST -H "Content-Type: application/octet-stream" --data-binary @"$f" "https://uploads.github.com/repos/$OWNER/$REPO/releases/$ID/assets?name=$(basename "$f")" | python3 -c "import sys,json; d=json.load(sys.stdin); print('   uploaded', d.get('name'), d.get('size'))"
+  api -X POST -H "Content-Type: application/octet-stream" -T "$f" "https://uploads.github.com/repos/$OWNER/$REPO/releases/$ID/assets?name=$(basename "$f")" | python3 -c "import sys,json; d=json.load(sys.stdin); print('   uploaded', d.get('name'), d.get('size'))"
 done
 echo "done: https://github.com/$OWNER/$REPO/releases/tag/$TAG"

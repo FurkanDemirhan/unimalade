@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <sys/syscall.h>
+#include <sys/uio.h>
 #include <unistd.h>
 #include <sys/system_properties.h>
 
@@ -45,3 +46,8 @@ int posix_madvise(void* address, size_t size, int advice) {
 /* shortcut: no child processes through posix_spawn (only Chromium's crash handler would ask); it gets "not implemented" */
 int posix_spawn(void) { return ENOSYS; }
 int posix_spawnp(void) { return ENOSYS; }
+
+ssize_t process_vm_readv(pid_t pid, const struct iovec* local, unsigned long nlocal, const struct iovec* remote,
+        unsigned long nremote, unsigned long flags) {
+    return syscall(__NR_process_vm_readv, pid, local, nlocal, remote, nremote, flags);
+}

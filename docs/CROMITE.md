@@ -51,6 +51,58 @@ nothing shows whether YouTube's check passed there, or that the error came from 
 in the plain `artifacts/qemu_art` image). The corpus with "modern for all" was therefore not run here; the arm64 run of
 section 0 (327 of 375 against 305) is the latest one. Page, compile, update and other-key refusal were tested there.
 
+## 0b. The browser app runs on arm64 (J7, 2026-12-28)
+
+**Cromite 153.0.8010.37 `arm64_ChromePublic.apk` starts and browses on the Galaxy J7 2016** (our 4.2.2 framework, ART 5.1,
+kernel 3.18, Mali-T830). APK: the same release as the web view, `artifacts/cromite/arm64_ChromePublic.apk` (URL, size
+323,809,949, sha256 in `SOURCE.txt`, git-ignored). `SDK_INT` stays 17, no spoof, `pm install` works.
+
+Why it was not on the devices: the images carry only the engine as a web view; the browser app had been tried once on the
+GT-I8200 (section 1) and did not start, and nobody came back to it.
+
+**Seen on the phone:** new tab page, https://example.com, a Wikipedia article, Hacker News, typing in the address bar,
+touch scrolling, the Back key, the tab switcher, three tabs, all processes alive after 5 minutes. First run: the screen
+asks to accept terms, which was **not** done for the owner: tested with `--disable-fre`
+(`/data/local/tmp/chrome-command-line`, removed after), then `pm clear`, so the owner sees the first-run screen.
+
+**What was missing** (in this order):
+| stop | fix |
+|---|---|
+| `libchrome.so` not loaded: `process_vm_readv`, 20 `ASurface*` | exported by `libjbrdlext` (`webview/dlext.map`, `dlext64.c`) |
+| crash: `TextView.getTextCursorDrawable()` was null | theme drawable as Android 10 (`TextView`) |
+| "GPU process isn't usable": `eglGetProcAddress("eglGetDisplay")` gave a GL forwarder | the loader's own function (`patches/egl-core-names.patch`) |
+| same, then null pointers: 256 GL name slots used up; ES 3 context kept as ES 1 | driver's pointer beyond 256; ES 3 uses the ES 2 table (same patch) |
+| pages stayed empty: `bindIsolatedService` was a stub | instances of isolated services (`ContextImpl`, `ContextWrapper`, `ActiveServices`) |
+
+**Sandbox: present.** Renderers run in their own isolated UID (99001...), no groups, no capabilities, **seccomp filter on**
+(`/proc/PID/status`: `Seccomp: 2`). This is much more than the web view has (none). Lost compared with Android 10: the app
+zygote (renderers start from the normal zygote, so they share more with apps and start slower), SELinux's `isolated_app`
+domain, and kernel 3.18 gets no security fixes. Isolated instances are a small backport of our own: not reviewed.
+
+**Known faults:** red where the address bar's pill and the new tab page background should be (a theme colour that does not
+resolve; not looked into), the first-run button is drawn as an ellipse. Not tried: video, downloads, camera or microphone
+prompts, WebGL, a second renderer crash, rotation.
+
+**Cost:** APK 309 MB + 234 MB libraries unpacked in `/data/app-lib` + 10 MB compiled code; profile 172 MB after three
+pages (with ad-block lists). Memory with three tabs: PSS about 400 MB (browser 161, GPU 56, four renderers 36 to 52 each),
+`MemAvailable` 1.0 GB of 1.8 GB.
+
+**Packaging for an image (not done):** 4.2.2 does not extract libraries of system apps, so either the libraries go to
+`/system/lib` and the APK (without `lib/`, signed again, zipaligned, as `scripts/webview/package.sh` does) to
+`/system/app`: about 310 MB of `/system` (the J7 has 164 MB free in the 1.4 GB image: enlarge it in `mkext4.sh`); or a
+first-boot install from `/system/jbr-apps` as F-Droid: 550 MB of `/data`. The web view and the browser are the same
+engine twice (Chromium's "Trichrome" sharing needs Android 10).
+
+**What the 32-bit ROM (GT-I8200) would need; nothing was changed there:**
+1. `TextView` and `bindIsolatedService`: in `aosp-art`, they come with the next build.
+2. `eglApi.cpp`: the two loader fixes, ported into `aosp-art` (the 64-bit patch file is made against the Mali tree).
+3. `libjbrdlext`: `process_vm_readv` and the `ASurface*` stubs are already there; linker RELR and TLS exist since AC117.
+4. **Graphics: the open point.** The browser draws in a GPU process that wants OpenGL ES 3; the Vivante driver has ES 2.
+   The web view works around it by drawing through HWUI. ES 3 emulation (`persist.sys.jbr.gles3`) for this app: untried.
+5. `dex2oat` crashed on this APK with default threads (section 2, step 1).
+6. Kernel 3.4 has no seccomp filters: renderers would have the isolated UID only.
+7. 400 MB PSS on a phone with 870 MB: do not expect it to be usable.
+
 ## 0. Modern WebView proven on arm64; a ready ARMv7 library exists (AC250, 2026-12-27)
 
 **Cromite 153.0.8010.37 draws in our framework on the arm64 test target** (Android 4.2.2 framework, ART 5.1, bionic 5.1,

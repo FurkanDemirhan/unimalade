@@ -30,7 +30,7 @@
 | Google apps | not included; microG replaces a part of Google's services |
 
 ## Will my app run?
-Of 375 test apps, 324 open in our test. "Opens" does not mean that every function works. Apps that need Android 10 or older mostly open; apps that
+Of 375 test apps, 322 open in our test. "Opens" does not mean that every function works. Apps that need Android 10 or older mostly open; apps that
 need Android 11 or newer cannot be installed. Among those that open: the official Mastodon app, Tusky, F-Droid and Aurora Store. The phone has 1 GB of memory, so big apps are slow.
 Banking apps and games with copy protection usually refuse to run.
 

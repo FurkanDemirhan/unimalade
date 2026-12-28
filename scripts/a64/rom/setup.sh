@@ -46,6 +46,8 @@ done
 for p in gfx-gralloc gfx-kms-card gfx-flip hwui-pointers gfx-mali; do
   [ -z "$A64_GFX" ] || [ -f $A/done-$p ] || { patch -d /aosp -p1 --binary --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
+# eglGetProcAddress("eglGetDisplay") gave a dead GL forwarder; Chromium's browser needs the real one. After gfx-mali (same file)
+[ -f $A/done-egl-core-names ] || { patch -d /aosp -p1 --binary --no-backup-if-mismatch -s < $W/patches/egl-core-names.patch; touch $A/done-egl-core-names; }
 # host libcutils compiles bionic's dlmalloc stubs against glibc: keep the 4.2.2 private header
 cp /w/aosp-art/bionic/libc/bionic/dlmalloc.h /aosp/bionic/libc/bionic/dlmalloc.h
 # kernel headers 5.1 no longer ships (android_pmem.h, ...): 4.2.2's, searched last
