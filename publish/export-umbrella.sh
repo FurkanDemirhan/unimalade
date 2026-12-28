@@ -5,8 +5,9 @@
 # Needs git-filter-repo (pip install git-filter-repo in a venv). Working tree is never touched.
 set -euo pipefail
 out=$1; rep=$2
+. artifacts/private.env   # P_SERIAL, P_USER, P_MAIL_RE: private values, git-ignored; without the file nothing is published
 mm=$(mktemp); trap 'rm -f "$mm"' EXIT
-echo "Furkan Demirhan <noreply@users.noreply.github.com> <$(git log -1 --format=%ae)>" > "$mm"
+echo "Furkan Demirhan <$P_MAIL> <$(git log -1 --format=%ae)>" > "$mm"
 rm -rf "$out"; git clone -q --no-local "$(git rev-parse --show-toplevel)" "$out"
 cd "$out" && git-filter-repo --force --replace-text "$rep" --mailmap "$mm"
 git log --all --format=%ae | sort -u

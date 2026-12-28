@@ -4,20 +4,22 @@
 # Everything is scrubbed like update-github.sh (serial, local user, e-mail). No blobs, no images. Token only in curl headers.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. artifacts/private.env   # P_SERIAL, P_USER, P_MAIL_RE: private values, git-ignored; without the file nothing is published
 OWNER=FurkanDemirhan; REPO=unimalade; D=$(date +%Y-%m-%d); TAG="v${D//-/.}"; DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 NAME="Unimalade $D (${RELNOTE_IMAGE:?set RELNOTE_IMAGE, for example r170} sources)"
 W=$(mktemp -d /private/tmp/jbr-release.XXXXXX)
 SHA=$(git rev-parse HEAD); mkdir "$W/src"; git archive "$SHA" | tar -x -C "$W/src"
-scrub() { perl -pi -e 's/<DEVICE_SERIAL>/<DEVICE_SERIAL>/g; s/user/user/g; s/noreply@users.noreply.github.com/noreply\@users.noreply.github.com/g' "$@"; }
-{ find "$W/src" -type f -size -80000k -print0 | xargs -0 grep -IlE '<DEVICE_SERIAL>|user|noreply@users.noreply.github.com' 2>/dev/null || true; } | while read -r f; do scrub "$f"; done
+scrub() { perl -pi -e 's/\Q$ENV{P_SERIAL}\E/<DEVICE_SERIAL>/g; s/\Q$ENV{P_USER}\E/user/g; s/$ENV{P_MAIL_RE}/noreply\@users.noreply.github.com/gi' "$@"; }
+{ find "$W/src" -type f -size -80000k -print0 | xargs -0 grep -IliE "$P_SERIAL|$P_USER|$P_MAIL_RE" 2>/dev/null || true; } | while read -r f; do scrub "$f"; done
 A="$W/assets"; mkdir "$A"
 tar -czf "$A/jbr-patches-$D.tar.gz" -C "$W/src" patches overlay kernel-patches
 cp "$W/src/publish/manifests/default.xml" "$A/jbr-default-manifest.xml"; cp "$W/src/publish/local_manifests/jbr.xml" "$A/jbr-local-manifest.xml"
 xz -dc publish/art/aosp-art.diff.xz > "$W/art.diff"; scrub "$W/art.diff"; xz -9 -T4 -c "$W/art.diff" > "$A/aosp-art.diff.xz"
 bad=0
-for pat in '<DEVICE_SERIAL>' 'user' 'gmail\.com' 'gh[pousr]_[A-Za-z0-9]{30}' 'github_pat_' 'BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE'; do
-  n=$({ tar -xzOf "$A/jbr-patches-$D.tar.gz" | grep -aEc "$pat" || true; }); m=$({ grep -aEc "$pat" "$W/art.diff" || true; })
-  echo "   $pat: tarball $n, diff $m"; [ "$n" != 0 ] || [ "$m" != 0 ] && bad=1
+for pat in "$P_SERIAL_PART" "$P_USER" "$P_MAIL_RE" 'gh[pousr]_[A-Za-z0-9]{30}' 'github_pat_' 'BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE'; do
+  i=; case $pat in "$P_SERIAL_PART"|"$P_USER"|"$P_MAIL_RE") i=i;; esac   # private values in any case, token formats as they are
+  n=$({ tar -xzOf "$A/jbr-patches-$D.tar.gz" | grep -a${i}Ec "$pat" || true; }); m=$({ grep -a${i}Ec "$pat" "$W/art.diff" || true; })
+  echo "   ${pat:0:3}...${#pat}: tarball $n, diff $m"; [ "$n" != 0 ] || [ "$m" != 0 ] && bad=1
 done
 ls -l "$A" | awk 'NR>1 {printf "   %-34s %.1f MB\n", $9, $5/1048576}'
 [ $bad = 0 ] || { echo "STOP: secret-like text in the assets"; exit 3; }

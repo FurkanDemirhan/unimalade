@@ -621,8 +621,8 @@ def cmd_usage(_):
 
 def cmd_selftest(_):
     import http.server, tempfile, threading
-    s = scrub("imei: 123456789012345 mac aa:bb:cc:dd:ee:ff mail me@example.com token=abcdef123456 ghp_" + "A" * 30 + " serial <DEVICE_SERIAL>")
-    for bad in ("123456789012345", "aa:bb:cc", "me@example", "abcdef123456", "ghp_AAAA", "<DEVICE_SERIAL>"): assert bad not in s, (bad, s)
+    s = scrub("imei: 123456789012345 mac aa:bb:cc:dd:ee:ff mail me@example.com token=abcdef123456 ghp_" + "A" * 30 + " serial 4790000000000000")
+    for bad in ("123456789012345", "aa:bb:cc", "me@example", "abcdef123456", "ghp_AAAA", "47900000"): assert bad not in s, (bad, s)
     for p in ("vendor/samsung/goldenve3g/proprietary/lib/x.so", "artifacts/device/a.img", ".mcp.json", "foo/keys/id_rsa", "x.keystore", "corpus/apks/a.apk"): assert denied(os.path.join(R, p)), p
     assert not denied(os.path.join(R, "scripts/subagent"))
     assert suspicious("key = Zk9vQ3pLm2Xv8RtYh4WnB7sDf1GaJc5Ue0Pq3Ix6Lo9") and not suspicious("commit 8421de65036bd435a7286ac3a072686c20234ec4")

@@ -15,7 +15,7 @@ HIGH = {
  "password literal": r"(?i)\b(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*[\"'][^\"'\s]{10,}[\"']",
 }
 INFO = {
- "device serial": r"<DEVICE_SERIAL>",
+ "device serial": open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"artifacts/private.env")).read().split("P_SERIAL='")[1].split("'")[0],
  "local email": r"[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.local\b",
  "private IPv4": r"\b192\.168\.\d+\.\d+\b",
 }

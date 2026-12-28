@@ -8,6 +8,7 @@
 # The token goes only into an http.extraheader on the command line (nothing in .git/config, nothing on disk). Never commit the token.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. artifacts/private.env   # P_SERIAL, P_USER, P_MAIL_RE: private values, git-ignored; without the file nothing is published
 OWNER=FurkanDemirhan; REPO=unimalade; DEVREPO=android_device_samsung_goldenve3g
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 W=$(mktemp -d /tmp/jbr-publish.XXXXXX); trap 'rm -rf "$W"' EXIT
@@ -16,15 +17,16 @@ echo "1/4 archive + scrub"
 SHA=$(git rev-parse HEAD)   # pinned once: archive and commit message must describe the same commit
 mkdir "$W/src"; git archive "$SHA" | tar -x -C "$W/src"
 # serial, local macOS user name, personal e-mail -> placeholders (same as the earlier publications)
-{ find "$W/src" -type f -size -80000k -print0 | xargs -0 grep -IlE '<DEVICE_SERIAL>|user|noreply@users.noreply.github.com' 2>/dev/null || true; } | while read -r f; do
-  perl -pi -e 's/<DEVICE_SERIAL>/<DEVICE_SERIAL>/g; s/user/user/g; s/noreply@users.noreply.github.com/noreply\@users.noreply.github.com/g' "$f"
+{ find "$W/src" -type f -size -80000k -print0 | xargs -0 grep -IliE "$P_SERIAL|$P_USER|$P_MAIL_RE" 2>/dev/null || true; } | while read -r f; do
+  perl -pi -e 's/\Q$ENV{P_SERIAL}\E/<DEVICE_SERIAL>/g; s/\Q$ENV{P_USER}\E/user/g; s/$ENV{P_MAIL_RE}/noreply\@users.noreply.github.com/gi' "$f"
 done
 
 echo "2/4 scan for secrets"
 bad=0
-for pat in '<DEVICE_SERIAL>' 'user' 'gmail\.com' 'ghp_[A-Za-z0-9]{20}' 'github_pat_[A-Za-z0-9_]{20}' 'gh[ousr]_[A-Za-z0-9]{30}' 'AKIA[0-9A-Z]{12}' 'BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE' 'IMEI[^0-9]{0,12}[0-9]{14,15}'; do
-  hits=$(grep -rIlE "$pat" "$W/src" 2>/dev/null | grep -vE '/overlay/external/(libvpx_vp9|libopus)/AUTHORS$' || true); n=$(printf '%s' "$hits" | grep -c . || true)
-  echo "   $pat: $n files"; [ "$n" != 0 ] && { printf '%s\n' "$hits" | head -3 | sed "s#$W/src/#      #"; bad=1; }
+for pat in "$P_SERIAL_PART" "$P_USER" "$P_MAIL_RE" 'gmail\.com' 'ghp_[A-Za-z0-9]{20}' 'github_pat_[A-Za-z0-9_]{20}' 'gh[ousr]_[A-Za-z0-9]{30}' 'AKIA[0-9A-Z]{12}' 'BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE' 'IMEI[^0-9]{0,12}[0-9]{14,15}'; do
+  i=; case $pat in "$P_SERIAL_PART"|"$P_USER"|"$P_MAIL_RE") i=i;; esac   # private values in any case, token formats as they are
+  hits=$(grep -rIl${i}E "$pat" "$W/src" 2>/dev/null | grep -vE '/overlay/external/(libvpx_vp9|libopus)/AUTHORS$' || true); n=$(printf '%s' "$hits" | grep -c . || true)
+  echo "   ${pat:0:3}...${#pat}: $n files"; [ "$n" != 0 ] && { printf '%s\n' "$hits" | head -3 | sed "s#$W/src/#      #"; bad=1; }
 done
 { find "$W/src" \( -name '*.pem' -o -name '*.key' -o -name '*.jks' -o -name '*.keystore' -o -name '*.p12' -o -name '*.img' -o -name '*.ipsw' \) | head -3 | sed "s#$W/src/#   forbidden file: #"; } > "$W/forbidden"; cat "$W/forbidden"
 [ -s "$W/forbidden" ] && bad=1
@@ -50,7 +52,7 @@ cd "$OLDPWD"
 
 echo "4/4 device tree $OWNER/$DEVREPO"
 D=aosp-4.2.2/device/samsung/goldenve3g
-LOCAL=$(git -C $D log --format='%ae %ce' | grep -cE 'user|\.local' || true)   # not grep -q: with pipefail its early exit counted as "nothing found"
+LOCAL=$(git -C $D log --format='%ae %ce' | grep -cE "$P_USER|\.local" || true)   # not grep -q: with pipefail its early exit counted as "nothing found"
 if [ "$LOCAL" != 0 ]; then
   echo "   skipped: its commits carry the local computer name; rewrite the authors in an export clone first"
 elif [ -d $D/.git ]; then
