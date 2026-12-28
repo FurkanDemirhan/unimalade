@@ -83,6 +83,9 @@ This repo is the **umbrella**: it does not contain the AOSP source. Our changes 
 Not hosted: AOSP sources, reference trees, **Samsung proprietary blobs and flashable images** (extract the blobs from your own phone with `publish/extract-blobs.sh`), app APKs.
 Related repo: device tree [`android_device_samsung_goldenve3g`](https://github.com/FurkanDemirhan/android_device_samsung_goldenve3g). Release assets (patch bundle, manifests, ART tree diff): see the *Releases* page.
 
+## Install it
+For the GT-I8200Q: **[wiki/Install.md](wiki/Install.md)**. Status 2026-12-28: the installer passes its simulated test, the test on a real phone is open, the files are not released yet. Problems, what works, and the way back to Samsung's software are in [wiki/](wiki/Home.md).
+
 ## Port it to your own device
 Unimalade is meant to travel: only a small device layer is per-device. **[docs/PORTING.md](docs/PORTING.md)** is the step-by-step guide (is the device a candidate, backup, finding or *creating* sources for obscure devices, build, flash, bring-up, tuning), and
 **[docs/PORTING-QUICKSTART-PROMPT.md](docs/PORTING-QUICKSTART-PROMPT.md)** is a prompt you can paste into an AI coding agent (Claude Code, Gemini CLI, ...) to run the whole process with you.

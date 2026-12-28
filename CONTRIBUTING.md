@@ -23,7 +23,7 @@ Search first, also the closed ones. One problem per issue. Use the form that fit
 * Say what you tested **on**: phone model, or QEMU, and the version (Settings, About phone).
 * English if you can. Other languages are fine too.
 * A security hole: open an issue that only says "security, please contact me", without details.
-* There are no flashable downloads, because an image would contain Samsung's files. Please do not ask for or share links to one.
+* Images with Samsung's files are never shared: please do not ask for or post links to one. How to install without them: [wiki/Install.md](wiki/Install.md).
 
 ## Pull requests
 1. For anything big (a new component, a change of how things look, a new Android version) **open an issue first**, so you do not work for nothing.

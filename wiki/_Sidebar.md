@@ -1,0 +1,4 @@
+- [Home](Home)
+- [Install](Install)
+- [Back to stock](Back-to-stock)
+- [Problems and questions](Problems-and-questions)
