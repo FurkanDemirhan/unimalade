@@ -64,3 +64,4 @@ if [ -s $C/converted-cxx.txt ]; then
   done
 fi
 python3 $W/rom/hand-native.py /aosp $ARCH
+sh $W/rom/apps-setup.sh

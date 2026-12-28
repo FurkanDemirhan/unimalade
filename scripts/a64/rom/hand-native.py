@@ -4,6 +4,30 @@ import re
 import sys
 
 FIXES = [
+    # libjpeg's fast copy reads "UINT32" as long: 8 bytes on 64 bit (Bitmap.compress(JPEG) overran the heap and crashed)
+    ("external/jpeg/jccolor.c", "typedef unsigned long UINT32;", "typedef unsigned int UINT32;"),
+    # FLAC is configured with 32-bit pointers: its aligned allocations lost the upper half
+    ("external/flac/libFLAC/memory.c", "(void*)(((unsigned)x + 31) & -32)", "(void*)(((unsigned long)x + 31) & ~31UL)"),
+    ("frameworks/base/media/jni/android_media_MediaMetadataRetriever.cpp", "setRetriever(env, thiz, (int)retriever);", "setRetriever(env, thiz, retriever);"),
+    # the converter missed this one: the new object's pointer went through an int (Gallery died on a video thumbnail)
+    ("frameworks/base/media/jni/android_media_MediaMetadataRetriever.cpp", "jobject thiz, int retriever)", "jobject thiz, MediaMetadataRetriever* retriever)"),
+    # fixed-point code that counts on wrapping and punning: gcc 4.9 -O2 made dit_fft() loop for ever on AArch64
+    ("external/aac/Android.mk", "LOCAL_CFLAGS := -DANDROID\n", "LOCAL_CFLAGS := -DANDROID\nLOCAL_CFLAGS += -fno-strict-aliasing -fwrapv -O1\n"),
+    ("external/aac/libFDK/include/common_fix.h", "!defined(__x86_64__)", "!defined(__x86_64__) && !defined(__aarch64__)"),
+    # AAC is fixed point on 32-bit LONG: the library says so for x86_64 only
+    ("external/aac/libSYS/include/machine_type.h", "#ifdef __x86_64__", "#if defined(__x86_64__) || defined(__aarch64__)"),
+    # 5.1 bionic has no fdprintf (it is dprintf)
+    ("system/media/camera/src/Android.mk", "include $(BUILD_SHARED_LIBRARY)", "LOCAL_CFLAGS += -Dfdprintf=dprintf\ninclude $(BUILD_SHARED_LIBRARY)"),
+    # this define hides <sys/types.h> of 5.1 (same include guard)
+    ("external/aac/libSYS/include/genericStds.h", "#define _SYS_TYPES_H_", "#include <sys/types.h>  /* a64 */"),
+    ("external/aac/libSYS/src/cmdl_parser.cpp", "#define _SYS_TYPES_H_", "#include <sys/types.h>  /* a64 */"),
+    # the AAC library knows no AArch64 (its x86 choices are the right ones); RTSP's MD5 is in libcrypto
+    ("external/aac/libFDK/include/FDK_archdef.h", "#elif defined(__x86__)", "#elif defined(__x86__) || defined(__aarch64__)"),
+    ("frameworks/av/media/libmediaplayerservice/Android.mk", "LOCAL_SHARED_LIBRARIES :=       \\\n", "LOCAL_SHARED_LIBRARIES :=       \\\n    libcrypto                   \\\n"),
+    # 5.1 bionic has no sys/atomics.h (both return the old value, like cutils)
+    ("frameworks/av/media/libstagefright/MediaBuffer.cpp", "#include <sys/atomics.h>\n", "#include <cutils/atomic.h>\n"),
+    ("frameworks/av/media/libstagefright/MediaBuffer.cpp", "__atomic_dec(&mRefCount)", "android_atomic_dec((volatile int32_t*) &mRefCount)"),
+    ("frameworks/av/media/libstagefright/MediaBuffer.cpp", "__atomic_inc(&mRefCount)", "android_atomic_inc((volatile int32_t*) &mRefCount)"),
     # x86_64 headers do not pull sys/types.h in through byteswap.h (u_int32_t)
     ("system/core/libmincrypt/sha.c", "#include <memory.h>\n", "#include <memory.h>\n#include <sys/types.h>\n"),
     # an Android ioctl that the 5.1 uapi headers no longer declare
@@ -40,28 +64,25 @@ FIXES = [
     ("frameworks/base/core/jni/AndroidRuntime.cpp", "        if (array[i].mProc(env) < 0) {\n",
      "        if (array[i].mProc(env) < 0) {\n            ALOGE(\"a64: JNI registration %d of %d failed\", (int) i, (int) count);\n"
      "            if (env->ExceptionCheck()) env->ExceptionDescribe();\n"),
-    # no audioflinger: AudioTrack/AudioRecord of an app must get an error, not wait for the service for ever
-    ("frameworks/av/media/libmedia/AudioSystem.cpp", '            ALOGW("AudioFlinger not published, waiting...");\n',
-     "            return gAudioFlinger;   // a64: null, there is none\n"),
-    ("frameworks/av/media/libmedia/AudioSystem.cpp", '            ALOGW("AudioPolicyService not published, waiting...");\n',
-     "            gLock.unlock(); return gAudioPolicyService;   // a64: null, there is none\n"),
-    # getService itself retries for 5 s
-    ("frameworks/av/media/libmedia/AudioSystem.cpp", 'sm->getService(String16("media.audio_flinger"))',
-     'sm->checkService(String16("media.audio_flinger"))'),
-    ("frameworks/av/media/libmedia/AudioSystem.cpp", 'sm->getService(String16("media.audio_policy"))',
-     'sm->checkService(String16("media.audio_policy"))'),
 ]
 
 arch = sys.argv[2] if len(sys.argv) > 2 else "arm64"
 for path, old, new in FIXES:
-    if arch == "x86_64" and path.endswith("/AudioSystem.cpp"):
-        continue
     p = sys.argv[1] + "/" + path
-    s = open(p).read()
+    s = open(p, encoding="latin-1").read()   # bytes as they are (some sources are not UTF-8)
     if new in s:
         continue
     assert old in s, (path, old)
-    open(p, "w").write(s.replace(old, new))
+    open(p, "w", encoding="latin-1").write(s.replace(old, new))
+
+# H.264 decoder: data[-width] with an unsigned width reaches 4 GB ahead on 64 bit (mediaserver crashed on the first frame)
+for name in ("deblocking", "reconstruct", "intra_prediction"):
+    p = sys.argv[1] + "/frameworks/av/media/libstagefright/codecs/on2/h264dec/source/h264bsd_%s.c" % name
+    s = open(p, encoding="latin-1").read()
+    t = re.sub(r"\[-(imageWidth|tableWidth|width)\b", r"[-(int)\1", s)
+    t = re.sub(r"\[(\d+)-i\]", r"[\1-(int)i]", t)   # the same with above[6-i], i unsigned (plane prediction)
+    if t != s:
+        open(p, "w", encoding="latin-1").write(t)
 
 # installd hardcodes the phone's instruction set for ART's cache and dex2oat
 for path, old, new in (("frameworks/base/cmds/installd/installd.h", "/data/dalvik-cache/arm/", "/data/dalvik-cache/%s/" % arch),
@@ -71,18 +92,3 @@ for path, old, new in (("frameworks/base/cmds/installd/installd.h", "/data/dalvi
     s = open(p).read()
     assert old in s or new in s, (path, old)
     open(p, "w").write(s.replace(old, new))
-
-# x86_64 has audioflinger (jbr-a64/audio), so AudioSystem stays as it is there
-if arch == "x86_64":
-    sys.exit(0)
-
-# no audioflinger in this image: the Java AudioSystem's natives answer "done" at once instead of waiting for it, so that
-# AudioService can run (SystemUI and most apps ask it for the ringer mode and volumes)
-p = sys.argv[1] + "/frameworks/base/core/jni/android_media_AudioSystem.cpp"
-s = open(p).read()
-if "JBR_NO_AUDIO" not in s:
-    s = s.replace("AudioSystem::getParameters(0, c_keys8)", "String8()")
-    s, n = re.subn(r"\bAudioSystem::\w+\(", "JBR_NO_AUDIO(", s)
-    assert n > 10, n
-    s = s.replace("static const char* const kClassPathName", "#define JBR_NO_AUDIO(...) 0\nstatic const char* const kClassPathName", 1)
-    open(p, "w").write(s)

@@ -21,12 +21,19 @@ part() {   # part NAME: the device node of the partition with that name (QEMU's 
 }
 stored=
 if [ "$(arg device)" = j7 ]; then
+  /sbin/jbrtool dog 30 &   # the hardware watchdog: a kernel hang resets the phone (docs/spikes/DEVICES-MAINLINE.md)
   n=0; while [ -z "$(part CACHE)" ] && [ $n -lt 10 ]; do $b sleep 1; n=$((n+1)); done   # mainline finds the eMMC late
   # the log of this start stays on CACHE (TWRP: /cache/stage1.log)
   if [ -n "$(part CACHE)" ] && $b mount -t ext4 -o noatime $(part CACHE) /cache; then
     [ ! -f /cache/stage1.log ] || $b mv /cache/stage1.log /cache/stage1.prev.log
     say "log on CACHE"
   fi
+  # The mark says "a start is under way"; test.sh removes it at home. Still there: the last start hung (the watchdog
+  # reset the board) or was cut off, so back to TWRP, once. Without this a system that hangs the kernel loops for ever.
+  if [ -f /cache/unimalade-starting ]; then
+    $b rm /cache/unimalade-starting; say "the last start did not reach home"; /sbin/jbrtool recovery
+  fi
+  : >/cache/unimalade-starting; $b sync
   # a system kept on SYSTEM (start.sh j7 install), for starts without a host
   $b mkdir -p /sysimg
   [ -z "$(part SYSTEM)" ] || $b mount -t ext4 -o ro $(part SYSTEM) /sysimg 2>/dev/null
@@ -50,7 +57,7 @@ done
 say "unpacking"
 $b mkdir -p /newroot; $b mount -t tmpfs -o size=75% tmpfs /newroot
 (cd /newroot && $b zcat $src | $b cpio -idm 2>/dev/null)
-if [ ! -x /newroot/init ]; then say "the file is not the system image"; [ $src = /tmp/rootfs.gz ] || /sbin/jbrtool recovery; $b rm /tmp/go; $b umount /newroot; $b killall jbrtool; exec /sbin/sh /init; fi
+if [ ! -x /newroot/init ]; then say "the file is not the system image"; [ $src = /tmp/rootfs.gz ] || /sbin/jbrtool recovery; $b rm /tmp/go; $b rm -f /cache/unimalade-starting; $b umount /newroot; $b killall jbrtool; exec /sbin/sh /init; fi
 # the stored system keeps /data on USERDATA; a pushed one stays in RAM
 if [ $src != /tmp/rootfs.gz ] && [ -n "$(part USERDATA)" ] && $b mount -t ext4 -o noatime,nosuid,nodev $(part USERDATA) /newroot/data; then
   $b sed -i '/^    mount tmpfs tmpfs \/data /d' /newroot/init.rc; say "/data on USERDATA"

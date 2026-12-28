@@ -33,6 +33,8 @@ static int find_pcm(int* card, int* dev)
     char v[PROPERTY_VALUE_MAX], path[64], line[128];
     int c, d, found = 0;
     property_get("ro.jbr.audio.pcm", v, "");
+    if (!strcmp(v, "none"))   /* a board whose card needs routing we do not have */
+        return 0;
     if (sscanf(v, "%d,%d", card, dev) == 2)
         return 1;
     for (c = 0; c < 8; c++)

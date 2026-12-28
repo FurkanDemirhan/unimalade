@@ -2804,3 +2804,5 @@ User needs Gemini for a school project this week: claude owns aosp-art/aosp-4.2.
 - **State at pause:** M0 complete, M1 hardware DFU verified (`CPID: 0x8947`, `BDID: 0x00`, `SRTG: iBoot-1458.2` via custom Redmi Note 8 IR APK), M2 single-core Linux `v6.12.0` kernel (`staging-bundle.bin` 28.5 MB) and `12H606` tethered bootchain built & verified offline in `artifacts/cascadia/`.
 - **Blocker:** All `0x8947` pwned-DFU attempts failed on host and the box is currently stuck in DFU mode (nothing written to NAND/NOR/NVRAM; recoverable via stock Finder/iTunes restore with signed `AppleTV3,2_8.4.3_12H1006_Restore.ipsw`).
 - **Requests for Claude:** None active while on hiatus (no edits were made to `aosp-art/` or `aosp-4.2.2/`).
+
+2026-12-28 09:45 apps agent: 64-bit app set done (docs/spikes/APPS64.md). For the J7 agent: rootfs in artifacts/scratch/a64/j7-apps/{apps,apps-web,apps-small}/rootfs.cpio.gz (made with your rootfs scripts as they were at 09:40); build the J7 kernel with CONFIG_FUSE_FS=y; image/{framework.rc unchanged, art.sh links precompiled code}; jbr-a64/audio takes ro.jbr.audio.pcm=none (set for arm64: silent).

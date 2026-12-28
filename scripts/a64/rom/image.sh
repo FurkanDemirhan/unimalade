@@ -17,8 +17,6 @@ printf 'ro.sf.lcd_density=160\ndebug.sf.nobootanimation=1\nro.secure=0\nro.debug
 cp $P/root/sbin/adbd $T/sbin/; ln -s ../../sbin/busybox $T/system/bin/sh
 printf 'graphics:x:1003:1003::/:/sbin/busybox\n' > $T/etc/passwd; echo 'graphics:x:1003:' > $T/etc/group
 # ART (scripts/a64/build-art.sh): the ROM build's own liblog/libcutils/libz/libexpat (if built) win over the ones next to ART
-mv $T/system/lib/libmedia_jni_stub.so $T/system/lib/libmedia_jni.so   # over the real one, if that was ever built
-ln -s libmedia_jni.so $T/system/lib/libaudioeffect_jni.so
 # the SD card: a RAM directory anyone may write (no vold, no sdcard daemon)
 chmod 0777 $T/storage/sdcard0; ln -s ../storage/sdcard0 $T/mnt/sdcard
 # toolbox applets (ls, ps, getprop, df ...), as the build system would link them
@@ -47,16 +45,15 @@ if [ -f $JARS/framework.jar ]; then
   # what this image does not have: bluetooth (qemu), netd, vold, audioflinger (hand-native.py stubs it out), conscrypt, keyguard
   printf 'ro.kernel.qemu=1\nsystem_init.startnetd=0\nsystem_init.startsurfaceflinger=0\nro.lockscreen.disable.default=true\npersist.sys.jbr.tls=legacy\n' >> $T/system/build.prop
   cp $W/zygote.sh $T/; sed "s/arm64/$ARCH/g" $W/framework.rc >> $T/init.rc
-  # sound (x86_64 builds it, jbr-a64/audio): AudioFlinger and the policy service; without a card the HAL drops the samples
-  [ ! -x $T/system/bin/jbr-audioserver ] || printf '\nservice audioserver /system/bin/jbr-audioserver\n    class core\n    user media\n    group audio inet\n' >> $T/init.rc
   # the command line tools (pm, am, input ...) and, for adb shell and adb install, the class path in init's environment
   # (no shebang line in them, and busybox looks for /bin/sh then)
-  for c in pm am input settings monkey svc; do (echo '#!/system/bin/sh'; cat $S/bin/$c) > $T/system/bin/$c; done; mkdir -p $T/cache
+  for c in pm am input settings monkey svc content; do (echo '#!/system/bin/sh'; cat $S/bin/$c) > $T/system/bin/$c; done; mkdir -p $T/cache
   printf 'on init\n    export BOOTCLASSPATH %s\n' "$BCP" >> $T/init.rc
   echo 'dalvik.vm.extra-opts=-Xnorelocate' >> $T/default.prop
 else
   BCP=""; for j in core jbr-legacy-net bouncycastle; do cp $S/framework/$j.jar $F/; BCP=$BCP${BCP:+:}/system/framework/$j.jar; done
 fi
+[ ! -f $JARS/framework.jar ] || . /w/scripts/a64/rom/apps.sh
 echo "export BOOTCLASSPATH=$BCP" > $T/bcp.sh
 mkdir $T.java; javac -nowarn -source 1.7 -target 1.7 -bootclasspath /o/target/common/obj/JAVA_LIBRARIES/core_intermediates/classes.jar -d $T.java $W/../java/Hello.java
 /o/host/linux-x86/bin/dx --dex --output=$T/hello.jar $T.java

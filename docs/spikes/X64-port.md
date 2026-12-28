@@ -90,7 +90,7 @@ build of our own would be needed (not done). The corpus apps that need a WebView
 | first start | `device_provisioned` and `user_setup_complete` are set (the image has no setup wizard; without them Home, Alt+Tab and the window keys do nothing) |
 | Ethernet | 4.2.2's own path: EthernetDataTracker (network "ethernet" added when `ro.jbr.pc=1`), netd (`patches/netd-bionic51.patch`), dhcpcd, DNS through netd, NTP |
 | Wi-Fi | 4.2.2's wpa_supplicant with nl80211 and libnl_2; `system.../etc/wifi/wpa_supplicant.conf` has `ctrl_interface=wlan0` |
-| sound | `jbr-a64/audio`: `audio.primary.jbrqemu` over tinyalsa and `jbr-audioserver` (AudioFlinger + policy). No mediaserver: no MediaPlayer, no MP3, SoundPool cannot decode |
+| sound | `jbr-a64/audio`: `audio.primary.jbrqemu` over tinyalsa; AudioFlinger now runs in `mediaserver` (MediaPlayer, MP3, AAC work: `APPS64.md`) |
 | windows | `persist.sys.jbr_windows=1` for this target (also the test image): title bars, split screen, taskbar |
 | GPU | see "Graphics and slow PCs". `NOMODS`: without `FIRMWARE=` the image leaves out amdgpu and nouveau (they would take the screen from the firmware framebuffer and then fail) |
 | Mesa for real GPUs | `iris` (Intel) and `nouveau` (older NVIDIA) built with the software drivers; `radeonsi` not: it needs a libelf for the target. stage1 picks hardware GL only after a test (`pc/gpu.sh`, "Graphics and slow PCs") |

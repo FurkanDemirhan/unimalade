@@ -7,6 +7,15 @@ import re, sys
 
 # (file regex, source line regex, reason)
 HARMLESS = [
+    # media stack, each line read: a counter as an id, log output, pointer differences and alignment bits, thread exit
+    # codes, MTP's 32-bit properties
+    (r"libstagefright/omx/OMX\.cpp$", r"mNodeCounter", "a counter used as the node id"),
+    (r"external/jhead/exif\.c$", r"\(int\)", "printed in a log line"),
+    (r"codecs/on2/h264dec/", r"ALIGN\(", "ALIGN adds a small difference to the pointer"),
+    (r"codecs/m4v_h263/", r"\((uint32|UInt)\) ?[a-zA-Z]", "alignment bits and end-of-buffer compares"),
+    (r"libstagefright/(AAC|AMR|MPEG4)Writer\.cpp$", r"\(status_t\)|threadFunc|\(void \*\) err", "a status as a thread's exit value"),
+    (r"android_mtp_Mtp(Database|Device)\.cpp$", r"put(U)?Int32\(longValue|&length", "32-bit MTP values"),
+    (r"libcameraservice/Camera(Service|Client)\.cpp$", r"\(int\) user|\(void \*\)mCameraId", "a camera number passed as a callback cookie"),
     (r"libnl_2/genl/genl\.c$", r"nl80211_genl_id|gf_id", "a family id kept in a pointer (libnl_2's cache stub)"),
     (r"libnl_2/netlink\.c$", r"\(int\) hdr", "stock bug of nl_sendmsg (pointer as flags, broken on 32-bit too); not called by wpa_supplicant"),
     (r"external/jpeg/jdcolor\.c$", r".", "low bits of a pointer, alignment test"),

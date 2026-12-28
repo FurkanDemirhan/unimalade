@@ -38,6 +38,7 @@ $b rm -f /data/jbr/gpu-tries   # the GPU carried Android to the home screen
 if [ ! -f /data/.pc-setup ]; then   # once: what a setup wizard would do (the image has none)
   # without these two the 4.2.2 key policy drops Home, Alt+Tab and the window keys
   settings put global device_provisioned 1; settings put secure user_setup_complete 1
+  pm disable com.android.contacts/.activities.DialtactsActivity   # the "Phone" icon: a PC has no telephone
   # a PC does not switch its screen off after 30 s
   settings put system screen_off_timeout 1800000 && $b touch /data/.pc-setup
 fi

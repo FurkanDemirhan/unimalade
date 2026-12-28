@@ -113,3 +113,17 @@ sub("libc/bionic/libc_logging.cpp", """  if (main_log_fd == -1) {
 # Linux 5.8+ marks the vDSO with processor tags (DT_AARCH64_BTI_PLT): the warning went to stderr of every program
 sub("linker/linker.cpp", "        if (!relocating_linker) {\n          DL_WARN(\"%s: unused DT entry:",
     "        if (!relocating_linker && d->d_tag < DT_LOPROC) {\n          DL_WARN(\"%s: unused DT entry:")
+
+# R_AARCH64_(I)RELATIVE is B + A with B the load BIAS. 5.1 adds the load address: wrong for a library whose first segment is
+# not at 0 (the Exynos 7870 Mali blob starts at 0x26d000: every one of its 128425 pointers was off by that much)
+sub("linker/linker.cpp", """        *reinterpret_cast<ElfW(Addr)*>(reloc) = (base + rela->r_addend);""",
+    """        *reinterpret_cast<ElfW(Addr)*>(reloc) = (load_bias + rela->r_addend);""")
+sub("linker/linker.cpp", """        TRACE_TYPE(RELO, "RELO IRELATIVE %16llx <- %16llx\\n", reloc, (base + rela->r_addend));
+        *reinterpret_cast<ElfW(Addr)*>(reloc) = call_ifunc_resolver(base + rela->r_addend);
+        break;
+
+      case R_AARCH64_COPY:""", """        TRACE_TYPE(RELO, "RELO IRELATIVE %16llx <- %16llx\\n", reloc, (load_bias + rela->r_addend));
+        *reinterpret_cast<ElfW(Addr)*>(reloc) = call_ifunc_resolver(load_bias + rela->r_addend);
+        break;
+
+      case R_AARCH64_COPY:""")

@@ -146,7 +146,7 @@ stored)   # no host: stage 1 takes the system from the SYSTEM partition and /dat
   dev=$2; kernel=$3
   prep $dev
   docker run --rm -i --name jbrdev-testdisk --platform linux/amd64 --ulimit core=0 --network none -v "$T:/t" -v "$H:/h:ro" jbr-builder sh -es <<'IN'
-W=$(mktemp -d); cd $W; truncate -s 200M sys.img; truncate -s 32M cache.img; truncate -s 1024M userdata.img
+W=$(mktemp -d); cd $W; truncate -s 700M sys.img; truncate -s 32M cache.img; truncate -s 1024M userdata.img
 for f in sys cache userdata; do mke2fs -q -F -t ext4 $f.img; done
 printf 'mkdir unimalade\ncd unimalade\nwrite /t/stored-rootfs.cpio.gz rootfs.cpio.gz\n' >cmds; debugfs -w -f cmds sys.img >/dev/null 2>&1
 python3 -I /h/mkgpt.py /t/stored.img SYSTEM=sys.img CACHE=cache.img USERDATA=userdata.img
@@ -158,7 +158,14 @@ IN
   waitlog "HOME reached" 600
   connect
   ash 'busybox grep " /data " /proc/mounts' | tee $T/stored.txt; grep -q "ext4" $T/stored.txt
-  adb disconnect $S >/dev/null ;;
+  # stage 1's mark: gone at home; a start that finds it goes to recovery
+  sleep 5; ash 'busybox mkdir -p /cache; busybox mount -t ext4 /dev/block/vda2 /cache || exit 1; [ -f /cache/unimalade-starting ] && echo MARK-LEFT || echo MARK-CLEARED; : >/cache/unimalade-starting; busybox umount /cache; sync' | tee -a $T/stored.txt
+  grep -q MARK-CLEARED $T/stored.txt
+  adb disconnect $S >/dev/null; kill $Q; wait $Q 2>/dev/null || true; cp $T/stored.log $T/stored-first.log
+  boot $kernel $D/$dev/stage1.cpio.gz "$base androidboot.jbr.device=$dev androidboot.jbr.part_SYSTEM=/dev/vda1 androidboot.jbr.part_CACHE=/dev/vda2 androidboot.jbr.part_USERDATA=/dev/vda3" \
+    -drive file=$T/stored.img,if=none,id=d0,format=raw -device virtio-blk-device,drive=d0
+  waitlog "UNIMALADE the last start did not reach home" 60
+  waitlog "Restarting system with command 'recovery'" 30 ;;
 usb2stage)
   prep pi5
   # no androidboot.jbr.test: stage1 sets the gadget up as on the board

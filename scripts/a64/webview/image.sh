@@ -31,6 +31,8 @@ cp /work/wv/user/bin/linker64 system/bin/linker64
 cp /work/wv/user/lib/libc.so system/lib/libc.so
 grep -q LD_PRELOAD zygote.sh || sed -i 's|^exec /system/bin/app_process|export LD_PRELOAD=/system/lib/libjbrdlext.so\nexec /system/bin/app_process|' zygote.sh
 cp /w/artifacts/cromite-webview/signed/webview.apk system/app/webview.apk
+# the small browser that needs this web view (rom/apps-apks.sh)
+[ ! -f /work/apps/apks/Browser.apk ] || cp /work/apps/apks/Browser.apk system/app/
 python3 -c 'import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
 for n in z.namelist():

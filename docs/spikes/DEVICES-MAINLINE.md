@@ -60,25 +60,61 @@ the panel was ever set up (the Mac saw a gadget without a configuration).
 
 **The way back, proven on the phone** (`jbrtool`: static, reboots with the reason `recovery`; S-Boot: `INFORM3 = 12345674`, mode 4):
 stage 1 returns to TWRP after 90 s without a host and without a stored system, at once on `/tmp/recovery`; the system 20 minutes after the
-hand-over unless home is reached; `adb shell /sbin/jbrtool recovery` from Android (24 s); a panic restarts after 5 s. A kernel **hang** is
-not covered (no watchdog was proven). Stage 1 logs to `CACHE` (`/cache/stage1.log`).
+hand-over unless home is reached; `adb -s unimalade-j7 shell /sbin/jbrtool recovery` from Android (24 s). Stage 1 logs to `CACHE`
+(`/cache/stage1.log`).
+
+**A kernel hang is covered too (2026-12-28, later).** The kernel has the watchdog driver (`s3c2410`, DT `watchdog@10170000`) but
+nothing starts it. `jbrtool dog 30` (stage 1, j7 only) starts `/dev/watchdog0` and feeds it every 5 s; it ignores `SIGTERM`, so it
+lives on into Android. Stage 1 writes `/cache/unimalade-starting`, `test.sh` removes it at home; a start that finds it removes it
+and goes to TWRP (once). Proven on the phone: (a) feeder stopped with `kill -STOP` in Android: USB gone after 31 s, back 17 s
+later, normal boot, no key (`shots/75-watchdog.txt`; `/proc/reset_reason` RPON before, DPON after); (b) mark present + feeder
+stopped: in TWRP 61 s later. In QEMU (`test-qemu.sh stored`): mark cleared at home, a marked start goes to recovery.
+Not covered: a hang before stage 1 runs (about 3 s): a new kernel that dies there still loops. Side effect: a start cut off by
+hand (power, reboot before home) costs one visit to TWRP.
+S-Boot reboots normally after a watchdog reset at this phone's debug level (LOW); no upload-mode screen.
 
 **Install:** TWRP, `start.sh j7 flash 318` (BOOT), then `start.sh j7 install` (SYSTEM). A host that answers within 30 s can still push
-another system (`start.sh j7 system`, `/data` then in RAM).
+another system (`start.sh j7 system`, `/data` then in RAM). The stored system is unpacked into RAM at every start.
+
+**The new app set (`apps-small`, 284 MB stored, 450 MB unpacked; 2026-12-28):** home 91 to 111 s after reboot, 44 packages, 0.97 GB
+available at home. Opened: Gallery (album thumbnails of pushed pictures), Music, Settings, Calculator, Clock, Downloads, Sound
+recorder, Email, F-Droid, Aurora Store, microG settings (`shots/76-home.png`, `shots/r2-apps/`). People and Calendar open
+microG's sign-in, which crashes without a web view.
+**Found and fixed: Java shell tools span for ever on a full phone** (`am`, `input` at 100 % of a core, the screen stopped
+answering Home): the kernel's default overcommit heuristic refuses ART's large reservation when memory is short, and ART then
+walks the space below 4 GB page by page (`art::MemMap::MapAnonymous`). `devsetup.sh` now sets `vm.overcommit_memory=1` and
+768 MB of lz4 zram. After it: ten apps in 52 s, no stuck process.
+shortcut: ART's loop itself is not fixed; the VM and PC images do not set this yet.
+
+**State left 2026-12-28 about 11:25:** BOOT = `unimalade-j7-318.img` (new stage 1, kernel and DT unchanged; the one before is
+`unimalade-j7-318-prev.img`), system `apps-small` on `SYSTEM`, `/data` on `USERDATA`, TWRP untouched. Drivers below are **not**
+in the image: they were tried from `/data/local/tmp` and RAM.
+
+### 1.0.1 Drivers on 3.18 (tried on the running phone, not in the image)
+Files of <https://github.com/Exynos7870-Revived-Beta>, under `artifacts/devices/src/exynos-vendor/` (git-ignored):
+`android_vendor_samsung_universal7870-common` `02108c10c874` (`vendor/lib64/egl/libGLES_mali.so`, 30,808,400 bytes);
+`android_vendor_samsung_j7xelte` `db91c5c2558d` (`vendor/etc/wifi/`, about 1.5 MB; `vendor/firmware/*.hcd`, 115 KB);
+`android_device_samsung_j7xelte` lineage-19.1 (`configs/audio/mixer_paths_rev03.xml`, 102,569 bytes). Read for the watchdog, from
+`android_kernel_samsung_exynos7870` `1445628cbd09` (about 140 KB, `artifacts/devices/src/j7-wdt/`): `s3c2410_wdt.c`, `exynos7870.dtsi`,
+`exynos-reboot.c`, `watchdog.c`, `sec_debug.c`, `sec_debug_reset_reason.c`.
+
+| part | state | what is missing |
+|---|---|---|
+| GPU | **draws off-screen**: `GL_RENDERER Mali-T830`, `OpenGL ES 3.2 v1.r28p0-01rel0`, 720x1280 shaded triangle 2.2 ms/frame, pixel correct (`devices/mali/glprobe.c`, `build.sh`). User r28p0 on kernel r29p0 (the project's pair; it ships no r29 library) | the screen: a gralloc whose buffer handle the blob knows (the blob checks it). The project builds it from `android_hardware_samsung_slsi-linaro_graphics`: port that to our gralloc HAL, then `egl.cfg` |
+| Wi-Fi | **scan works**: firmware 7.119.13 loads (chip bcm4343S), `wpa_supplicant` (nl80211, now built for arm64) lists 17 networks, all 2.4 GHz (`shots/78-wifi-scan.txt`). Files: `/vendor/etc/wifi/bcmdhd_sta.bin_3s`, `nvram.txt_3s` | none joined; in the framework: files in the image, `netd`, `dhcpcd`, init services |
+| sound | speaker route from `mixer_paths_rev03.xml` sets (30 controls), `tinyplay` runs, DMA pointer advances (`shots/79-audio.txt`). **Nobody heard it** | an audio HAL: the project's source `universal7870-common/audio/` (Android 11 HAL API: needs porting to 4.2.2's) |
+| Bluetooth | not tried. Kernel has `rfkill` `bcm43xx` and `ttySAC`; firmware `.hcd` fetched | the project's Bluetooth parts are 32-bit and HIDL: useless here. Build bluedroid and Broadcom `libbt` (AOSP `hardware/broadcom/libbt`) for arm64 |
+
+Bridges the GPU library needed (both in the repository): the web view's newer linker and libc (`webview/build-bionic.sh`: packed
+relocations) with one more fix in `patch-bionic-a64.py` (relative relocations used the load address, not the load bias; the blob
+starts at 0x26d000), and `devices/mali/shim.c` (a `libnativewindow.so` with five failing `AHardwareBuffer` calls and seven
+`__*_chk` functions).
 
 **Mainline 7.4 (image B) also runs:** home on the panel (seen by the owner) 107 s after the kernel start, stored system, eMMC, simpledrm,
 Panfrost probed (mali-t830, 343 MHz) and chosen by `devsetup.sh`; screenshot and logs `artifacts/devices/j7/shots/74-*`.
 - **No adb over USB** (gadget bound, the Mac never saw it); probably the missing MUIC driver. **No battery reading** ("!").
 - **Not shown that Panfrost drew** (no `GL_RENDERER` line left in the log); SurfaceFlinger logs `failed waiting for fence: -25` all the time.
 - **7.4 is not started while nobody can press keys:** its device tree has no watchdog node, a hang would stay.
-
-**GPU on 3.18:** still software drawing (llvmpipe). Kernel driver r29p0, `mali-t830`; our system is 64-bit only, so it needs the 64-bit blob of
-the Exynos project (not the VENDOR partition: it is from another phone's port) and its gralloc layout. Not started.
-
-**State left 2026-12-28 about 07:45:** BOOT = `unimalade-j7-318.img`, system on `SYSTEM` (without the last test.sh change: after each
-start the screen never times out until `settings put system screen_off_timeout 60000`, which was set on the running phone), `/data` on
-`USERDATA`, TWRP untouched. Unplugged or switched on alone it starts our system; TWRP: Volume Down + Power until dark, then Volume Up +
-Home + Power, or `adb shell /sbin/jbrtool recovery`.
 
 **Next on 7.4** (kernel and `unimalade-j7.img` rebuilt 07:49 with items 1 and 3's driver, **not started**; the pair that ran is
 `kernel/Image.ran`, `exynos7870-j7xelte.dtb.ran`, `unimalade-j7-74-ran.img`; battery node never run):
@@ -95,7 +131,7 @@ Home + Power, or `adb shell /sbin/jbrtool recovery`.
 To port for 7.4, no driver yet: sound, modem, sensors, camera, Bluetooth.
 Blobs: never from this phone's `VENDOR` partition (another phone's port), only from the Exynos project; never into the repository.
 
-**Open:** screen off leaves the panel powered (black, not blanked); Wi-Fi, sound, modem, sensors, camera; suspend (held off by a wake lock).
+**Open:** screen off leaves the panel powered (black, not blanked); modem, sensors, camera; suspend (held off by a wake lock); drivers: 1.0.1.
 
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.

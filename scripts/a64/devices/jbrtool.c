@@ -2,10 +2,13 @@
  *   jbrtool recovery                    reboot with the reason S-Boot knows (Samsung's sec_reboot: INFORM3 = recovery)
  *   jbrtool guard SECS KEEP ASK [LOG]   reboot to recovery after SECS unless file KEEP exists, or at once when file ASK
  *                                       exists ("-" = no such file); LOG: kernel log copied there every 5 s
+ *   jbrtool dog SECS                    start and feed the hardware watchdog: a hang resets the board after SECS
  *   jbrtool fb DEV [on|order]           unblank, backlight, and colour bars read back; "on": no bars; "order": only the
  *                                       channel order below */
 #include <fcntl.h>
 #include <linux/fb.h>
+#include <linux/watchdog.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,6 +46,33 @@ static int recovery(const char *why, const char *log) {
 }
 
 static int there(const char *f) { return strcmp(f, "-") && !access(f, F_OK); }
+
+/* Samsung's s3c2410 watchdog: nothing in the J7's kernel starts or feeds it, so a hang would stay for ever. It is fed from
+ * here; a kernel hang (or this process stopped) resets the SoC. SIGTERM is ignored: stage 1 and test.sh "killall jbrtool". */
+static int dog(int secs) {
+    struct watchdog_info i;
+    int fd = -1, got = 0;
+    signal(SIGTERM, SIG_IGN);
+    signal(SIGHUP, SIG_IGN);
+    FILE *o = fopen("/proc/self/oom_score_adj", "w");
+    if (o) { fputs("-1000\n", o); fclose(o); }
+    for (int n = 0; n < 10 && (fd = open("/dev/watchdog0", O_WRONLY)) < 0; n++) sleep(1);   /* probed at about 9 s */
+    if (fd < 0) { say("watchdog: no /dev/watchdog0"); return 1; }
+    if (ioctl(fd, WDIOC_GETSUPPORT, &i) || !strstr((char *)i.identity, "S3C2410")) {
+        say("watchdog: not the hardware one, stopped again");
+        if (write(fd, "V", 1) != 1) say("watchdog: cannot stop it");
+        return 1;
+    }
+    ioctl(fd, WDIOC_SETTIMEOUT, &secs);
+    ioctl(fd, WDIOC_GETTIMEOUT, &got);
+    char m[64];
+    snprintf(m, sizeof m, "watchdog: %s, %d s", i.identity, got);
+    say(m);
+    for (;;) {
+        ioctl(fd, WDIOC_KEEPALIVE, 0);
+        sleep(5);
+    }
+}
 
 static void backlight(void) {
     FILE *f = fopen("/sys/class/backlight/panel/brightness", "w");
@@ -121,7 +151,8 @@ int main(int argc, char **argv) {
             sleep(1);
         }
     }
+    if (argc == 3 && !strcmp(argv[1], "dog")) return dog(atoi(argv[2]));
     if (argc >= 3 && !strcmp(argv[1], "fb")) return fb(argv[2], argc > 3 ? argv[3] : "");
-    fputs("usage: jbrtool recovery | guard SECS KEEP ASK [LOG] | fb DEV [on|order]\n", stderr);
+    fputs("usage: jbrtool recovery | guard SECS KEEP ASK [LOG] | dog SECS | fb DEV [on|order]\n", stderr);
     return 2;
 }

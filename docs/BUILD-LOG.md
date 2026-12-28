@@ -976,3 +976,14 @@ What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `jav
   `EGL_FRAMEBUFFER_TARGET_ANDROID` without looking at the format; Mesa now sets it on BGRA only when `ro.jbr.fb.bgra` is set.
 - virtio-gpu: a page flip of a dumb buffer of another width, or at an offset, is refused or shows the wrong part: one dumb
   buffer per screen, of the screen's size.
+
+## 2026-12-28: JPEG crash, J7 hang recovery and drivers
+| failure | cause | fix |
+|---|---|---|
+| `Bitmap.compress(JPEG)` segfault on 64 bit | `jccolor.c`: `typedef unsigned long UINT32` (8 bytes on LP64), heap overflow in `copyquads` | `rom/hand-native.py` |
+| `am`/`input` spin at 100 % on the J7 after many apps | overcommit heuristic refuses ART's reservation; ART scans below 4 GB for ever | `devices/rootfs/devsetup.sh`: `overcommit_memory=1`, zram |
+| Mali blob: crash in its first constructor under the newer linker | 5.1 linker applies `R_AARCH64_RELATIVE` with the load address, not the load bias | `patch-bionic-a64.py` (rebuild: `webview/build-bionic.sh`) |
+| Mali blob: `cannot locate symbol "readlink"` from the shim | shim linked without `libc.so`; this linker looks only in `DT_NEEDED` | `devices/mali/build.sh` |
+| x86_64 build recompiled with arm64 ART libraries | started without `A64_SUB=x64` (`/work` was the arm64 tree) | stopped; use `A64_SUB=x64 A=/work/apps/rom` and a new `OUT_DIR` |
+| `test-qemu.sh stored`: "mark cleared" passed without mounting | `/dev/vda2` is `/dev/block/vda2` after the hand-over | the test exits if the mount fails |
+

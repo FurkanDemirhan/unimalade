@@ -2,6 +2,8 @@
 export PATH=/sbin:/system/bin LD_LIBRARY_PATH=/system/lib ANDROID_ROOT=/system ANDROID_DATA=/data
 . /bcp.sh
 boot_image() {
+  # app code compiled ahead (rom/precompile.sh): linked, so that it is not in RAM twice; installd replaces a stale one
+  for f in /system/dalvik-cache/arm64/*; do [ ! -e $f ] || /sbin/busybox ln -sf $f /data/dalvik-cache/arm64/; done
   F=/system/framework; [ -s $F/arm64/boot.art ] && return 0
   A=""; for j in $(echo $BOOTCLASSPATH | /sbin/busybox tr : ' '); do A="$A --dex-file=$j --dex-location=$j"; done
   # One try, no retry: the old SIGSEGV (kernel heap under the stack) and hang (ART lost wakeup) are fixed, docs/spikes/A64-corpus.md.

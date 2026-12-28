@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the 64-bit targets have (app stores filter by it). No camera, telephony, Bluetooth, GPS or NFC here. -->
+<permissions>
+    <feature name="android.hardware.touchscreen" />
+    <feature name="android.hardware.touchscreen.multitouch" />
+    <feature name="android.hardware.screen.portrait" />
+    <feature name="android.hardware.screen.landscape" />
+    <feature name="android.hardware.wifi" />
+    <feature name="android.hardware.location" />
+    <feature name="android.hardware.location.network" />
+    <feature name="android.hardware.microphone" />
+    <feature name="android.hardware.usb.host" />
+    <feature name="android.software.app_widgets" />
+</permissions>

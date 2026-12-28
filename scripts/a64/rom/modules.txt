@@ -56,7 +56,38 @@ external/speex
 system/core/libsuspend
 frameworks/native/services/sensorservice
 frameworks/base/services/input
-frameworks/av/media/libstagefright/foundation
+frameworks/av/media/libstagefright
+# media: mediaserver (AudioFlinger, MediaPlayer, the scanner's parsers, a CameraService that finds no camera) and the sound HAL
+external/tinyalsa
+frameworks/av/media/common_time
+frameworks/av/media/libeffects/factory
+frameworks/av/media/libnbaio
+frameworks/native/libs/cpustats
+frameworks/native/services/powermanager
+frameworks/av/services/audioflinger
+jbr-a64/audio
+external/tremolo
+external/flac
+external/libvpx
+external/libopus
+external/jhead
+external/aac
+system/media/camera/src
+frameworks/av/drm/common
+frameworks/av/drm/libdrmframework
+frameworks/av/media/libmediaplayerservice
+frameworks/av/media/mtp
+frameworks/av/media/mediaserver
+frameworks/av/services/camera/libcameraservice
+# /sdcard (FUSE) and the native code of Gallery, keyboards
+system/core/sdcard
+packages/inputmethods/LatinIME/native/jni
+packages/apps/Gallery2/jni
+packages/apps/Camera/jni
+packages/inputmethods/PinyinIME/jni
+packages/inputmethods/OpenWnn/libs/libwnnDictionary
+packages/inputmethods/OpenWnn/libs/libwnnEngDic
+packages/inputmethods/OpenWnn/libs/libwnnJpnDic
 jbr-a64/jbrnet
 frameworks/base/cmds/installd
 external/stlport
@@ -71,7 +102,6 @@ frameworks/base/libs/storage
 frameworks/base/native/android
 frameworks/base/native/graphics/jni
 jbr-a64/opensles
-jbr-a64/mediajni
 system/core/toolbox
 frameworks/native/cmds/dumpsys
 frameworks/base/cmds/service
