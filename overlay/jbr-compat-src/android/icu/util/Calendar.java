@@ -143,8 +143,8 @@ public class Calendar implements java.io.Serializable, Cloneable, Comparable<Cal
 
     // ---- jbr [compat API 24]: ICU's Gregorian and Julian day arithmetic (Android 10 code) ----
     protected static final int MINIMUM = 0, GREATEST_MINIMUM = 1, LEAST_MAXIMUM = 2, MAXIMUM = 3;
-    private static final long ONE_DAY = 86400000L;
-    private static final int JAN_1_1_JULIAN_DAY = 1721426, EPOCH_JULIAN_DAY = 2440588;
+    protected static final long ONE_DAY = 86400000L;
+    protected static final int JAN_1_1_JULIAN_DAY = 1721426, EPOCH_JULIAN_DAY = 2440588;
     protected static final Date MIN_DATE = new Date(-184303902528000000L);
     protected static final Date MAX_DATE = new Date((0x7F000000 - (long) EPOCH_JULIAN_DAY) * ONE_DAY);
     private static final int[][] GREGORIAN_MONTH_COUNT = {    // length, leap length, days before, days before in a leap year

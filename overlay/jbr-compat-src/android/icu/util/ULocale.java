@@ -422,6 +422,7 @@ public final class ULocale implements java.io.Serializable, Comparable<ULocale> 
         appendKeywords(sb);
         return sb.toString();
     }
+    @Override public Object clone() { return new ULocale(toString()); }
     @Override public boolean equals(Object o) { return o instanceof ULocale && ((ULocale) o).toString().equals(toString()); }
     @Override public int hashCode() { return toString().hashCode(); }
     public int compareTo(ULocale o) { return toString().compareTo(o.toString()); }

@@ -2,12 +2,12 @@
 
 *[English](Install)*
 
-> **İndirme:** [r174 sürümü](https://github.com/FurkanDemirhan/unimalade/releases/tag/v2026.12.28-r174), 28 Aralık 2026. Samsung yazılımı yüklü gerçek bir GT-I8200Q'ya iki kez kuruldu: SD kartla ve SD kartsız.
+> **İndirme:** [r179 sürümü](https://github.com/FurkanDemirhan/unimalade/releases/tag/v2026.12.30-r179), 30 Aralık 2026. Kurulum programı, Samsung yazılımı yüklü gerçek bir GT-I8200Q'da iki kez denendi (r170 ve r174 ile): SD kartla ve SD kartsız.
 
 **Önce okuyun**
 - Bunu kendi sorumluluğunuzda yaparsınız. Bir şeyler ters gidebilir ve garantiniz bozulabilir.
 - **Bütün uygulamalar ve ayarlar silinir.** Fotoğraflarınızı, kişilerinizi ve mesajlarınızı önce güvenli bir yere kopyalayın.
-- **Aramalar bağlanıyor, ama r174 sürümünde ses duyulmuyor.** Düzeltmesi bulundu ve telefonumuzda çalışıyor (30 Aralık); bir sonraki sürümle gelecek. SMS ve mobil veri henüz denenmedi.
+- Arama, SMS ve mobil veri telefonumuzda Türk Telekom SIM kartıyla çalışıyor. MMS denenmedi. Güvendiğiniz tek telefon olarak kullanmayın.
 
 ## Gerekenler
 - Samsung'un yazılımı yüklü bir GT-I8200Q. Kontrol edin: Ayarlar, Cihaz hakkında, Model numarası.
@@ -22,7 +22,7 @@ Sürümler sayfasından:
 | Dosya | Nedir? |
 |---|---|
 | `unimalade-recovery-v3.tar` | Recovery: sistemi kuran küçük bir menü |
-| `unimalade-installer-r174.zip` | Sistemin kendisi |
+| `unimalade-installer-r179.zip` | Sistemin kendisi |
 
 Samsung'un sürücülerini **aramanıza gerek yok**. Onları paylaşamayız, bu yüzden kurulum programı onları şu anda telefonunuzda olan yazılımdan alır.
 **Bu nedenle kurulumdan önce sistemi silmeyin.**
@@ -36,7 +36,7 @@ Ayarlar, Cihaz hakkında, **Yapım numarası**: noktadan sonraki kısma bakın. 
 Emin değilseniz devam edin. Kurulum programı sistemi değiştirmeden **önce** her dosyayı kontrol eder ve biri eksikse durur.
 
 ## 2. Hazırlık
-1. `unimalade-installer-r174.zip` dosyasını SD karta kopyalayın. Arşivi açmayın.
+1. `unimalade-installer-r179.zip` dosyasını SD karta kopyalayın. Arşivi açmayın.
 2. Kartı telefona takın.
 
 ## 3. Recovery'yi yükleme
@@ -73,3 +73,8 @@ Karttaki `jbr-backup` klasörünü daha sonra bilgisayarınıza kopyalayın. `ef
 ## 6. İlk açılıştan sonra
 - Uygulamalar için F-Droid ve Aurora Store hazırdır. Google hesabı gerekmez.
 - Uygulamaların içinde modern web sayfaları: Settings, Web view. Daha çok bellek kullandığı için kapalıdır.
+
+## Eski bir Unimalade'den güncelleme
+1. Recovery'de yeni zip dosyasıyla **install zip from SD card** (veya dahili bellekten) seçin. **"wipe data" yapmayın:** uygulamalar ve ayarlar kalır.
+2. r174 veya daha eski bir sürümden geliyorsanız: sonra Ayarlar, Diğer, Mobil ağlar, Erişim Noktası Adları sayfasını açın, menü tuşuna basın ve **Varsayılana sıfırla** seçin.
+   Bu yapılmazsa mobil veri çalışmaz. Bir önceki sayfada **Veri dolaşımı** ayarına da bakın: eski sürümlerde açıktı.

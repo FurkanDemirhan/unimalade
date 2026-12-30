@@ -436,6 +436,46 @@ back and started (home 77 s). Logs: `artifacts/devices/j7/logs/74/`.
 (2) a small S2MU005 MUIC driver (or `i2cset` in stage 1 from the table above) so that USB and adb work, which ends the
 blind tests; (3) force a hang with the owner there to prove the watchdog; (4) panel/backlight driver; sound.
 
+### 1.0.9 Mainline 7.4: adb over USB, Wi-Fi scan, watchdog (2026-12-30, evening; four starts)
+
+Logs: `artifacts/devices/j7/logs/109-1` to `109-4` (git-ignored). Each start was an `EXP=1` image; after the last one the
+phone runs `unimalade-j7-318.img` again, at home. `SYSTEM` was not written.
+
+| 7.4 on the J7 | result | proof / limit |
+|---|---|---|
+| adb over USB | **works** (stage 1 about 10 s after the restart, and in the running system) | 109-3, 109-4 (two starts with the fix) |
+| watchdog | **resets the board**: feeder killed (`kill -9`), phone gone after 30 s, USB back 10 s later, the start went on to home | `109-3/host-usb-watchdog.log`. This is a stopped feeder, not a real kernel hang |
+| Wi-Fi | vendor firmware loads (`BCM43430/0`, 7.119.13), `wlan0`, a scan saw 15 to 16 networks, nothing joined | `exp.txt`. No `clm_blob` (maybe fewer channels), no `regulatory.db`, random MAC. **Android's own Wi-Fi not tried** (its supplicant is switched off in a test start; in 109-1 the framework logged `softap fwreload wlan0 STA` failed) |
+| touch | **works** (events from the owner's finger) | `109-1/getevent.txt` |
+| display | home, Panfrost draws | home swipe and Settings fling: 33.3 ms per frame (30 per second), two runs |
+| the same on 3.18 | Settings 16.7 ms (two of two runs that gave frames), home swipe 16.7 ms once, 33.3 ms twice | `109-3/frames-*` (`dumpsys SurfaceFlinger --latency`); why 7.4 is at 30 was not looked for |
+| free memory | `MemAvailable` 1035 to 1042 MiB of 1949 (3.18: 1193 just after the start, 1292 settled, of 1819) | two kernels count differently |
+| battery | fuel gauge only: percent and "Charging"; **no `ac`/`usb online`** (no charger driver) | |
+| sound | **none**: `CONFIG_SOUND` is off; whether mainline has a driver for this chip was not checked | |
+| heat, clock | **no thermal zone, no cpufreq**: the CPU stays at the boot loader's clock, nothing in the kernel slows it when hot | do not leave 7.4 running under load |
+| deferred, modules | nothing deferred; no module is loaded | |
+
+**USB, two causes.**
+1. The S2MU005 switch (0x3d) leaves D+/D- open without a driver. `jbrtool usbsw` (stage 1, mainline on the J7 only) does
+   what 3.18's `s2mu005_muic_reg_init` does: chip says USB or CDP (register 0x4a) -> `0xb5 = 0x24` (bits 1:0 kept). One
+   register, no charger register. No driver, so a cable plugged in later is not looked at again (the switch stays as set).
+2. Then the Mac showed the device and lost it every second. USB trace (ftrace `gadget`, `dwc3`): after Set Configuration
+   the Mac sends Clear Halt on the bulk-out endpoint, `dwc3` gives adbd's waiting read back with `-EPIPE`, adbd 4.2.2 takes
+   that for a lost cable and closes the gadget. Fix: `devices/j7-74-ffs.patch` (FunctionFS puts the request back),
+   applied and taken out again by `j7-kernel.sh`. **It is not J7-specific:** any `dwc3` device on a mainline kernel needs it,
+   or adbd must retry on `EPIPE`.
+
+**Built in** because nothing loads modules (about 490 options stay `=m`; matching the device tree's
+`compatible` strings to the drivers' Makefiles, a rough check, found none of them behind an enabled part): `RESET_GPIO` (Wi-Fi), `FUSE_FS`, the iptables set that netd asks for (not tried: whether netd's
+chains come up on 7.4). Firmware name added: `brcmfmac43430-sdio` beside `43430a0`.
+
+**A test start** (`EXP=1`) now also runs `rootfs/exp.sh` at home: `exp.txt` and `getevent.txt` on `CACHE`, then 200 s with
+adb. To stay longer: `kill` the `test.sh` shell and the `jbrtool guard`, start `jbrtool guard SECONDS - -`.
+
+**Next, in order:** (1) thermal and cpufreq (before 7.4 runs for long); (2) Android's Wi-Fi on 7.4 (the framework, not only the
+scan); (3) why 30 frames a second; (4) charger/`online` driver; (5) panel and backlight; (6) move the adbd/`EPIPE` fix to
+where every mainline target gets it; (7) sound.
+
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.
 - **Our kernel goes into BOOT** (32 MB). Nothing else is written. The system stays in RAM (later SYSTEM/DATA).

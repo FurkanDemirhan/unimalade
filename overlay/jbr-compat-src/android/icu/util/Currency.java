@@ -11,6 +11,7 @@ public class Currency extends MeasureUnit {
     private final java.util.Currency mC;
     /** jbr [compat API 24]: only STANDARD digits and rounding are applied on this ROM. */
     public enum CurrencyUsage { STANDARD, CASH }
+    protected Currency(String theISOCode) { this(java.util.Currency.getInstance(theISOCode)); }
     private Currency(java.util.Currency c) { super("currency", c.getCurrencyCode()); mC = c; }
     public static Currency getInstance(String code) { return new Currency(java.util.Currency.getInstance(code)); }
     public static Currency getInstance(Locale l) { return new Currency(java.util.Currency.getInstance(l)); }

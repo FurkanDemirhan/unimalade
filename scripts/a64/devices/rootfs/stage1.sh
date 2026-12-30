@@ -46,6 +46,8 @@ fi
 say "stage 1: kernel $($b uname -r); waiting for the system over adb"
 # mainline on the J7 has no driver for the S2MU005 (micro-USB switch, 0x3d): keep its registers and the kernel log on CACHE
 case $(arg device)/$($b uname -r) in j7/3.*) ;; j7/*)
+  # the micro-USB switch is open there: connect D+/D- to the SoC, as 3.18's driver does, before the gadget starts
+  for d in /dev/i2c-*; do u=$(/sbin/jbrtool usbsw $d) && { say "$u"; break; }; [ -z "$u" ] || say "$u"; done
   if [ -d /cache ] && $b grep -q " /cache " /proc/mounts; then
     for d in /dev/i2c-*; do [ ! -e $d ] || { echo "== $d"; /sbin/jbrtool i2c $d 0x3d; }; done >/cache/muic-regs.txt 2>&1
     $b dmesg >/cache/stage1-dmesg.log; $b sync
@@ -80,6 +82,12 @@ if [ ! -x /newroot/init ]; then say "the file is not the system image"; [ $src =
 if [ $src != /tmp/rootfs.gz ] && [ -n "$(part USERDATA)" ] && $b mount -t ext4 -o noatime,nosuid,nodev $(part USERDATA) /newroot/data; then
   $b sed -i '/^    mount tmpfs tmpfs \/data /d' /newroot/init.rc; say "/data on USERDATA"
 fi
+# a test start: the open questions (exp.sh) before the logs are saved; Android's supplicant off, so nothing is joined
+if [ -n "$(arg exp)" ]; then
+  $b cp /exp.sh /newroot/
+  $b sed -i 's/\$b sleep 30; keep_logs/. \/exp.sh; keep_logs/' /newroot/test.sh
+  $b sed -i 's|^service wpa_supplicant \\(.*\\)-c[^ ]*$|service wpa_off \\1-c/dev/wpaexp.conf|' /newroot/init.rc
+fi
 $b umount /sysimg 2>/dev/null
 $b sleep 1   # let adb shell finish
 $b kill $($b cat /tmp/gadget.pid 2>/dev/null) 2>/dev/null   # its watcher would go on in the old root
@@ -88,7 +96,7 @@ $b killall adbd 2>/dev/null
 $b umount /dev/usb-ffs/adb 2>/dev/null
 $b killall jbrtool 2>/dev/null
 $b umount /cache 2>/dev/null
-g=1200; [ -z "$(arg exp)" ] || g=420   # exp=1: a test start, back to TWRP in any case
+g=1200; [ -z "$(arg exp)" ] || g=540   # exp=1: a test start, back to TWRP in any case
 /sbin/jbrtool guard $g - - &   # the system must reach home in 20 minutes (test.sh stops this)
 $b umount -l /config /tmp /dev/pts /dev /sys /proc 2>/dev/null
 exec $b switch_root /newroot /init

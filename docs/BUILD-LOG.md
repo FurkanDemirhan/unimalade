@@ -1044,4 +1044,7 @@ What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `jav
 | wait loop `while pgrep -f rom/java.sh` never ended | `pgrep -f` found the waiting shell's own command line | wait for the process id, or for the container |
 | `busybox ping`/`wget`: "bad address" on the J7 with Wi-Fi up | static busybox reads `/etc/resolv.conf`, Android has none | not a network fault; test with an IP or an app |
 | J7 on Wi-Fi: `netd` busy, log flood `NetlinkEvent: Got a short QLOG message` | `continue` without `nh = NLMSG_NEXT(...)` in `libsysutils` | `break`; why the kernel's message is shorter than `ulog_packet_msg_t`: open (the new line prints both sizes) |
-| J7 mainline 7.4: no Wi-Fi, `pwrseq-mmc1 ... reset control not ready` | `CONFIG_RESET_GPIO=m`, no module loading | `=y` in `j7.fragment`, checked by `j7-kernel.sh`; kernel not rebuilt yet |
+| J7 mainline 7.4: no Wi-Fi, `pwrseq-mmc1 ... reset control not ready` | `CONFIG_RESET_GPIO=m`, no module loading | `=y` in `j7.fragment`, checked by `j7-kernel.sh`; rebuilt: the vendor firmware loads |
+| J7 mainline 7.4: adb over USB never appears | S2MU005 switch leaves D+/D- open, no driver | `jbrtool usbsw` in stage 1 (register 0xb5, as 3.18) |
+| J7 mainline 7.4: USB device appears and vanishes every second | Mac's Clear Halt -> `dwc3` returns the waiting read with `-EPIPE` -> adbd 4.2.2 closes the gadget | `devices/j7-74-ffs.patch`: FunctionFS queues the request again |
+| `docker run -v /private/tmp/...:/file` gives an empty path | Colima does not mount the Mac's `/private/tmp` | pipe the script in (`sh -s <`) |

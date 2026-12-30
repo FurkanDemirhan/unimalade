@@ -18,20 +18,24 @@
 - **Logoda takılıyor:** recovery'ye girin (Ses açma + Ana ekran + Güç) ve **wipe data (keeps internal storage)** seçin.
 - **Hiçbiri işe yaramıyor:** zip dosyasını yeniden kurun veya [Samsung yazılımına dönün](Samsung-yazilimina-donus). İndirme modu açıldığı sürece telefon kurtarılabilir.
 
+## Sayfalar ve mağazalar açılmıyor, "certificate" hatası
+Saate bakın. Pil çıkarıldıktan sonra telefon 2014 yılında açılır ve bütün güvenli bağlantılar başarısız olur. SIM kart veya Wi-Fi varsa saat kendiliğinden
+düzelir; yoksa kendiniz ayarlayın: Ayarlar, Tarih ve saat.
+
 ## Neler çalışıyor?
 | Parça | GT-I8200Q'daki durumu |
 |---|---|
 | Ekran, dokunma, tuşlar, Wi-Fi, hoparlör ve kulaklık sesi, kameralar, video | çalışıyor |
 | Bluetooth | açılıyor ve cihazları buluyor |
-| **Aramalar** | bağlanıyor; **r174 sürümünde ses yok**, bir sonraki sürümdeki düzeltmeyle iki yönde de çalışıyor |
-| SMS, mobil veri | henüz denenmedi |
+| Arama, SMS, mobil veri | r179 sürümünden beri çalışıyor (r174 sürümünde aramalarda ses, çoğu ülkede de mobil veri yoktu) |
+| MMS, aramada Bluetooth kulaklık | denenmedi |
 | SD kart | çalışan sistemde okunuyor |
 | GPS | dışarıda denenmedi |
 | Titreşim | deneme telefonumuzda çalışmıyor; motor o telefonda bozuk olabilir |
 | Google uygulamaları | yok; Google hizmetlerinin bir kısmının yerini microG alır |
 
 ## Uygulamam çalışır mı?
-375 deneme uygulamasından 322'si testimizde açılıyor. "Açılıyor" demek, her özelliği çalışıyor demek değildir. Android 10 veya daha eskisini isteyen uygulamaların çoğu açılır;
+375 deneme uygulamasından 325'i testimizde açılıyor. "Açılıyor" demek, her özelliği çalışıyor demek değildir. Android 10 veya daha eskisini isteyen uygulamaların çoğu açılır;
 Android 11 veya daha yenisini isteyenler kurulamaz. Açılanlar arasında resmi Mastodon uygulaması, Tusky, F-Droid ve Aurora Store var. Telefonda 1 GB bellek olduğu için büyük uygulamalar yavaştır.
 Banka uygulamaları ve kopya korumalı oyunlar genellikle çalışmayı reddeder.
 

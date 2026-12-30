@@ -1,0 +1,54 @@
+[
+ {
+  "pkg": "com.lavabit.pahoehoe",
+  "minSdk": 16,
+  "targetSdk": 30,
+  "apk": "com.lavabit.pahoehoe_202.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.95,
+  "data_free_mb": 4096,
+  "secs": 109
+ },
+ {
+  "pkg": "org.joinmastodon.android",
+  "minSdk": 23,
+  "targetSdk": 37,
+  "apk": "org.joinmastodon.android_199.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.96,
+  "data_free_mb": 4096,
+  "secs": 85
+ },
+ {
+  "pkg": "org.kde.kdeconnect_tp",
+  "minSdk": 23,
+  "targetSdk": 37,
+  "apk": "org.kde.kdeconnect_tp_13703.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.96,
+  "data_free_mb": 4096,
+  "secs": 13
+ },
+ {
+  "pkg": "com.keylesspalace.tusky",
+  "minSdk": 24,
+  "targetSdk": 36,
+  "apk": "com.keylesspalace.tusky_145.apk",
+  "install": "OK",
+  "launch": "ok",
+  "fatal": false,
+  "foreground": true,
+  "nonblack": 0.93,
+  "data_free_mb": 4096,
+  "secs": 19
+ }
+]

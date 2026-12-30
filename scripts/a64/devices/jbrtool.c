@@ -161,7 +161,28 @@ static int i2c(const char *dev, int addr) {
     return 0;
 }
 
+static int smbus(int fd, int rw, int reg, int val) {
+    union i2c_smbus_data d;
+    struct i2c_smbus_ioctl_data a = { rw, reg, I2C_SMBUS_BYTE_DATA, &d };
+    d.byte = val;
+    return ioctl(fd, I2C_SMBUS, &a) < 0 ? -1 : rw == I2C_SMBUS_READ ? d.byte : 0;
+}
+
+/* The J7's micro-USB switch (S2MU005, 0x3d) on a kernel without its driver: D+/D- stay open and no host sees the gadget.
+ * Does what 3.18's s2mu005_muic_reg_init does: DEVICE_TYPE1 (0x4a) says USB or CDP -> SW_CTRL (0xb5) = MANSW_USB,
+ * keeping bits 1:0. Writes nothing else. I2C_SLAVE, not _FORCE: with a bound driver (3.18) it stays out. */
+static int usbsw(const char *dev) {
+    int fd = open(dev, O_RDWR), type, sw;
+    if (fd < 0 || ioctl(fd, I2C_SLAVE, 0x3d) < 0) return 1;
+    if ((type = smbus(fd, I2C_SMBUS_READ, 0x4a, 0)) < 0 || (sw = smbus(fd, I2C_SMBUS_READ, 0xb5, 0)) < 0) return 1;
+    if (!(type & 0x24)) { printf("usbsw %s: type %02x is no USB host, switch %02x left\n", dev, type, sw); return 2; }
+    if (smbus(fd, I2C_SMBUS_WRITE, 0xb5, (sw & 3) | 0x24) < 0) return 1;
+    printf("usbsw %s: type %02x, switch %02x -> %02x\n", dev, type, sw, smbus(fd, I2C_SMBUS_READ, 0xb5, 0));
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc == 3 && !strcmp(argv[1], "usbsw")) return usbsw(argv[2]);
     if (argc == 4 && !strcmp(argv[1], "i2c")) return i2c(argv[2], strtol(argv[3], 0, 0));
     if (argc == 2 && !strcmp(argv[1], "recovery")) return recovery("asked", 0);
     if (argc >= 5 && !strcmp(argv[1], "guard")) {

@@ -1,0 +1,26 @@
+From 4edb9ad9c7ec9a0e33c3812f96744f997de45472 Mon Sep 17 00:00:00 2001
+From: Furkan Demirhan <user@Furkans-MacBook-Pro.local>
+Date: Wed, 30 Dec 2026 20:49:59 +0300
+Subject: [PATCH] Phones get AOSP's full APN list, not the emulator's
+
+Change-Id: I9e3c202e25eb6f6b9ab0d2d6f72a666922868865
+---
+ target/product/full_base_telephony.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/target/product/full_base_telephony.mk b/target/product/full_base_telephony.mk
+index 5899c8c..fbb6929 100644
+--- a/target/product/full_base_telephony.mk
++++ b/target/product/full_base_telephony.mk
+@@ -27,7 +27,7 @@ PRODUCT_PROPERTY_OVERRIDES := \
+     ro.com.android.dataroaming=true
+ 
+ PRODUCT_COPY_FILES := \
+-    device/generic/goldfish/data/etc/apns-conf.xml:system/etc/apns-conf.xml
++    device/sample/etc/apns-full-conf.xml:system/etc/apns-conf.xml
+ 
+ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
+ $(call inherit-product, $(SRC_TARGET_DIR)/product/telephony.mk)
+-- 
+2.56.1
+

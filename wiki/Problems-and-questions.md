@@ -18,20 +18,24 @@
 - **It hangs at the logo:** go into the recovery (Volume up + Home + Power) and choose **wipe data (keeps internal storage)**.
 - **Nothing helps:** install the zip again, or go [back to stock](Back-to-stock). As long as download mode opens, the phone can be saved.
 
+## Pages and stores do not load, "certificate" errors
+Look at the clock. After the battery was out, the phone starts in the year 2014, and then every secure connection fails. With a SIM card or Wi-Fi the
+time comes by itself; otherwise set it: Settings, Date & time.
+
 ## What works?
 | Part | State on the GT-I8200Q |
 |---|---|
 | Screen, touch, keys, Wi-Fi, sound from the speaker and headphones, cameras, video | works |
 | Bluetooth | turns on and finds devices |
-| **Calls** | connect; **no sound in r174**, works in both directions with the fix of the next release |
-| SMS, mobile data | not tested yet |
+| Calls, SMS, mobile data | work since r179 (r174 had no sound in calls and no mobile data in most countries) |
+| MMS, Bluetooth headset in a call | not tested |
 | SD card | the running system reads it |
 | GPS | not tested outside |
 | Vibration | does not work on our test phone; the motor may be broken there |
 | Google apps | not included; microG replaces a part of Google's services |
 
 ## Will my app run?
-Of 375 test apps, 322 open in our test. "Opens" does not mean that every function works. Apps that need Android 10 or older mostly open; apps that
+Of 375 test apps, 325 open in our test. "Opens" does not mean that every function works. Apps that need Android 10 or older mostly open; apps that
 need Android 11 or newer cannot be installed. Among those that open: the official Mastodon app, Tusky, F-Droid and Aurora Store. The phone has 1 GB of memory, so big apps are slow.
 Banking apps and games with copy protection usually refuse to run.
 

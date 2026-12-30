@@ -14,6 +14,7 @@ public class TimeZone implements java.io.Serializable, Freezable<TimeZone> {
     public static final TimeZone UNKNOWN_ZONE = new TimeZone(java.util.TimeZone.getTimeZone("Etc/Unknown"));
     final java.util.TimeZone mZone;
     private transient boolean mFrozen;
+    public TimeZone() { this(java.util.TimeZone.getDefault()); }
     TimeZone(java.util.TimeZone z) { mZone = z; }
     /** @hide */
     public static TimeZone jbrWrap(java.util.TimeZone z) { return new TimeZone(z); }

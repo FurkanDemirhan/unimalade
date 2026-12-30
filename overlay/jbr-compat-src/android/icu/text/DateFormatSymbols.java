@@ -18,6 +18,12 @@ public class DateFormatSymbols implements Cloneable, java.io.Serializable {
     public DateFormatSymbols() { this(Locale.getDefault()); }
     public DateFormatSymbols(Locale locale) { mLocale = locale; mSyms = new java.text.DateFormatSymbols(locale); }
     public DateFormatSymbols(ULocale locale) { this(locale.toLocale()); }
+    public DateFormatSymbols(android.icu.util.Calendar cal, Locale locale) { this(locale); }
+    public DateFormatSymbols(android.icu.util.Calendar cal, ULocale locale) { this(locale); }
+    public DateFormatSymbols(Class<? extends android.icu.util.Calendar> calendarClass, Locale locale) { this(locale); }
+    public DateFormatSymbols(Class<? extends android.icu.util.Calendar> calendarClass, ULocale locale) { this(locale); }
+    public DateFormatSymbols(java.util.ResourceBundle bundle, Locale locale) { this(locale); }
+    public DateFormatSymbols(java.util.ResourceBundle bundle, ULocale locale) { this(locale); }
     DateFormatSymbols(java.text.DateFormatSymbols syms, Locale locale) { mSyms = syms; mLocale = locale; }
     java.text.DateFormatSymbols jbrSymbols() { return mSyms; }
 

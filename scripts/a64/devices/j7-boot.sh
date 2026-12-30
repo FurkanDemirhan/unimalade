@@ -39,7 +39,7 @@ mkdir -p blob; cp /o/kernel/Image blob/Image; cp $dtb blob/dtb; cp /o/stage1.cpi
 # board text (git-ignored, artifacts/devices/j7/wifi), under both names the chip can ask for (not tried with brcmfmac)
 if [ -f /o/wifi/nvram.txt_3s ]; then
   F=$(mktemp -d); mkdir -p $F/lib/firmware/brcm; chmod 755 $F $F/lib $F/lib/firmware $F/lib/firmware/brcm
-  for r in a0 a1; do cp /o/wifi/bcmdhd_sta.bin_3s $F/lib/firmware/brcm/brcmfmac43430$r-sdio.bin; cp /o/wifi/nvram.txt_3s $F/lib/firmware/brcm/brcmfmac43430$r-sdio.txt; done
+  for r in 43430a0 43430; do cp /o/wifi/bcmdhd_sta.bin_3s $F/lib/firmware/brcm/brcmfmac$r-sdio.bin; cp /o/wifi/nvram.txt_3s $F/lib/firmware/brcm/brcmfmac$r-sdio.txt; done
   chmod 644 $F/lib/firmware/brcm/*; (cd $F; find . | cpio -o -H newc -R 0:0 --quiet | gzip -9) >>blob/ramdisk
 fi
 make -s ARCH=aarch64 CROSS_COMPILE= j7xelte_defconfig

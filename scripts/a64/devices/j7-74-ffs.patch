@@ -1,0 +1,29 @@
+--- a/drivers/usb/gadget/function/f_fs.c	2026-12-30 20:31:12
++++ b/drivers/usb/gadget/function/f_fs.c	2026-12-30 20:31:12
+@@ -1156,6 +1156,7 @@
+ 
+ 		io_data->buf = data;
+ 
++requeue:
+ 		init_completion(&io_data->done);
+ 		req->context  = io_data;
+ 		req->complete = ffs_epfile_io_complete;
+@@ -1184,6 +1185,18 @@
+ 			interrupted = io_data->status < 0;
+ 		}
+ 
++		/*
++		 * A host may clear a halt that was never set (macOS does when adb
++		 * opens the device); dwc3 then gives the waiting request back with
++		 * -EPIPE. Put it back: adbd 4.2.2 takes any error for a lost cable.
++		 */
++		if (!interrupted && io_data->status == -EPIPE && !req->actual) {
++			spin_lock_irq(&epfile->ffs->eps_lock);
++			if (epfile->ep == ep)
++				goto requeue;
++			spin_unlock_irq(&epfile->ffs->eps_lock);
++		}
++
+ 		if (interrupted)
+ 			ret = -EINTR;
+ 		else if (io_data->read && io_data->status > 0)

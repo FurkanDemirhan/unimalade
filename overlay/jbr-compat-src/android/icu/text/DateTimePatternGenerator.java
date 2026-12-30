@@ -35,6 +35,7 @@ public class DateTimePatternGenerator implements android.icu.util.Freezable<Date
     private long mHandle;             // opened on first use
     private boolean mFrozen;
 
+    protected DateTimePatternGenerator() { this((Locale) null); }
     private DateTimePatternGenerator(Locale l) { mLocale = l; }
     public static DateTimePatternGenerator getInstance() { return new DateTimePatternGenerator(Locale.getDefault()); }
     public static DateTimePatternGenerator getInstance(Locale l) { return new DateTimePatternGenerator(l); }

@@ -20,6 +20,7 @@ public class NumberFormat extends UFormat {
     public static final int NUMBERSTYLE = 0, CURRENCYSTYLE = 1, PERCENTSTYLE = 2, INTEGERSTYLE = 4;
     java.text.NumberFormat mFmt;
     private DisplayContext mContext = DisplayContext.CAPITALIZATION_NONE;
+    public NumberFormat() { this(java.text.NumberFormat.getInstance()); }
     NumberFormat(java.text.NumberFormat f) { mFmt = f; }
 
     /** Like Android 10, decimal formats are android.icu.text.DecimalFormat instances (apps cast them). */

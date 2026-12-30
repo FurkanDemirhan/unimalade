@@ -28,6 +28,7 @@ public class DateFormat extends UFormat {
     protected NumberFormat numberFormat;
     private final java.util.EnumSet<BooleanAttribute> mAttributes = java.util.EnumSet.allOf(BooleanAttribute.class);
     Locale mLocale = Locale.getDefault();
+    protected DateFormat() { this(new java.text.SimpleDateFormat(), Locale.getDefault()); }
     DateFormat(java.text.DateFormat f) {
         mFmt = f;
         calendar = new Calendar(f.getCalendar()) { };

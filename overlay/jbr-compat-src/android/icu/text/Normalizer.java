@@ -1,7 +1,7 @@
 /* jbr [compat API 24], hand-written: canonical comparison over java.text.Normalizer. */
 package android.icu.text;
 
-public final class Normalizer {
+public final class Normalizer implements Cloneable {
     public static final class QuickCheckResult {
         private QuickCheckResult() { }
     }
@@ -36,4 +36,12 @@ public final class Normalizer {
         return compare(new String(Character.toChars(char32a)), new String(Character.toChars(char32b)), options);
     }
     public static int compare(int char32a, String str2, int options) { return compare(new String(Character.toChars(char32a)), str2, options); }
+
+    @Override public Object clone() {
+        try {
+            return super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
+    }
 }

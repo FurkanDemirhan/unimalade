@@ -14,7 +14,7 @@ public abstract class Collator implements Comparator<Object>, android.icu.util.F
 
     private boolean mFrozen;
 
-    Collator() { }
+    protected Collator() { }
 
     public static Locale[] getAvailableLocales() { return java.text.Collator.getAvailableLocales(); }
     public static final ULocale[] getAvailableULocales() {

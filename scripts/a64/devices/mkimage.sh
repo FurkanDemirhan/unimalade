@@ -134,7 +134,7 @@ find . | cpio -o -H newc -R 0:0 --quiet | gzip -9 >/o/rootfs.cpio.gz
 # stage 1
 S=$(mktemp -d); chmod 755 $S; mkdir -p $S/sbin $S/system/bin $S/proc $S/sys $S/dev $S/tmp $S/config $S/newroot
 cp sbin/busybox sbin/adbd sbin/jbrtool $S/sbin/; ln -s busybox $S/sbin/sh; ln -s ../../sbin/busybox $S/system/bin/sh
-cp /s/say.sh /s/gadget.sh jbr.conf $S/; cp /s/stage1.sh $S/init; chmod 755 $S/init $S/*.sh
+cp /s/say.sh /s/gadget.sh /s/exp.sh jbr.conf $S/; cp /s/stage1.sh $S/init; chmod 755 $S/init $S/*.sh
 cd $S; find . | cpio -o -H newc -R 0:0 --quiet | gzip -9 >/o/stage1.cpio.gz
 ls -l /o/rootfs.cpio.gz /o/stage1.cpio.gz
 IN
