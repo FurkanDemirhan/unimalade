@@ -26,7 +26,7 @@ DENY_TEXT = re.compile(r"""factory|\breset|erase|wipe|\bformat\b|encrypt|uninsta
     \bconnect\b|add network|\bwps\b|\bpair|add.?account|\bsign.?(in|up)\b|manual setup|\bsend|send_|\bshare|\bbeam\b|\bpost\b|upload|\bcall\b|call.?button|dial\b|dialbutton|
     emergency|\bsms\b|screen.?lock|device admin|credential|usb (debugging|computer)|airplane|flight mode|developer option|date ?& ?time|set (date|time)|time zone|
     mobile (data|network)|data (roaming|enabled)|tether|hotspot|\bvpn\b|unknown sources|sim card|\binstall\b|system updates?|restore|back ?up|unmount|revoke|sync now|
-    reboot|power off|shut ?down|turn (off|on)|^language$|add a language|force stop|\bpurchase|\bbuy\b|\bpay\b""", re.I | re.X)
+    \baccept\b|\bagree\b|^continue$|\bconsent\b|reboot|power off|shut ?down|turn (off|on)|^language$|add a language|force stop|\bpurchase|\bbuy\b|\bpay\b""", re.I | re.X)
 PHONE_NUMBER = re.compile(r"\+?\d[\d \-()]{5,}\d")
 DENY_ACTIVITY = re.compile(r"DateTime|DevelopmentSettings|ChooseLock|ConfirmLock|MasterClear|LocalePicker|AddAccount|AccountSetup|AccountIntro|InCall|OutgoingCall|EmergencyDialer|PackageInstaller|Uninstaller|InstallAppProgress|DeviceAdminAdd|Tether|VpnSettings|CryptKeeper|CredentialStorage|FactoryReset", re.I)
 DENY_TITLE = {"date & time", "developer options", "choose screen lock", "choose your pin", "choose your password", "choose your pattern", "factory data reset", "tethering & portable hotspot", "vpn", "add a google account", "add account", "account setup"}

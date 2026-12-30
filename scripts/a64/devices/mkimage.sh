@@ -123,6 +123,9 @@ if [ $DEV = j7 ]; then
   cp /s/j7-touchkey.kl system/usr/keylayout/sec_touchkey.kl; chmod 644 system/usr/keylayout/sec_touchkey.kl
   [ ! -f system/lib/hw/lights.jbrj7.so ] || { mv system/lib/hw/lights.jbrj7.so system/lib/hw/lights.default.so; chmod 644 system/lib/hw/lights.default.so; }
   printf 'qemu.hw.mainkeys=1\nro.jbr.nomenukey=1\n' >>system/build.prop
+  # powered off with the cable in, S-Boot starts us in charger mode (lpcharge=1); without this init does nothing there
+  cp /s/charger.sh .
+  printf '\non charger\n    class_start charger\n\nservice charger /sbin/busybox sh /charger.sh\n    class charger\n    oneshot\n' >>init.rc
 else
   echo qemu.hw.mainkeys=0 >>system/build.prop
 fi

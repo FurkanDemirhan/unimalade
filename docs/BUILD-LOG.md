@@ -1038,3 +1038,10 @@ What does differ: the classes in `libcore/jbr-java8/overlap.list` (parts of `jav
 | J7: a start ended in TWRP after 20 minutes, software drawing afterwards | a changed boot class jar with a stored boot image: `dex2oat` cannot write the read-only `/system`; the guard was never stopped | compile on the running system before any restart |
 | host `cp` inside a container gave a file of zeros from a mounted folder | virtiofs | `cat source > copy` |
 | Cromite (browser app) on arm64: five stops | `process_vm_readv` and 20 `ASurface*` not exported; theme drawables of `TextView` null; `eglGetProcAddress("eglGetDisplay")` a dead GL forwarder; more than 256 GL names; `bindIsolatedService` a stub | `docs/CROMITE.md` section 0b |
+| J7: "did not come back", mark left on CACHE (2026-12-28) | powered off with the cable in: S-Boot starts `BOOT` in charger mode (`lpcharge=1`), `init` runs only `on charger`, the image had none | `devices/rootfs/charger.sh` + service in `mkimage.sh` (DEVICES-MAINLINE 1.0.6) |
+| J7: power off crashed `system_server` | `NativeDaemonConnectorException.getCode()` with no event (no `vold`) | return -1 |
+| `java.sh`: `AssetManager.java:172 possible loss of precision` | `diags.json` holds line numbers; after source changes the converter widens the wrong thing | rescan the changed units with `syntax.py`, merge over a newer `diags.json`, pass `DIAGS=` |
+| wait loop `while pgrep -f rom/java.sh` never ended | `pgrep -f` found the waiting shell's own command line | wait for the process id, or for the container |
+| `busybox ping`/`wget`: "bad address" on the J7 with Wi-Fi up | static busybox reads `/etc/resolv.conf`, Android has none | not a network fault; test with an IP or an app |
+| J7 on Wi-Fi: `netd` busy, log flood `NetlinkEvent: Got a short QLOG message` | `continue` without `nh = NLMSG_NEXT(...)` in `libsysutils` | `break`; why the kernel's message is shorter than `ulog_packet_msg_t`: open (the new line prints both sizes) |
+| J7 mainline 7.4: no Wi-Fi, `pwrseq-mmc1 ... reset control not ready` | `CONFIG_RESET_GPIO=m`, no module loading | `=y` in `j7.fragment`, checked by `j7-kernel.sh`; kernel not rebuilt yet |

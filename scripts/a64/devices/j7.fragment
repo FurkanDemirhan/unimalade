@@ -35,3 +35,5 @@ CONFIG_I2C_CHARDEV=y
 # CONFIG_DEBUG_INFO_BTF is not set
 CONFIG_DEBUG_INFO_NONE=y
 CONFIG_CC_OPTIMIZE_FOR_SIZE=y
+# Wi-Fi's power sequence (pwrseq-mmc1, reset-gpios) needs this driver built in: as a module nothing loads it and brcmfmac never probes
+CONFIG_RESET_GPIO=y

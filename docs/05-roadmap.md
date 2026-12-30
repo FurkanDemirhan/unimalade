@@ -73,3 +73,20 @@ Recommended start: option 1, add 2 if cheap. Native-code ARM-only paths (NEON et
 - Phase 2 gates everything. No backport work before a baseline build exists.
 - Tier A compat items (Phase 4) before Tier B/C features.
 - Device work (Phase 7) starts only with: ROM v1 success criteria met (see [00](00-vision-and-scope.md)).
+
+## Root for apps (owner's question, 2026-12-30)
+| Way | S3 Mini (32-bit ARM, 3.4) | J7 2016 (arm64, 3.18) | Mainline 7.4, PC |
+|---|---|---|---|
+| APatch | no: arm64 only | possible: supports 3.18 to 6.12; needs `CONFIG_KALLSYMS`; Samsung support "planned" | no (up to 6.12) |
+| KernelSU-Next | no: its manager is built for arm64, x86_64, riscv64 only | 3.x only experimental, kernel must be built from source | documented up to 6.6 |
+| Own `su` (small daemon + question on the screen, off by default) | yes | yes | yes |
+
+Both projects expect Android 8+ (manager minSdk 26) and SELinux; our system has none, so their userspace needs changes. Suggested: the own `su`
+first, one way for all devices, then APatch on the J7 as an experiment. Sources: READMEs of `bmax121/APatch`, `KernelSU-Next/KernelSU-Next`.
+
+**The owner's requirements (2026-12-30): modules of Magisk / KernelSU, and banking apps must not break.** Design:
+1. `su` daemon with a question per app; no `su` file that all apps see: only the mount namespace of an allowed app gets it (an app without root sees a system without root). Off by default.
+2. Modules: `module.prop`, `customize.sh`, `system/` by bind mounts ("magic mount": 3.4 has no overlayfs), `post-fs-data.sh`, `service.sh`, `system.prop`, `uninstall.sh`; a safe mode after a failed start (we have the boot counter). Mounts also only where wanted (per-app list).
+3. Not possible or not planned: Zygisk/LSPosed modules (hook newer ART), `sepolicy.rule` (no SELinux), kernel modules of KernelSU/APatch; modules made for Android 8+ system files.
+4. Banking apps: root itself is invisible to them by (1). What stays: this ROM is a test-key build without Google's certification, so apps that ask Play Integrity refuse with or without root. No forged attestation.
+Order: (1) + test app, (2) with two or three simple modules, then APatch on the J7.

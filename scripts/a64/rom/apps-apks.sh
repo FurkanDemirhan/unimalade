@@ -5,20 +5,22 @@
 # copy and the browser).
 # Result: apps/apks and x64/apps/apks in volume jbr-a64 (rom/apps.sh puts them into the images).
 R=$(cd "$(dirname "$0")/../../.." && pwd); V=/var/lib/docker/volumes
-if ! docker volume inspect jbr-apps-o32 >/dev/null 2>&1; then
-  docker run --rm --name jbr-apps-mkdir --network none -v jbr-a64:/a alpine mkdir -p /a/apps/o32/up /a/apps/o32/wd || exit 1
+# N=name: another overlay (a new one after a full 32-bit build: the old upper layer would hide newer files)
+N=${N:-o32}
+if ! docker volume inspect jbr-apps-$N >/dev/null 2>&1; then
+  docker run --rm --name jbr-apps-mkdir --network none -v jbr-a64:/a alpine mkdir -p /a/apps/$N/up /a/apps/$N/wd || exit 1
   docker volume create --driver local --opt type=overlay --opt device=overlay \
-    --opt o=lowerdir=$V/jbr-out-art/_data,upperdir=$V/jbr-a64/_data/apps/o32/up,workdir=$V/jbr-a64/_data/apps/o32/wd jbr-apps-o32 >/dev/null || exit 1
+    --opt o=lowerdir=$V/jbr-out-art/_data,upperdir=$V/jbr-a64/_data/apps/$N/up,workdir=$V/jbr-a64/_data/apps/$N/wd jbr-apps-$N >/dev/null || exit 1
 fi
 M="framework-res BackupRestoreConfirmation Development SharedStorageBackup SpeechRecorder VpnDialogs Gallery2 Music LatinIME OpenWnn PinyinIME Email Exchange2 DocumentsUI ExternalStorageProvider DownloadProviderUi SoundRecorder LiveWallpapers LiveWallpapersPicker Galaxy4 HoloSpiralWallpaper MagicSmokeWallpapers NoiseField PhaseBeam VisualizationWallpapers PhotoTable BasicDreams MusicFX QuickSearchBox Provision PicoTts Calculator Calendar Contacts DeskClock Launcher2 Settings SystemUI HTMLViewer CertInstaller PackageInstaller DownloadProvider"
 [ -n "$COLLECT_ONLY" ] || docker run --rm --platform linux/amd64 --name jbr-apps-apks --ulimit core=0 --cpus ${J:-2} \
-  -v "$R/aosp-art:/work/src:ro" -v jbr-apps-o32:/work/src/out -v "$R/ref:/work/ref:ro" -v "$R/patches:/work/patches:ro" \
+  -v "$R/aosp-art:/work/src:ro" -v jbr-apps-$N:/work/src/out -v "$R/ref:/work/ref:ro" -v "$R/patches:/work/patches:ro" \
   -v "$R/scripts:/work/scripts:ro" -v "$R/kernel:/work/kernel:ro" -v "$R/tools/j1:/opt/j1:ro" -e M="$M" jbr-builder sh -c '
   for m in $M; do rm -rf /work/src/out/target/common/obj/APPS/${m}_intermediates /work/src/out/target/product/qemu_arm/obj/APPS/${m}_intermediates; done
   USE_CCACHE=0 JBR_LUNCH=jbr_qemu_arm-eng JBR_JOBS='"${J:-2}"' /work/scripts/jbr-make $M PRODUCT_AAPT_CONFIG= PRODUCT_AAPT_PREF_CONFIG= > /work/src/out/apps-build.log 2>&1; rc=$?
   grep -nE ": error|error [0-9]+:|^make: \*\*\*|No rule|No such" /work/src/out/apps-build.log | cut -c1-260 | head -20; tail -5 /work/src/out/apps-build.log; echo "apps rc=$rc"; exit $rc' || exit 1
 exec docker run --rm -i --platform linux/amd64 --name jbr-apps-collect --ulimit core=0 --network none -v jbr-a64:/work \
-  -v jbr-apps-o32:/a:ro -v jbr-out-art:/o:ro -v "$R:/w:ro" -v "$R/tools/j1:/opt/j1:ro" jbr-builder bash -es <<'IN'
+  -v jbr-apps-$N:/a:ro -v jbr-out-art:/o:ro -v "$R:/w:ro" -v "$R/tools/j1:/opt/j1:ro" jbr-builder bash -es <<'IN'
 export LD_LIBRARY_PATH=/o/host/linux-x86/lib
 J=/opt/j1/jdk17-x64/bin; H=/o/host/linux-x86; C=/o/target/common/obj/JAVA_LIBRARIES; B=/w/scripts/a64/rom/browser; T=$(mktemp -d)
 CP=$C/framework_intermediates/classes.jar:$C/core_intermediates/classes.jar

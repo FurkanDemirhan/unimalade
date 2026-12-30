@@ -32,7 +32,7 @@ Unimalade bunun tersini yapar: **çalıştığı bilinen özgün temeli** (AOSP 
 * **İkinci görünüm "Ten":** Holo'nun yanında, açık ve koyu Android 10 tasarımı. Holo varsayılan kalır. Değiştirmek için: Settings > Unimalade > Look.
 
   ![Holo, ardından Ten açık (ana ekran, bildirim paneli, Ayarlar) ve Ten koyu, GT-I8200 üzerinde fotoğraflandı](docs/img/look-ten.jpg)
-* **64 bit sürüm (deneysel), 28 Aralık 2026'dan beri gerçek donanımda:** Samsung Galaxy J7 2016 kendi başına açılıyor (kernel 3.18; Linux 7.4 de ana ekrana ulaştı) ve sistemi Mali grafik işlemcisi çiziyor. Bilgisayar sürümü USB bellekten açılıyor. J7'de kamera ve aramalar eksik; ses ve Wi-Fi'ye bağlanma henüz doğrulanmadı.
+* **64 bit sürüm (deneysel), 28 Aralık 2026'dan beri gerçek donanımda:** Samsung Galaxy J7 2016 kendi başına açılıyor (kernel 3.18; Linux 7.4 de ana ekrana ulaştı) ve sistemi Mali grafik işlemcisi çiziyor. Bilgisayar sürümü USB bellekten açılıyor. J7'de (kernel 3.18) Wi-Fi, ses, Bluetooth açma/kapama ve Cromite tarayıcısı çalışıyor; kamera ve aramalar eksik. **Aynı telefon Linux 7.4 ile de ana ekrana ulaşıyor ve özgür Panfrost sürücüsüyle çiziyor** (30 Aralık 2026); orada Wi-Fi, USB ve ses henüz yok.
 * **Pencereler** (varsayılan olarak kapalı): bölünmüş ekran, serbest pencereler ve büyük ekranlar için görev çubuğu.
 * **Güncel bir web motoru** (Cromite 153), 2012'nin WebKit'inin yanında, seçtiğiniz uygulamalar için.
 * Telefondaki son denenen sürüm **r174**. r102'den beri: uygulamalar için TLS 1.3, PDF, otomatik doldurma, bildirim kanalları, VP9 / HEVC / Opus, HEIF fotoğraflar, Android 6'daki gibi izinler (isteğe bağlı), Smart Lock (isteğe bağlı), hareketlerle gezinme (isteğe bağlı), kendi recovery'miz ve kurulum programı ve daha fazlası.

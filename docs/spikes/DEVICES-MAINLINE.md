@@ -356,6 +356,86 @@ not Android, not stage 1 (which shows at about 15 s and is unchanged), not TWRP.
 stage 1: not known. If it is stuck: Volume Down + Power until dark, then Volume Up + Home + Power (TWRP),
 `rm /cache/unimalade-starting`, Reboot > System; if it then ends in TWRP again, read `/cache/stage1.log`.
 
+### 1.0.6 The "failed cold start" of 2026-12-28: charger mode (2026-12-30)
+
+**Cause.** The `adb reboot` at 20:57 was fine: `/data/system/dropbox` has `SYSTEM_BOOT` 17:55 UTC (the Mac just did not see the
+phone; why is not known). The mark came from a later start (21:49 local): the phone was **powered off with the cable in**, so
+S-Boot started our `BOOT` in charger mode. That kernel log (`stage1.log`) says `sec_bat_is_lpm_check: Low power charging mode: 1`
+(the good one does not). `init` then runs only `on charger` (C63), and the J7 image had no such section: no Android, no adb,
+mark left on `CACHE` until stage 1's 20-minute guard. The power off itself also killed `system_server`
+(`MountService.doUnmountVolume`: NPE because there is no `vold`), fixed in `NativeDaemonConnectorException`.
+
+**Fix.** `devices/rootfs/charger.sh`, added by `mkimage.sh j7` as the `charger` service: stops stage 1's guard, removes the
+mark, screen off; Power key restarts into Android, cable out powers off; log `/cache/charger.log`. shortcut: no battery
+picture. `BOOT` unchanged. Test without keys: `touch /cache/unimalade-charger-test` (CACHE mounted), `adb reboot -p`.
+
+**Proof** (on the phone, patched in place on `SYSTEM`): `adb reboot` to home 77 s and 76 s; `reboot -p` with the cable in:
+charger log "Power key: restart" (the key press sent by `sendevent`), home after 122 s. Not tried: a real finger on the Power
+key in charger mode, cable out.
+
+### 1.0.7 One full build again; checks; the `am`/`input` crash (2026-12-30)
+
+**Build** from the current `aosp-art`, nothing patched in place any more:
+```
+# diags.json holds line numbers: rescan the units changed since m4-slow (syntax.py in jbr-spdf-ndk), merge, then
+DIAGS=<merged.json> M4=m4-j7full sh scripts/a64/rom/java.sh
+N=o32b J=2 sh scripts/a64/rom/apps-apks.sh             # new overlay: the old upper layer would hide newer 32-bit files
+A=/work/j7full/rom OUT_DIR=/work/j7full/rom-out M4=m4-j7full A64_GFX=1 A64_WEBVIEW=1 A64_BT=j7 J=4 sh scripts/a64/rom/build.sh
+BASE=/work/j7full/rom-out OUT=/work/j7full/gfx-out GFX_DRIVER=llvmpipe sh scripts/a64/gfx/image.sh
+IN=/work/j7full/gfx-out OUT=/work/j7full/wv-out sh scripts/a64/webview/image.sh
+# copy libgui/libEGL/libsurfaceflinger, the audio HAL, bluetooth, netd tools and wpa_supplicant of this build into
+# artifacts/devices/j7/{mali,audio,bt,net,wifi}
+BASE=/work/j7full/wv-out/initrd-rom.gz sh scripts/a64/devices/mkimage.sh j7
+sh scripts/a64/devices/start.sh j7 system              # into RAM; compiles the boot image; pull it and jars.sha256 (mkext4.sh)
+sh scripts/a64/devices/mkext4.sh artifacts/devices/j7/{rootfs.cpio.gz,bootimg,system.ext4}
+sh scripts/device/j7-install-system.sh                 # TWRP
+```
+`bt/services.jar` is deleted, `fixlib/` moved to `before-full/`. **Way back:** `j7-install-system.sh
+artifacts/devices/j7/before-full/system-phone.ext4` (read from the phone before the install, with all hand patches).
+
+**Checked on the phone:** `adb reboot` to home 80 s (first, apps compile), 75 s, 75 s; Mali-T830 draws; `MemAvailable` 991 MiB.
+Wi-Fi: connected to the owner's network, list opens, a tap opens the password dialog (cancelled); ping by IP; F-Droid shows its
+catalogue. Ringtone: DMA runs, amplifier on while playing and off after (nobody heard it). Bluetooth off, on, off. Cromite opens
+its first-run page (not accepted for the owner). `play-walk.py` 30 minutes: see below. Its deny list now has
+accept/agree/continue/consent (it must not accept terms).
+
+**After the walk (final image).** 37 targets, four findings, all the same `app_process` crash below (the walk's own `input` /
+`uiautomator`); no app crashed. Sound: **the owner heard it** (confirmed by ear). Found afterwards: `netd` spun at the
+data-usage alert and flooded the log (`netd` 12 %, log daemon 11 % CPU); fixed (NETLINK-SPIN, docs/04), rebuilt, reinstalled; 10 MB over Wi-Fi then gave
+one line, `short QLOG message (168 < 192)`: the kernel's alert is 24 bytes shorter than userspace expects, so **data-usage
+alerts are not delivered** (open). Final image: `adb reboot` to home **80 s, 76 s, 75 s**. Stored safely:
+`artifacts/devices/j7/good-318/` (`system.ext4`, `unimalade-j7-318.img`, stage 1, boot image, checksums).
+
+**The `am`/`input` crash (cause found, not fixed).** `SIGSEGV` in `art::Thread::InstallImplicitProtection`: it reads every page
+of the 8 MB main stack downwards. In the tombstone a `[heap]` mapping ends exactly 1 MB below `[stack]`: the kernel's stack
+guard gap, so the stack cannot grow further and the read faults. The 3.18 arm64 kernel randomises `brk` in a 1 GB window above
+the program, and on a 39-bit address space that window reaches the stack. So it hits any program that starts ART by itself
+(`app_process` tools, `dex2oat`, zygote once at boot), **not apps** (they are forked from zygote and inherit its stack).
+Likely the bionic "No [stack] line" abort is related (not shown). Fix candidate: in `Thread::InitStackHwm`, for the main thread
+raise `stack_begin` to (end of the mapping below `[stack]`) + 1 MB; needs a libart build.
+
+### 1.0.8 Mainline 7.4, one test with the owner there (2026-12-30): home, and it came back by itself
+
+The image of 12-28 16:42 (`unimalade-j7.img`, `EXP=1`; `stage1.sh` and the layout unchanged since) with the system of 1.0.7 on
+`SYSTEM`. QEMU first (`simplefb j7`): home. On the phone: written 19:41:49, TWRP back by itself after 165 s, then `318` written
+back and started (home 77 s). Logs: `artifacts/devices/j7/logs/74/`.
+
+| what | result |
+|---|---|
+| start | stage 1 at 3 s, tree from `SYSTEM`, `/data` on `USERDATA`, **HOME after 75 s of Android** (`screen.png`) |
+| display | `simpledrm` on the boot loader's framebuffer: no panel driver, so no brightness, no screen off |
+| GPU | **Panfrost draws**: SurfaceFlinger `Mali-T830 MC1 (Panfrost)`, Mesa 26.3.3; no `fence: -25` this time |
+| battery | the status bar shows a charging battery (fuel gauge patch); Android finds no `ac/usb online` files |
+| touch | `MELFAS MIP4 Touchscreen` found; nobody touched it |
+| Wi-Fi | **no**: `pwrseq-mmc1: deferred probe pending: reset control not ready`, so `brcmfmac` never probed. Cause: `CONFIG_RESET_GPIO=m` and nothing loads modules. Set to `=y` in `j7.fragment` (**kernel not rebuilt**) |
+| USB / adb | no: the gadget never saw a host (no MUIC driver), as expected |
+| watchdog | `jbrtool dog` opened it (30 s); **whether it resets this board is still not known** (nothing hung) |
+| MUIC registers | chip `0x3d` is on `i2c-3`; 12 of 256 differ from 3.18 (3.18>7.4): `00:00>10 0d:d2>08 10:12>08 14:13>48 15:21>09 18:0a>06 1a:82>81 2a:08>00 4a:20>04 50:02>04 b2:12>13 b5:24>00` |
+
+**Next, in order:** (1) `j7-kernel.sh` + `j7-boot.sh` with `RESET_GPIO=y`: does `brcmfmac` take the vendor's firmware;
+(2) a small S2MU005 MUIC driver (or `i2cset` in stage 1 from the table above) so that USB and adb work, which ends the
+blind tests; (3) force a hang with the owner there to prove the watchdog; (4) panel/backlight driver; sound.
+
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.
 - **Our kernel goes into BOOT** (32 MB). Nothing else is written. The system stays in RAM (later SYSTEM/DATA).
