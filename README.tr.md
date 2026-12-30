@@ -38,7 +38,7 @@ Unimalade bunun tersini yapar: **çalıştığı bilinen özgün temeli** (AOSP 
 * Telefondaki son denenen sürüm **r174**. r102'den beri: uygulamalar için TLS 1.3, PDF, otomatik doldurma, bildirim kanalları, VP9 / HEVC / Opus, HEIF fotoğraflar, Android 6'daki gibi izinler (isteğe bağlı), Smart Lock (isteğe bağlı), hareketlerle gezinme (isteğe bağlı), kendi recovery'miz ve kurulum programı ve daha fazlası.
 * **Uygulama testi:** 375 açık kaynak uygulamadan **322'si sorunsuz açılıyor** (kurulum + açılış + çökme yok + pencere önde; QEMU'da r174).
 * **Kendi testimiz:** sistemin üzerinde **10.850 kontrol geçiyor, başarısız olan yok** (r174).
-* **Bilinen eksikler:** BLE GATT / HID yok, `android.icu` kısmen var, `java.lang.invoke` yok. **Arama, SMS ve mobil veri SIM kartla denenmedi**, titreşim deneme telefonumuzda çalışmıyor.
+* **Bilinen eksikler:** BLE GATT / HID yok, `android.icu` kısmen var, `java.lang.invoke` yok. **Aramalar bağlanıyor, ama r174 sürümünde ses yok (düzeltmesi sonraki sürümde)**, SMS ve mobil veri denenmedi, titreşim deneme telefonumuzda çalışmıyor.
 * **Deneyseldir. Yükleme işlemi telefonunuzu bozabilir. Kendi sorumluluğunuzda yaparsınız.** Önce EFS'yi yedekleyin.
 
 ### Android 10'un ne kadarı var? (ölçülmüş)

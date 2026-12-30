@@ -23,7 +23,8 @@
 |---|---|
 | Ekran, dokunma, tuşlar, Wi-Fi, hoparlör ve kulaklık sesi, kameralar, video | çalışıyor |
 | Bluetooth | açılıyor ve cihazları buluyor |
-| **Arama, SMS, mobil veri** | **SIM kartla denenmedi** |
+| **Aramalar** | bağlanıyor; **r174 sürümünde ses yok**, bir sonraki sürümdeki düzeltmeyle iki yönde de çalışıyor |
+| SMS, mobil veri | henüz denenmedi |
 | SD kart | çalışan sistemde okunuyor |
 | GPS | dışarıda denenmedi |
 | Titreşim | deneme telefonumuzda çalışmıyor; motor o telefonda bozuk olabilir |

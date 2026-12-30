@@ -23,7 +23,8 @@
 |---|---|
 | Screen, touch, keys, Wi-Fi, sound from the speaker and headphones, cameras, video | works |
 | Bluetooth | turns on and finds devices |
-| **Calls, SMS, mobile data** | **not tested with a SIM card** |
+| **Calls** | connect; **no sound in r174**, works in both directions with the fix of the next release |
+| SMS, mobile data | not tested yet |
 | SD card | the running system reads it |
 | GPS | not tested outside |
 | Vibration | does not work on our test phone; the motor may be broken there |

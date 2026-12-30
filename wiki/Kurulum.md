@@ -7,7 +7,7 @@
 **Önce okuyun**
 - Bunu kendi sorumluluğunuzda yaparsınız. Bir şeyler ters gidebilir ve garantiniz bozulabilir.
 - **Bütün uygulamalar ve ayarlar silinir.** Fotoğraflarınızı, kişilerinizi ve mesajlarınızı önce güvenli bir yere kopyalayın.
-- **Arama, SMS ve mobil veri SIM kartla hiç denenmedi.** İhtiyacınız olan bir telefona kurmayın.
+- **Aramalar bağlanıyor, ama r174 sürümünde ses duyulmuyor.** Düzeltmesi bulundu ve telefonumuzda çalışıyor (30 Aralık); bir sonraki sürümle gelecek. SMS ve mobil veri henüz denenmedi.
 
 ## Gerekenler
 - Samsung'un yazılımı yüklü bir GT-I8200Q. Kontrol edin: Ayarlar, Cihaz hakkında, Model numarası.

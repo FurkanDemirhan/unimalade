@@ -7,7 +7,7 @@
 **Read first**
 - You do this at your own risk. Something can go wrong, and you may lose the warranty.
 - **All apps and settings are deleted.** Copy your photos, contacts and messages to a safe place first.
-- **Calls, SMS and mobile data were never tested with a SIM card.** Do not install it on a phone you need.
+- **Calls connect, but in r174 you hear nothing.** The fix is found and works on our phone (30 December); it comes with the next release. SMS and mobile data are not tested yet.
 
 ## You need
 - A GT-I8200Q with Samsung's software. Check: Settings, About phone, Model number.
