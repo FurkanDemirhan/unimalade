@@ -43,7 +43,7 @@ for p in binder-both servicemanager-wait net-permission drm-framebuffer va-copy 
   [ -f $A/done-$p ] || { patch -d /aosp -p1 --binary --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
 # opt-in graphics (scripts/a64/gfx, docs/spikes/A64-mesa.md): gralloc that Mesa and GPU drivers can use
-for p in gfx-gralloc gfx-kms-card gfx-flip hwui-pointers gfx-mali; do
+for p in gfx-gralloc gfx-kms-card gfx-flip gfx-dpms hwui-pointers gfx-mali; do
   [ -z "$A64_GFX" ] || [ -f $A/done-$p ] || { patch -d /aosp -p1 --binary --no-backup-if-mismatch -s < $W/patches/$p.patch; touch $A/done-$p; }
 done
 # eglGetProcAddress("eglGetDisplay") gave a dead GL forwarder; Chromium's browser needs the real one. After gfx-mali (same file)

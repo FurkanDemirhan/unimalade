@@ -1,0 +1,255 @@
+thermal: exynos_tmu: add Exynos7870
+
+The register layout of the Exynos7 TMU with its own calibration: a 9-bit
+25 C code and the PTAT_CONT and BUF_CONT fuses copied to CONTROL1. The
+hardware trip at 115 C is armed in the PMU only after a believable first
+reading. Values and sequence from Samsung's 3.18 drivers/thermal/samsung.
+---
+--- a/drivers/thermal/samsung/exynos_tmu.c
++++ b/drivers/thermal/samsung/exynos_tmu.c
+@@ -11,14 +11,18 @@
+  *  Amit Daniel Kachhap <amit.kachhap@linaro.org>
+  */
+ 
++#include <linux/bitfield.h>
+ #include <linux/clk.h>
+ #include <linux/io.h>
+ #include <linux/interrupt.h>
++#include <linux/iopoll.h>
++#include <linux/mfd/syscon.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/of_address.h>
+ #include <linux/of_irq.h>
+ #include <linux/platform_device.h>
++#include <linux/regmap.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/thermal.h>
+ 
+@@ -116,6 +120,23 @@
+ #define EXYNOS7_EMUL_DATA_SHIFT			7
+ #define EXYNOS7_EMUL_DATA_MASK			0x1ff
+ 
++/*
++ * Exynos7870: the Exynos7 register layout with its own fuses and control bits
++ * (Samsung's 3.18 drivers/thermal/samsung/exynos_tmu{,_data}.c).
++ */
++#define EXYNOS7870_TMU_REG_TRIMINFO1		0x4
++#define EXYNOS7870_TMU_REG_CONTROL1		0x24
++#define EXYNOS7870_TRIMINFO_PTAT_CONT		GENMASK(20, 18)
++#define EXYNOS7870_TRIMINFO1_BUF_CONT		GENMASK(21, 18)
++#define EXYNOS7870_CONTROL1_PTAT_CONT		GENMASK(22, 20)
++#define EXYNOS7870_CONTROL1_BUF_CONT		GENMASK(15, 12)
++#define EXYNOS7870_CONTROL1_LPI0_MODE_EN	BIT(10)
++#define EXYNOS7870_CONTROL_MUX_CLEAR		(BIT(22) | BIT(20))
++/* Samsung's last trip level, wired to the PMU: it cuts the power by itself */
++#define EXYNOS7870_THERM_TRIP_TEMP		115
++#define EXYNOS7870_PMU_PS_HOLD_CONTROL		0x330c
++#define EXYNOS7870_PS_HOLD_ENABLE_HW_TRIP	BIT(31)
++
+ #define EXYNOS_FIRST_POINT_TRIM			25
+ #define EXYNOS_SECOND_POINT_TRIM		85
+ 
+@@ -133,6 +154,7 @@
+ 	SOC_ARCH_EXYNOS5420_TRIMINFO,
+ 	SOC_ARCH_EXYNOS5433,
+ 	SOC_ARCH_EXYNOS7,
++	SOC_ARCH_EXYNOS7870,
+ };
+ 
+ /**
+@@ -159,6 +181,8 @@
+  *	0 < reference_voltage <= 31
+  * @tzd: pointer to thermal_zone_device structure
+  * @enabled: current status of TMU device
++ * @no_ptat_fuse: Exynos7870 without a PTAT_CONT fuse, codes need a 1/8 correction
++ * @pmu: Exynos7870 PMU registers, for the hardware trip line
+  * @tmu_set_low_temp: SoC specific method to set trip (falling threshold)
+  * @tmu_set_high_temp: SoC specific method to set trip (rising threshold)
+  * @tmu_set_crit_temp: SoC specific method to set critical temperature
+@@ -186,6 +210,8 @@
+ 	u8 reference_voltage;
+ 	struct thermal_zone_device *tzd;
+ 	bool enabled;
++	bool no_ptat_fuse;
++	struct regmap *pmu;
+ 
+ 	void (*tmu_set_low_temp)(struct exynos_tmu_data *data, u8 temp);
+ 	void (*tmu_set_high_temp)(struct exynos_tmu_data *data, u8 temp);
+@@ -205,6 +231,9 @@
+  */
+ static int temp_to_code(struct exynos_tmu_data *data, u8 temp)
+ {
++	if (data->no_ptat_fuse)
++		temp -= temp / 8;
++
+ 	if (data->cal_type == TYPE_ONE_POINT_TRIMMING)
+ 		return temp + data->temp_error1 - EXYNOS_FIRST_POINT_TRIM;
+ 
+@@ -220,9 +249,13 @@
+  */
+ static int code_to_temp(struct exynos_tmu_data *data, u16 temp_code)
+ {
+-	if (data->cal_type == TYPE_ONE_POINT_TRIMMING)
+-		return temp_code - data->temp_error1 + EXYNOS_FIRST_POINT_TRIM;
++	if (data->cal_type == TYPE_ONE_POINT_TRIMMING) {
++		int temp = temp_code - data->temp_error1 +
++			   EXYNOS_FIRST_POINT_TRIM;
+ 
++		return data->no_ptat_fuse ? temp + temp / 8 : temp;
++	}
++
+ 	return (temp_code - data->temp_error1) *
+ 		(EXYNOS_SECOND_POINT_TRIM - EXYNOS_FIRST_POINT_TRIM) /
+ 		(data->temp_error2 - data->temp_error1) +
+@@ -628,9 +661,89 @@
+ 	} else {
+ 		con &= ~BIT(EXYNOS_TMU_CORE_EN_SHIFT);
+ 		con &= ~BIT(EXYNOS7_PD_DET_EN_SHIFT);
++	}
++
++	writel(con, data->base + EXYNOS_TMU_REG_CONTROL);
++}
++
++static void exynos7870_tmu_set_crit_temp(struct exynos_tmu_data *data, u8 temp)
++{
++	/*
++	 * Level 7 is the hardware trip, above the critical trip of the device
++	 * tree, so that the orderly shutdown gets its turn first.
++	 */
++	exynos7_tmu_set_crit_temp(data, EXYNOS7870_THERM_TRIP_TEMP);
++}
++
++static void exynos7870_tmu_initialize(struct platform_device *pdev)
++{
++	struct exynos_tmu_data *data = platform_get_drvdata(pdev);
++	u32 trim_info;
++
++	trim_info = readl(data->base + EXYNOS_TMU_REG_TRIMINFO);
++	sanitize_temp_error(data, trim_info);
++	data->no_ptat_fuse = !(trim_info & EXYNOS7870_TRIMINFO_PTAT_CONT);
++}
++
++static void exynos7870_tmu_control(struct platform_device *pdev, bool on)
++{
++	struct exynos_tmu_data *data = platform_get_drvdata(pdev);
++	u32 con, con1, trim_info, trim_info1;
++	int ret, temp;
++	u16 code;
++
++	/* never change thresholds or calibration with the trip armed */
++	con = readl(data->base + EXYNOS_TMU_REG_CONTROL);
++	con &= ~BIT(EXYNOS_TMU_THERM_TRIP_EN_SHIFT);
++	writel(con, data->base + EXYNOS_TMU_REG_CONTROL);
++
++	if (!on) {
++		writel(0, data->base + EXYNOS7_TMU_REG_INTEN);
++		con &= ~BIT(EXYNOS_TMU_CORE_EN_SHIFT);
++		writel(con, data->base + EXYNOS_TMU_REG_CONTROL);
++		return;
+ 	}
+ 
++	/* reference voltage and slope stay at reset, as on Samsung's kernel */
++	con &= ~(EXYNOS7870_CONTROL_MUX_CLEAR |
++		 (EXYNOS_TMU_TRIP_MODE_MASK << EXYNOS_TMU_TRIP_MODE_SHIFT));
++	con |= EXYNOS_NOISE_CANCEL_MODE << EXYNOS_TMU_TRIP_MODE_SHIFT;
++
++	trim_info = readl(data->base + EXYNOS_TMU_REG_TRIMINFO);
++	trim_info1 = readl(data->base + EXYNOS7870_TMU_REG_TRIMINFO1);
++	con1 = readl(data->base + EXYNOS7870_TMU_REG_CONTROL1);
++	con1 |= FIELD_PREP(EXYNOS7870_CONTROL1_PTAT_CONT,
++			   FIELD_GET(EXYNOS7870_TRIMINFO_PTAT_CONT, trim_info));
++	con1 |= FIELD_PREP(EXYNOS7870_CONTROL1_BUF_CONT,
++			   FIELD_GET(EXYNOS7870_TRIMINFO1_BUF_CONT, trim_info1));
++	writel(con1, data->base + EXYNOS7870_TMU_REG_CONTROL1);
++
++	exynos7870_tmu_set_crit_temp(data, 0);
++	con |= BIT(EXYNOS_TMU_CORE_EN_SHIFT);
+ 	writel(con, data->base + EXYNOS_TMU_REG_CONTROL);
++	writel(con1 | EXYNOS7870_CONTROL1_LPI0_MODE_EN,
++	       data->base + EXYNOS7870_TMU_REG_CONTROL1);
++
++	/*
++	 * Arm the trip only on a believable first reading: with a wrong
++	 * threshold or calibration the power would go off at once.
++	 */
++	ret = readw_poll_timeout(data->base + EXYNOS_TMU_REG_CURRENT_TEMP, code,
++				 code & EXYNOS7_TMU_TEMP_MASK, 100, 10000);
++	temp = code_to_temp(data, code & EXYNOS7_TMU_TEMP_MASK);
++	if (ret || temp <= 0 || temp >= 100 || IS_ERR(data->pmu) ||
++	    regmap_set_bits(data->pmu, EXYNOS7870_PMU_PS_HOLD_CONTROL,
++			    EXYNOS7870_PS_HOLD_ENABLE_HW_TRIP)) {
++		dev_err(&pdev->dev,
++			"hardware trip NOT armed (code %u, %d C, 25 C code %u)\n",
++			code, temp, data->temp_error1);
++		return;
++	}
++	writel(con | BIT(EXYNOS_TMU_THERM_TRIP_EN_SHIFT),
++	       data->base + EXYNOS_TMU_REG_CONTROL);
++	dev_info(&pdev->dev,
++		 "now %d C, 25 C code %u, hardware trip armed at %d C\n",
++		 temp, data->temp_error1, EXYNOS7870_THERM_TRIP_TEMP);
+ }
+ 
+ static int exynos_get_temp(struct thermal_zone_device *tz, int *temp)
+@@ -833,6 +946,9 @@
+ 	}, {
+ 		.compatible = "samsung,exynos7-tmu",
+ 		.data = (const void *)SOC_ARCH_EXYNOS7,
++	}, {
++		.compatible = "samsung,exynos7870-tmu",
++		.data = (const void *)SOC_ARCH_EXYNOS7870,
+ 	},
+ 	{ },
+ };
+@@ -945,6 +1061,24 @@
+ 		data->min_efuse_value = 15;
+ 		data->max_efuse_value = 100;
+ 		break;
++	case SOC_ARCH_EXYNOS7870:
++		data->tmu_set_low_temp = exynos7_tmu_set_low_temp;
++		data->tmu_set_high_temp = exynos7_tmu_set_high_temp;
++		data->tmu_disable_low = exynos7_tmu_disable_low;
++		data->tmu_disable_high = exynos7_tmu_disable_high;
++		data->tmu_set_crit_temp = exynos7870_tmu_set_crit_temp;
++		data->tmu_initialize = exynos7870_tmu_initialize;
++		data->tmu_control = exynos7870_tmu_control;
++		data->tmu_read = exynos7_tmu_read;
++		data->tmu_set_emulation = exynos4412_tmu_set_emulation;
++		data->tmu_clear_irqs = exynos4210_tmu_clear_irqs;
++		data->efuse_value = 50;
++		data->min_efuse_value = 0;
++		data->max_efuse_value = EXYNOS7_TMU_TEMP_MASK;
++		data->pmu = syscon_regmap_lookup_by_compatible("samsung,exynos7870-pmu");
++		/* from here on it reads, emulates and clocks as an Exynos7 */
++		data->soc = SOC_ARCH_EXYNOS7;
++		break;
+ 	default:
+ 		dev_err(&pdev->dev, "Platform not supported\n");
+ 		return -EINVAL;
+--- a/Documentation/devicetree/bindings/thermal/samsung,exynos-thermal.yaml
++++ b/Documentation/devicetree/bindings/thermal/samsung,exynos-thermal.yaml
+@@ -27,6 +27,7 @@
+       - samsung,exynos5420-tmu-ext-triminfo
+       - samsung,exynos5433-tmu
+       - samsung,exynos7-tmu
++      - samsung,exynos7870-tmu
+ 
+   clocks:
+     minItems: 1
+@@ -44,6 +45,7 @@
+        - most of SoC: 4
+        - samsung,exynos5433-tmu: 8
+        - samsung,exynos7-tmu: 8
++       - samsung,exynos7870-tmu: 8
+     maxItems: 1
+ 
+   reg:
+@@ -104,6 +106,7 @@
+             enum:
+               - samsung,exynos5433-tmu
+               - samsung,exynos7-tmu
++              - samsung,exynos7870-tmu
+     then:
+       properties:
+         clocks:

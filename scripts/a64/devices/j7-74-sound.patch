@@ -1,0 +1,670 @@
+ASoC: loudspeaker playback on the Exynos7870 (Galaxy J7 2016)
+
+COD3026X codec reduced to the speaker, one-time setup of the audio mixer, the
+block's reset bits (reset-simple) and AUD_PLL as the fractional PLL it is (it was
+declared as an integer one, without a rate table). The audio PL330 gets a reset
+pulse: without one its configuration registers read as 0. Register names, values and
+sequences are from Samsung's 3.18 drivers. The mixer's clocks run only while a path is powered.
+
+---
+--- a/drivers/clk/samsung/clk-exynos7870.c
++++ b/drivers/clk/samsung/clk-exynos7870.c
+@@ -839,10 +839,16 @@
+ 	FRATE(0, "frat_dispaud_mipiphy_txbyteclkhs", NULL, 0, 188000000),
+ };
+ 
+-static const struct samsung_pll_clock dispaud_pll_clks[] __initconst = {
+-	PLL(pll_1417x, CLK_FOUT_DISPAUD_AUD_PLL, "fout_dispaud_aud_pll",
++/* AUD_PLL is a fractional PLL; P, M, S, K from the boot loader's ECT table */
++static const struct samsung_pll_rate_table aud_pll_rates[] __initconst = {
++	PLL_36XX_RATE(26 * MHZ, 98304019, 30, 1, 3, 16213),
++	{ /* sentinel */ }
++};
++
++static const struct samsung_pll_clock dispaud_pll_clks[] __initconst = {
++	PLL(pll_36xx, CLK_FOUT_DISPAUD_AUD_PLL, "fout_dispaud_aud_pll",
+ 	    "oscclk", PLL_LOCKTIME_DISPAUD_AUD_PLL, PLL_CON0_DISPAUD_AUD_PLL,
+-	    NULL),
++	    aud_pll_rates),
+ 	PLL(pll_1417x, CLK_FOUT_DISPAUD_PLL, "fout_dispaud_pll", "oscclk",
+ 	    PLL_LOCKTIME_DISPAUD_PLL, PLL_CON0_DISPAUD_PLL, NULL),
+ };
+--- a/drivers/reset/reset-simple.c
++++ b/drivers/reset/reset-simple.c
+@@ -148,6 +148,7 @@
+ 		.data = &reset_simple_active_low },
+ 	{ .compatible = "brcm,bcm4908-misc-pcie-reset",
+ 		.data = &reset_simple_active_low },
++	{ .compatible = "samsung,exynos7870-dispaud-reset" },
+ 	{ .compatible = "snps,dw-high-reset" },
+ 	{ .compatible = "snps,dw-low-reset",
+ 		.data = &reset_simple_active_low },
+--- a/sound/soc/codecs/Kconfig
++++ b/sound/soc/codecs/Kconfig
+@@ -772,6 +772,18 @@
+ 
+ config SND_SOC_CQ0093VC
+ 	tristate
++
++config SND_SOC_COD3026X_SPK
++	tristate "Samsung COD3026X codec, speaker playback"
++	depends on I2C
++	select REGMAP_I2C
++
++config SND_SOC_EXYNOS7870_AUDMIXER
++	tristate "Samsung Exynos7870 audio mixer"
++	depends on ARCH_EXYNOS || COMPILE_TEST
++	select MFD_SYSCON
++	select RESET_CONTROLLER
++	select RESET_SIMPLE
+ 
+ config SND_SOC_CROS_EC_CODEC
+ 	tristate "codec driver for ChromeOS EC"
+--- a/sound/soc/codecs/Makefile
++++ b/sound/soc/codecs/Makefile
+@@ -61,7 +61,9 @@
+ snd-soc-chv3-codec-y := chv3-codec.o
+ snd-soc-cpcap-y := cpcap.o
+ snd-soc-cq93vc-y := cq93vc.o
++snd-soc-cod3026x-spk-y := cod3026x-spk.o
+ snd-soc-cros-ec-codec-y := cros_ec_codec.o
++snd-soc-exynos7870-audmixer-y := exynos7870-audmixer.o
+ snd-soc-cs-amp-lib-y := cs-amp-lib.o
+ snd-soc-cs-amp-lib-test-y := cs-amp-lib-test.o
+ snd-soc-cs35l32-y := cs35l32.o
+@@ -512,6 +514,8 @@
+ obj-$(CONFIG_SND_SOC_CROS_EC_CODEC)	+= snd-soc-cros-ec-codec.o
+ obj-$(CONFIG_SND_SOC_CS_AMP_LIB)	+= snd-soc-cs-amp-lib.o
+ obj-$(CONFIG_SND_SOC_CS_AMP_LIB_TEST)	+= snd-soc-cs-amp-lib-test.o
++obj-$(CONFIG_SND_SOC_COD3026X_SPK)	+= snd-soc-cod3026x-spk.o
++obj-$(CONFIG_SND_SOC_EXYNOS7870_AUDMIXER)	+= snd-soc-exynos7870-audmixer.o
+ obj-$(CONFIG_SND_SOC_CS35L32)	+= snd-soc-cs35l32.o
+ obj-$(CONFIG_SND_SOC_CS35L33)	+= snd-soc-cs35l33.o
+ obj-$(CONFIG_SND_SOC_CS35L34)	+= snd-soc-cs35l34.o
+--- /dev/null
++++ b/sound/soc/codecs/cod3026x-spk.c
+@@ -0,0 +1,218 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*
++ * Samsung COD3026X codec, loudspeaker playback only (48 kHz stereo).
++ *
++ * Register names, values and sequences are from Samsung's 3.18 driver
++ * sound/soc/codecs/cod3026x.c, Copyright (c) 2015 Samsung Electronics Co. Ltd.
++ */
++#include <linux/delay.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/regmap.h>
++#include <linux/regulator/consumer.h>
++#include <sound/pcm.h>
++#include <sound/soc.h>
++#include <sound/tlv.h>
++
++#define PWAUTO_DA		0x17
++#define  PW_AUTO_DA		BIT(4)
++#define  APW_SPK		BIT(2)
++#define VOL_EP_SPK		0x32
++#define  CTVOL_SPK_PGA		GENMASK(3, 0)
++#define MIX_DA1			0x36
++#define MIX_DA2			0x37
++#define  SPK_MIX_DAC		(BIT(3) | BIT(2))	/* DCTL, DCTR */
++#define  SPK_MIX_ALL		GENMASK(3, 0)
++#define DIGITAL_POWER		0x40
++#define  PDB_DACDIG		BIT(5)
++#define  RSTB_DAT_DA		BIT(4)
++#define FORMAT			0x41
++#define  WORD_LENGTH		GENMASK(7, 6)
++#define  WORD_LENGTH_24		(2 << 6)
++#define  I2S_FORMAT		BIT(3)
++#define  LRJ_FORMAT		BIT(2)
++#define  BCLK_POL		BIT(1)
++#define  LRCLK_POL		BIT(0)
++#define DAC_L_VOL		0x51
++#define DAC_R_VOL		0x52
++#define  DAC_VOL_0DB		0x18		/* 0x00 = +12 dB, 0.5 dB per step */
++#define DNC1			0x54
++#define  EN_DNC			BIT(7)
++#define CHOP_DA			0x76
++#define  EN_HP_CHOP		BIT(4)
++#define  EN_EP_CHOP		BIT(3)
++#define  EN_SPK_PGA_CHOP	BIT(2)
++#define DET_ON			0x81
++#define  EN_PDB_JD_CLK		BIT(1)
++#define OFFSET_DAL		0xd4
++#define OFFSET_DAR		0xd5
++#define CTRL_SPKS1		0xdd
++
++/*
++ * -6 dB + 1 dB per step. Samsung's mixer_paths for the J7 never go above 7. The
++ * default is their ringtone-speaker gain (3, with the DAC at 0 dB as here);
++ * volume steps are the sound server's.
++ */
++#define SPK_VOL_MAX		7
++#define SPK_VOL_DEFAULT		3
++
++static int cod_dac_event(struct snd_soc_dapm_widget *w,
++			 struct snd_kcontrol *kc, int event)
++{
++	struct snd_soc_component *c = snd_soc_dapm_to_component(w->dapm);
++
++	if (event == SND_SOC_DAPM_PRE_PMU) {
++		snd_soc_component_update_bits(c, DIGITAL_POWER, PDB_DACDIG, PDB_DACDIG);
++		snd_soc_component_update_bits(c, DIGITAL_POWER, RSTB_DAT_DA, 0);
++		snd_soc_component_update_bits(c, DIGITAL_POWER, RSTB_DAT_DA, RSTB_DAT_DA);
++	} else {
++		snd_soc_component_update_bits(c, DIGITAL_POWER, RSTB_DAT_DA, 0);
++		snd_soc_component_update_bits(c, DIGITAL_POWER, PDB_DACDIG, 0);
++	}
++	return 0;
++}
++
++static int cod_spk_event(struct snd_soc_dapm_widget *w,
++			 struct snd_kcontrol *kc, int event)
++{
++	struct snd_soc_component *c = snd_soc_dapm_to_component(w->dapm);
++	unsigned int vol = snd_soc_component_read(c, VOL_EP_SPK) & CTVOL_SPK_PGA;
++
++	if (event == SND_SOC_DAPM_PRE_PMU) {
++		snd_soc_component_update_bits(c, CHOP_DA, EN_SPK_PGA_CHOP, EN_SPK_PGA_CHOP);
++		/* speaker only: no headphone DC offset values, no DNC */
++		snd_soc_component_write(c, OFFSET_DAL, 0);
++		snd_soc_component_write(c, OFFSET_DAR, 0);
++		snd_soc_component_update_bits(c, DNC1, EN_DNC, 0);
++		usleep_range(100, 200);
++		snd_soc_component_write(c, CTRL_SPKS1, 0x82);
++		snd_soc_component_update_bits(c, MIX_DA2, SPK_MIX_DAC, 0);
++		/* ramp: lowest gain while the amplifier powers up */
++		snd_soc_component_update_bits(c, VOL_EP_SPK, CTVOL_SPK_PGA, 0);
++		snd_soc_component_update_bits(c, PWAUTO_DA, PW_AUTO_DA | APW_SPK,
++					      PW_AUTO_DA | APW_SPK);
++		snd_soc_component_update_bits(c, MIX_DA2, SPK_MIX_ALL, SPK_MIX_DAC);
++		msleep(135);
++		snd_soc_component_update_bits(c, VOL_EP_SPK, CTVOL_SPK_PGA, vol);
++	} else {
++		snd_soc_component_update_bits(c, VOL_EP_SPK, CTVOL_SPK_PGA, 0);
++		snd_soc_component_update_bits(c, PWAUTO_DA, PW_AUTO_DA | APW_SPK, 0);
++		usleep_range(200, 300);
++		snd_soc_component_update_bits(c, MIX_DA2, SPK_MIX_DAC, 0);
++		usleep_range(100, 200);
++		snd_soc_component_update_bits(c, CHOP_DA, EN_SPK_PGA_CHOP, 0);
++		snd_soc_component_update_bits(c, VOL_EP_SPK, CTVOL_SPK_PGA, vol);
++	}
++	return 0;
++}
++
++static const DECLARE_TLV_DB_SCALE(cod_spk_tlv, -600, 100, 0);
++
++static const struct snd_kcontrol_new cod_controls[] = {
++	SOC_SINGLE_TLV("Speaker Playback Volume", VOL_EP_SPK, 0, SPK_VOL_MAX, 0,
++		       cod_spk_tlv),
++};
++
++static const struct snd_soc_dapm_widget cod_widgets[] = {
++	SND_SOC_DAPM_DAC_E("DAC", "Playback", SND_SOC_NOPM, 0, 0, cod_dac_event,
++			   SND_SOC_DAPM_PRE_PMU | SND_SOC_DAPM_PRE_PMD),
++	SND_SOC_DAPM_OUT_DRV_E("SPKDRV", SND_SOC_NOPM, 0, 0, NULL, 0, cod_spk_event,
++			       SND_SOC_DAPM_PRE_PMU | SND_SOC_DAPM_PRE_PMD),
++	SND_SOC_DAPM_OUTPUT("SPKOUT"),
++};
++
++static const struct snd_soc_dapm_route cod_routes[] = {
++	{ "SPKDRV", NULL, "DAC" },
++	{ "SPKOUT", NULL, "SPKDRV" },
++};
++
++static int cod_component_probe(struct snd_soc_component *c)
++{
++	int ret;
++
++	ret = snd_soc_component_update_bits(c, DET_ON, EN_PDB_JD_CLK, EN_PDB_JD_CLK);
++	if (ret < 0) {
++		dev_err(c->dev, "codec does not answer: %d\n", ret);
++		return ret;
++	}
++	usleep_range(15000, 16000);
++
++	snd_soc_component_update_bits(c, CHOP_DA,
++				      EN_HP_CHOP | EN_EP_CHOP | EN_SPK_PGA_CHOP, 0);
++	snd_soc_component_write(c, MIX_DA1, 0);
++	snd_soc_component_write(c, MIX_DA2, 0);
++	snd_soc_component_update_bits(c, VOL_EP_SPK, CTVOL_SPK_PGA, SPK_VOL_DEFAULT);
++	snd_soc_component_write(c, DAC_L_VOL, DAC_VOL_0DB);
++	snd_soc_component_write(c, DAC_R_VOL, DAC_VOL_0DB);
++	/* mixer -> codec is always 24 bit I2S, normal polarity */
++	snd_soc_component_update_bits(c, FORMAT,
++				      WORD_LENGTH | I2S_FORMAT | LRJ_FORMAT |
++				      BCLK_POL | LRCLK_POL,
++				      WORD_LENGTH_24 | I2S_FORMAT);
++	return 0;
++}
++
++static const struct snd_soc_component_driver cod_component = {
++	.probe			= cod_component_probe,
++	.controls		= cod_controls,
++	.num_controls		= ARRAY_SIZE(cod_controls),
++	.dapm_widgets		= cod_widgets,
++	.num_dapm_widgets	= ARRAY_SIZE(cod_widgets),
++	.dapm_routes		= cod_routes,
++	.num_dapm_routes	= ARRAY_SIZE(cod_routes),
++	.endianness		= 1,
++};
++
++static struct snd_soc_dai_driver cod_dai = {
++	.name = "cod3026x-aif",
++	.playback = {
++		.stream_name = "Playback",
++		.channels_min = 2,
++		.channels_max = 2,
++		.rates = SNDRV_PCM_RATE_48000,
++		/* the mixer's AP input is set to 16 bit, 32 fs */
++		.formats = SNDRV_PCM_FMTBIT_S16_LE,
++	},
++};
++
++static const struct regmap_config cod_regmap = {
++	.reg_bits = 8,
++	.val_bits = 8,
++	.max_register = 0xde,
++	.use_single_read = true,
++	.use_single_write = true,
++};
++
++static int cod_i2c_probe(struct i2c_client *i2c)
++{
++	struct regmap *map;
++	int ret;
++
++	ret = devm_regulator_get_enable(&i2c->dev, "vdd");
++	if (ret)
++		return dev_err_probe(&i2c->dev, ret, "vdd\n");
++
++	map = devm_regmap_init_i2c(i2c, &cod_regmap);
++	if (IS_ERR(map))
++		return PTR_ERR(map);
++
++	return devm_snd_soc_register_component(&i2c->dev, &cod_component, &cod_dai, 1);
++}
++
++static const struct of_device_id cod_of_match[] = {
++	{ .compatible = "samsung,cod3026x" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, cod_of_match);
++
++static struct i2c_driver cod_i2c_driver = {
++	.driver = {
++		.name = "cod3026x-spk",
++		.of_match_table = cod_of_match,
++	},
++	.probe = cod_i2c_probe,
++};
++module_i2c_driver(cod_i2c_driver);
++
++MODULE_DESCRIPTION("Samsung COD3026X codec, speaker playback");
++MODULE_LICENSE("GPL");
+--- /dev/null
++++ b/sound/soc/codecs/exynos7870-audmixer.c
+@@ -0,0 +1,203 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*
++ * Exynos7870 audio mixer (S1402X) between I2S0 and the codec, set up once for
++ * one path: AP playback to codec, 48 kHz, 16 bit.
++ *
++ * Register names, values and sequences are from Samsung's 3.18 drivers
++ * exynos-audmixer.c and lpass-exynos7870.c, Copyright (c) 2015 Samsung
++ * Electronics Co. Ltd.
++ */
++#include <linux/bits.h>
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/io.h>
++#include <linux/mfd/syscon.h>
++#include <linux/module.h>
++#include <linux/platform_device.h>
++#include <linux/regmap.h>
++#include <linux/reset.h>
++#include <sound/soc.h>
++
++#define SOFT_RSTB		(0x00 * 4)
++#define  DATA_RSTB		BIT(1)
++#define  SYS_RSTB		BIT(0)
++#define IN1_CTL2		(0x02 * 4)	/* 0 = 32 fs, I2S, 16 bit */
++#define HQ_CTL			(0x0a * 4)
++#define  MCKO_EN		BIT(2)		/* master clock to the codec */
++#define SLOT_L			(0x0b * 4)
++#define SLOT_R			(0x0c * 4)
++#define RMIX_CTL		(0x0d * 4)
++#define TSLOT			(0x0e * 4)
++#define DIG_EN			(0x0f * 4)
++#define  MIX_EN			BIT(3)
++#define DMIX1			(0x10 * 4)
++#define  MIX_EN1		BIT(3)		/* AP channel, level 0 */
++#define DMIX2			(0x11 * 4)
++#define DOUTMX1			(0x16 * 4)
++#define DOUTMX2			(0x17 * 4)
++
++/* PMU registers */
++#define PMU_AUDMIXER_ALIVE	0x0080		/* bit 0 clear = on */
++#define PMU_GPIO_MODE_AUD	0x1340
++#define PMU_PAD_RETENTION_AUD	0x3028
++
++static const struct {
++	u32 reg, val;
++} audmixer_init[] = {
++	{ IN1_CTL2, 0 },
++	{ SLOT_L, 1 },
++	{ SLOT_R, 2 },
++	{ TSLOT, 1 },
++	{ RMIX_CTL, 0x04 },	/* RMIX off */
++	{ DMIX1, MIX_EN1 },
++	{ DMIX2, 0 },
++	{ DOUTMX1, 0 },
++	{ DOUTMX2, 0 },
++	{ HQ_CTL, MCKO_EN },
++	{ DIG_EN, MIX_EN },
++};
++
++struct audmixer {
++	struct clk_bulk_data *clks;
++	int num_clks;
++};
++
++/*
++ * The clocks run during probe and card binding (the codec is set up then) and
++ * after that only while a path is powered. Gating keeps the mixer's registers.
++ */
++static int audmixer_clk_event(struct snd_soc_dapm_widget *w,
++			      struct snd_kcontrol *kc, int event)
++{
++	struct audmixer *m = dev_get_drvdata(snd_soc_dapm_to_component(w->dapm)->dev);
++
++	if (SND_SOC_DAPM_EVENT_ON(event))
++		return clk_bulk_prepare_enable(m->num_clks, m->clks);
++
++	clk_bulk_disable_unprepare(m->num_clks, m->clks);
++	return 0;
++}
++
++static const struct snd_soc_dapm_widget audmixer_widgets[] = {
++	SND_SOC_DAPM_SUPPLY("Mixer Clocks", SND_SOC_NOPM, 0, 0, audmixer_clk_event,
++			    SND_SOC_DAPM_PRE_PMU | SND_SOC_DAPM_POST_PMD),
++};
++
++/* aux devices are probed after the codec: the card no longer needs the clocks */
++static int audmixer_component_probe(struct snd_soc_component *c)
++{
++	struct audmixer *m = dev_get_drvdata(c->dev);
++
++	clk_bulk_disable_unprepare(m->num_clks, m->clks);
++	return 0;
++}
++
++static void audmixer_component_remove(struct snd_soc_component *c)
++{
++	struct audmixer *m = dev_get_drvdata(c->dev);
++
++	if (clk_bulk_prepare_enable(m->num_clks, m->clks))
++		dev_err(c->dev, "clocks\n");
++}
++
++static const struct snd_soc_component_driver audmixer_component = {
++	.name			= "exynos7870-audmixer",
++	.probe			= audmixer_component_probe,
++	.remove			= audmixer_component_remove,
++	.dapm_widgets		= audmixer_widgets,
++	.num_dapm_widgets	= ARRAY_SIZE(audmixer_widgets),
++};
++
++static void audmixer_clk_off(void *data)
++{
++	struct audmixer *m = data;
++
++	clk_bulk_disable_unprepare(m->num_clks, m->clks);
++}
++
++static int audmixer_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct reset_control *mixer_rst, *i2s_rst;
++	struct audmixer *m;
++	struct regmap *pmu;
++	void __iomem *regs;
++	int i, ret;
++
++	regs = devm_platform_ioremap_resource(pdev, 0);
++	if (IS_ERR(regs))
++		return PTR_ERR(regs);
++
++	pmu = syscon_regmap_lookup_by_phandle(dev->of_node, "samsung,pmu-syscon");
++	if (IS_ERR(pmu))
++		return dev_err_probe(dev, PTR_ERR(pmu), "pmu\n");
++
++	mixer_rst = devm_reset_control_get_exclusive(dev, "mixer");
++	if (IS_ERR(mixer_rst))
++		return dev_err_probe(dev, PTR_ERR(mixer_rst), "mixer reset\n");
++	i2s_rst = devm_reset_control_get_exclusive(dev, "i2s");
++	if (IS_ERR(i2s_rst))
++		return dev_err_probe(dev, PTR_ERR(i2s_rst), "i2s reset\n");
++
++	m = devm_kzalloc(dev, sizeof(*m), GFP_KERNEL);
++	if (!m)
++		return -ENOMEM;
++	platform_set_drvdata(pdev, m);
++
++	ret = devm_clk_bulk_get_all(dev, &m->clks);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "clocks\n");
++	m->num_clks = ret;
++	ret = clk_bulk_prepare_enable(m->num_clks, m->clks);
++	if (ret)
++		return dev_err_probe(dev, ret, "clocks\n");
++	ret = devm_add_action_or_reset(dev, audmixer_clk_off, m);
++	if (ret)
++		return ret;
++
++	/* a pulse each, as Samsung's lpass_enable: the blocks need one after power on */
++	reset_control_assert(mixer_rst);
++	reset_control_assert(i2s_rst);
++	udelay(100);
++	reset_control_deassert(mixer_rst);
++	reset_control_deassert(i2s_rst);
++
++	/* pads and power, bit for bit as Samsung's lpass and mixer do it */
++	regmap_update_bits(pmu, PMU_PAD_RETENTION_AUD, BIT(28), 0);
++	regmap_update_bits(pmu, PMU_GPIO_MODE_AUD, BIT(0), BIT(0));
++	regmap_update_bits(pmu, PMU_AUDMIXER_ALIVE, BIT(0), 0);
++
++	writel(0, regs + SOFT_RSTB);
++	msleep(1);
++	writel(DATA_RSTB | SYS_RSTB, regs + SOFT_RSTB);
++	msleep(1);
++
++	for (i = 0; i < ARRAY_SIZE(audmixer_init); i++)
++		writel(audmixer_init[i].val, regs + audmixer_init[i].reg);
++
++	/* flush the data path */
++	writel(SYS_RSTB, regs + SOFT_RSTB);
++	writel(DATA_RSTB | SYS_RSTB, regs + SOFT_RSTB);
++
++	dev_info(dev, "mixer on, DIG_EN %#x\n", readl(regs + DIG_EN));
++
++	return devm_snd_soc_register_component(dev, &audmixer_component, NULL, 0);
++}
++
++static const struct of_device_id audmixer_of_match[] = {
++	{ .compatible = "samsung,exynos7870-audmixer" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, audmixer_of_match);
++
++static struct platform_driver audmixer_driver = {
++	.driver = {
++		.name = "exynos7870-audmixer",
++		.of_match_table = audmixer_of_match,
++	},
++	.probe = audmixer_probe,
++};
++module_platform_driver(audmixer_driver);
++
++MODULE_DESCRIPTION("Exynos7870 audio mixer, playback setup");
++MODULE_LICENSE("GPL");
+--- /dev/null
++++ b/Documentation/devicetree/bindings/sound/samsung,cod3026x.yaml
+@@ -0,0 +1,46 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/sound/samsung,cod3026x.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Samsung COD3026X audio codec
++
++maintainers:
++  - Unimalade <unimalade@example.com>
++
++allOf:
++  - $ref: dai-common.yaml#
++
++properties:
++  compatible:
++    const: samsung,cod3026x
++
++  reg:
++    maxItems: 1
++
++  "#sound-dai-cells":
++    const: 0
++
++  vdd-supply: true
++
++required:
++  - compatible
++  - reg
++  - vdd-supply
++
++unevaluatedProperties: false
++
++examples:
++  - |
++    i2c {
++        #address-cells = <1>;
++        #size-cells = <0>;
++
++        audio-codec@4 {
++            compatible = "samsung,cod3026x";
++            reg = <0x04>;
++            #sound-dai-cells = <0>;
++            vdd-supply = <&ldo25>;
++        };
++    };
+--- /dev/null
++++ b/Documentation/devicetree/bindings/sound/samsung,exynos7870-audmixer.yaml
+@@ -0,0 +1,53 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/sound/samsung,exynos7870-audmixer.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Samsung Exynos7870 audio mixer
++
++maintainers:
++  - Krzysztof Kozlowski <krzk@kernel.org>
++
++properties:
++  compatible:
++    const: samsung,exynos7870-audmixer
++
++  reg:
++    maxItems: 1
++
++  clocks:
++    maxItems: 5
++
++  resets:
++    maxItems: 2
++
++  reset-names:
++    items:
++      - const: mixer
++      - const: i2s
++
++  samsung,pmu-syscon:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description: PMU registers for the mixer power and the audio pads
++
++required:
++  - compatible
++  - reg
++  - clocks
++  - resets
++  - reset-names
++  - samsung,pmu-syscon
++
++additionalProperties: false
++
++examples:
++  - |
++    audio-mixer@14880000 {
++        compatible = "samsung,exynos7870-audmixer";
++        reg = <0x14880000 0x200>;
++        clocks = <&clk 1>, <&clk 2>, <&clk 3>, <&clk 4>, <&clk 5>;
++        resets = <&rst 0>, <&rst 1>;
++        reset-names = "mixer", "i2s";
++        samsung,pmu-syscon = <&pmu>;
++    };
+--- /dev/null
++++ b/Documentation/devicetree/bindings/reset/samsung,exynos7870-dispaud-reset.yaml
+@@ -0,0 +1,35 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/reset/samsung,exynos7870-dispaud-reset.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Samsung Exynos7870 audio block software resets
++
++maintainers:
++  - Unimalade <unimalade@example.com>
++
++properties:
++  compatible:
++    const: samsung,exynos7870-dispaud-reset
++
++  reg:
++    maxItems: 1
++
++  "#reset-cells":
++    const: 1
++
++required:
++  - compatible
++  - reg
++  - "#reset-cells"
++
++additionalProperties: false
++
++examples:
++  - |
++    reset-controller@148f1000 {
++        compatible = "samsung,exynos7870-dispaud-reset";
++        reg = <0x148f1000 0x4>;
++        #reset-cells = <1>;
++    };
+--- a/drivers/dma/pl330.c
++++ b/drivers/dma/pl330.c
+@@ -3049,6 +3049,14 @@
+ 	if (IS_ERR(pl330->rstc)) {
+ 		return dev_err_probe(&adev->dev, PTR_ERR(pl330->rstc), "Failed to get reset!\n");
+ 	} else {
++		/*
++		 * Exynos7870 audio DMA: the block needs a reset pulse after power on,
++		 * until then CR0..CRD read as 0 (Samsung's 3.18 drivers/amba/bus.c).
++		 */
++		if (pl330->rstc && of_machine_is_compatible("samsung,exynos7870")) {
++			reset_control_assert(pl330->rstc);
++			udelay(100);
++		}
+ 		ret = reset_control_deassert(pl330->rstc);
+ 		if (ret) {
+ 			dev_err(&adev->dev, "Couldn't deassert the device from reset!\n");

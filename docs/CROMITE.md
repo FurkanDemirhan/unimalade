@@ -5,6 +5,14 @@ Cromite is a GPL-3.0 Chromium fork. Phone: GT-I8200, ART image of 2026-12-22, 4.
 
 **State of the browser app: installed, does not start** (the WebView is another matter: section 0). No page has been loaded, so rendering, memory in use and process survival are unmeasured.
 
+## 0c. Default for all apps (AC272, 2026-12-31)
+
+The owner: on by default, and on a low-RAM phone nothing until an app asks. This replaces "The switch" of 0a: the
+global choice is now Modern / Old for all apps, the per-app switches turn an app **off**
+(`Settings.Global jbr_webview_off_apps`; `jbr_webview_apps` is no longer read). Row AC272 in
+`docs/04-backport-and-app-compat.md` has the load points, the two-failed-starts fallback and the costs. Not run yet:
+the phone numbers below are from the per-app time; the r182 corpus and self-test judge it.
+
 ## 0a. Per app, part of the image, updates (AC253, `artifacts/stage-sAC253/`)
 
 **The switch.** Settings > Unimalade > Apps and compatibility > **Web view**: "Old for all apps" (default), "Modern for

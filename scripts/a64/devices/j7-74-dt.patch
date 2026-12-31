@@ -1,6 +1,25 @@
---- a/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts	2026-12-28 13:20:25.833629716 +0000
-+++ b/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts	2026-12-28 13:20:25.836629715 +0000
-@@ -42,6 +42,12 @@
+arm64: dts: exynos7870-j7xelte: battery gauge, watchdog, heat, display, cable
+
+Fuel gauge, the S2MU005 bus, the hardware watchdog, the temperature sensor
+with its thermal zone and CPU cooling, and the CPU supply with its limit.
+
+The panel on DECON and DSI (the simple-framebuffer node stays: the DSI glue drops
+simpledrm once the panel attaches) and the S2MU005 for the cable state.
+
+Sound: the loudspeaker path (j7-74-sound.patch).
+
+---
+--- a/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts
++++ b/arch/arm64/boot/dts/exynos/exynos7870-j7xelte.dts
+@@ -10,6 +10,7 @@
+ #include <dt-bindings/gpio/gpio.h>
+ #include <dt-bindings/input/input.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/thermal/thermal.h>
+ 
+ / {
+ 	model = "Samsung Galaxy J7 (2016)";
+@@ -42,6 +43,12 @@
  		};
  	};
  
@@ -13,7 +32,49 @@
  	gpio-keys {
  		compatible = "gpio-keys";
  		label = "GPIO Keys";
-@@ -333,6 +339,23 @@
+@@ -99,6 +106,7 @@
+ 
+ 		cont_splash_mem: framebuffer@67000000 {
+ 			reg = <0x0 0x67000000 0x00384000>;
++			iommu-addresses = <&decon 0x67000000 0x00384000>;
+ 			no-map;
+ 		};
+ 	};
+@@ -124,6 +132,33 @@
+ 	status = "okay";
+ };
+ 
++&decon {
++	/* the boot loader's picture stays mapped until the first mode set */
++	memory-region = <&cont_splash_mem>;
++	status = "okay";
++};
++
++/* Samsung's j7xelte tree: 477 MHz, reset gpd3-4, LCD_3P0 = LDO29, LCD_1P8 = LDO30 */
++&dsi {
++	#address-cells = <1>;
++	#size-cells = <0>;
++
++	samsung,burst-clock-frequency = <477000000>;
++	samsung,esc-clock-frequency = <16000000>;
++	samsung,pll-clock-frequency = <26000000>;
++
++	status = "okay";
++
++	panel@0 {
++		compatible = "samsung,ea8061s-j7xelte";
++		reg = <0>;
++
++		vci-supply = <&vdd_ldo29>;
++		vddio-supply = <&vdd_ldo30>;
++		reset-gpios = <&gpd3 4 GPIO_ACTIVE_HIGH>;
++	};
++};
++
+ &hsi2c0 {
+ 	#address-cells = <1>;
+ 	#size-cells = <0>;
+@@ -333,6 +368,23 @@
  	};
  };
  
@@ -37,26 +98,41 @@
  &i2c1 {
  	samsung,i2c-sda-delay = <100>;
  	samsung,i2c-max-bus-freq = <400000>;
-@@ -351,6 +374,11 @@
+@@ -351,6 +403,16 @@
  	};
  };
  
-+/* S2MU005 (flash, charger, micro-USB switch) at 0x3d: no MUIC driver yet, the bus is open for /dev/i2c */
++/* S2MU005 (flash, charger, micro-USB switch): no MUIC driver in mainline, only the cable state */
 +&i2c4 {
 +	status = "okay";
++
++	pmic@3d {
++		compatible = "samsung,s2mu005-state";
++		reg = <0x3d>;
++	};
 +};
 +
  &mmc0 {
  	pinctrl-0 = <&sd0_clk &sd0_cmd &sd0_rdqs &sd0_bus1 &sd0_bus4 &sd0_bus8>;
  	pinctrl-names = "default";
-@@ -495,3 +523,19 @@
+@@ -413,7 +475,7 @@
+ 	fifo-depth = <64>;
+ 	sd-uhs-sdr50;
+ 	sd-uhs-sdr104;
+-	broken-cd;
++	cd-gpios = <&gpa0 1 GPIO_ACTIVE_LOW>;
+ 	disable-wp;
+ 
+ 	samsung,dw-mshc-ciu-div = <3>;
+@@ -494,4 +556,259 @@
+ 	vdd33-supply = <&vdd_ldo8>;
  
  	status = "okay";
- };
++};
 +
 +/*
-+ * Hardware watchdog, as Samsung's 3.18 tree has it (watchdog@10170000, "samsung,exynos7-wdt", SPI 100): a kernel hang
-+ * resets the board once jbrtool dog runs. Never run on this phone with mainline.
++ * Hardware watchdog, as Samsung's 3.18 tree has it (watchdog@10170000, "samsung,exynos7-wdt",
++ * SPI 100): a kernel hang resets the board once jbrtool dog runs.
 + */
 +&soc {
 +	watchdog@10170000 {
@@ -67,5 +143,244 @@
 +		clock-names = "watchdog";
 +		timeout-sec = <30>;
 +		samsung,syscon-phandle = <&pmu_system_controller>;
++	};
+ };
++
++/*
++ * Heat. One sensor for the chip, calibrated by its fuses. Passive trips at Samsung's levels; the
++ * cooling states of the CPU driver are 0..8 = 1690, 1586, 1482, 1352, 1248, 1144, 1014, 902, 451
++ * MHz (only 0..1 = 902, 451 if it offers nothing above the boot clock). From 81 C one step down per
++ * rise, from 91 C at most 1248 MHz, from 96 C (where Samsung takes cores offline) at most 902.
++ * 111 C is Samsung's last software level; the driver arms its hardware trip at 115 itself.
++ */
++/ {
++	thermal-zones {
++		cpu-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&tmu>;
++
++			trips {
++				cpu_warm: cpu-warm {
++					temperature = <81000>;
++					hysteresis = <5000>;
++					type = "passive";
++				};
++
++				cpu_hot: cpu-hot {
++					temperature = <91000>;
++					hysteresis = <5000>;
++					type = "passive";
++				};
++
++				cpu_very_hot: cpu-very-hot {
++					temperature = <96000>;
++					hysteresis = <5000>;
++					type = "passive";
++				};
++
++				cpu-critical {
++					temperature = <111000>;
++					hysteresis = <0>;
++					type = "critical";
++				};
++			};
++
++			cooling-maps {
++				map0 {
++					trip = <&cpu_warm>;
++					cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++						 <&cpu1 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++						 <&cpu2 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++						 <&cpu3 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++						 <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++						 <&cpu5 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++						 <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++						 <&cpu7 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++
++				map1 {
++					trip = <&cpu_hot>;
++					cooling-device = <&cpu0 4 THERMAL_NO_LIMIT>,
++						 <&cpu1 4 THERMAL_NO_LIMIT>,
++						 <&cpu2 4 THERMAL_NO_LIMIT>,
++						 <&cpu3 4 THERMAL_NO_LIMIT>,
++						 <&cpu4 4 THERMAL_NO_LIMIT>,
++						 <&cpu5 4 THERMAL_NO_LIMIT>,
++						 <&cpu6 4 THERMAL_NO_LIMIT>,
++						 <&cpu7 4 THERMAL_NO_LIMIT>;
++				};
++
++				map2 {
++					trip = <&cpu_very_hot>;
++					cooling-device = <&cpu0 7 THERMAL_NO_LIMIT>,
++						 <&cpu1 7 THERMAL_NO_LIMIT>,
++						 <&cpu2 7 THERMAL_NO_LIMIT>,
++						 <&cpu3 7 THERMAL_NO_LIMIT>,
++						 <&cpu4 7 THERMAL_NO_LIMIT>,
++						 <&cpu5 7 THERMAL_NO_LIMIT>,
++						 <&cpu6 7 THERMAL_NO_LIMIT>,
++						 <&cpu7 7 THERMAL_NO_LIMIT>;
++				};
++
++				map3 {
++					trip = <&cpu_hot>;
++					cooling-device = <&gpu 1 1>;
++				};
++			};
++		};
++	};
++};
++
++&cpu0 {
++	#cooling-cells = <2>;
++	cpu-supply = <&vdd_buck1>;
++};
++
++&cpu1 {
++	#cooling-cells = <2>;
++	cpu-supply = <&vdd_buck1>;
++};
++
++&cpu2 {
++	#cooling-cells = <2>;
++	cpu-supply = <&vdd_buck1>;
++};
++
++&cpu3 {
++	#cooling-cells = <2>;
++	cpu-supply = <&vdd_buck1>;
++};
++
++&cpu4 {
++	#cooling-cells = <2>;
++	cpu-supply = <&vdd_buck1>;
++};
++
++&cpu5 {
++	#cooling-cells = <2>;
++	cpu-supply = <&vdd_buck1>;
++};
++
++&cpu6 {
++	#cooling-cells = <2>;
++	cpu-supply = <&vdd_buck1>;
++};
++
++&cpu7 {
++	#cooling-cells = <2>;
++	cpu-supply = <&vdd_buck1>;
++};
++
++&soc {
++	tmu: tmu@10130000 {
++		compatible = "samsung,exynos7870-tmu";
++		reg = <0x10130000 0x200>;
++		interrupts = <GIC_SPI 435 IRQ_TYPE_LEVEL_HIGH>;
++		clocks = <&cmu_peri CLK_GOUT_PERI_SFRIF_TMU_CPUCL0_PCLK>,
++			 <&cmu_peri CLK_GOUT_PERI_TMU_CPUCL0_CLK>;
++		clock-names = "tmu_apbif", "tmu_sclk";
++		#thermal-sensor-cells = <0>;
++	};
++};
++
++/* the CPUs' supply: at most Samsung's 1690 MHz voltage of this chip group, plus 25 mV below 15 C */
++&vdd_buck1 {
++	regulator-max-microvolt = <1093750>;
++};
++
++/* the supply is only read (j7-74-cpufreq.patch); cooling puts the boot loader's 343 MHz back */
++&gpu {
++	mali-supply = <&vdd_buck2>;
++	#cooling-cells = <2>;
++};
++
++/*
++ * Sound, loudspeaker only: ADMA, I2S0, the audio mixer and the codec on the PMIC's
++ * bus. The drivers are modules, so nothing here is touched until they are loaded.
++ */
++/ {
++	sound {
++		compatible = "simple-audio-card";
++		simple-audio-card,name = "J7-speaker";
++		simple-audio-card,format = "i2s";
++		simple-audio-card,bitclock-master = <&sound_cpu>;
++		simple-audio-card,frame-master = <&sound_cpu>;
++		simple-audio-card,widgets = "Speaker", "Speaker";
++		simple-audio-card,routing = "Speaker", "SPKOUT", "DAC", "Mixer Clocks";
++		simple-audio-card,aux-devs = <&audmixer>;
++
++		sound_cpu: simple-audio-card,cpu {
++			sound-dai = <&i2s0 0>;
++		};
++
++		simple-audio-card,codec {
++			sound-dai = <&cod3026x>;
++		};
++	};
++};
++
++&soc {
++	audmixer: audio-mixer@14880000 {
++		compatible = "samsung,exynos7870-audmixer";
++		reg = <0x14880000 0x200>;
++		clocks = <&cmu_dispaud CLK_GOUT_DISPAUD_APB_AUD>,
++			 <&cmu_dispaud CLK_GOUT_DISPAUD_APB_AUD_AMP>,
++			 <&cmu_dispaud CLK_GOUT_DISPAUD_MUX_AUD_PLL>,
++			 <&cmu_dispaud CLK_GOUT_DISPAUD_MIXER_AUD_SYSCLK>,
++			 <&cmu_dispaud CLK_GOUT_DISPAUD_MI2S_AMP_I2SCODCLKI>;
++		assigned-clocks = <&cmu_dispaud CLK_FOUT_DISPAUD_AUD_PLL>,
++				  <&cmu_dispaud CLK_MOUT_DISPAUD_MI2S>,
++				  <&cmu_dispaud CLK_DOUT_DISPAUD_MI2S>,
++				  <&cmu_dispaud CLK_DOUT_DISPAUD_MIXER>;
++		assigned-clock-parents = <0>,
++					 <&cmu_dispaud CLK_GOUT_DISPAUD_MUX_AUD_PLL_CON>;
++		assigned-clock-rates = <98304100>, <0>, <98304100>, <24576100>;
++		resets = <&aud_reset 0>, <&aud_reset 1>;
++		reset-names = "mixer", "i2s";
++		samsung,pmu-syscon = <&pmu_system_controller>;
++	};
++
++	adma: dma-controller@14890000 {
++		compatible = "arm,pl330", "arm,primecell";
++		reg = <0x14890000 0x1000>;
++		arm,primecell-periphid = <0x00341330>;
++		interrupts = <GIC_SPI 73 IRQ_TYPE_LEVEL_HIGH>;
++		clocks = <&cmu_dispaud CLK_GOUT_DISPAUD_APB_AUD_AMP>;
++		clock-names = "apb_pclk";
++		resets = <&aud_reset 3>;
++		reset-names = "dma";
++		#dma-cells = <1>;
++	};
++
++	i2s0: i2s@148a0000 {
++		pinctrl-names = "default";
++		pinctrl-0 = <&i2s_pmic_bus>;
++		compatible = "samsung,exynos7-i2s1";
++		reg = <0x148a0000 0x100>;
++		dmas = <&adma 0>, <&adma 2>;
++		dma-names = "tx", "rx";
++		clocks = <&cmu_dispaud CLK_GOUT_DISPAUD_APB_AUD>,
++			 <&cmu_dispaud CLK_GOUT_DISPAUD_MI2S_AUD_I2SCODCLKI>,
++			 <&cmu_dispaud CLK_GOUT_DISPAUD_MI2S_AUD_I2SCODCLKI>;
++		clock-names = "iis", "i2s_opclk0", "i2s_opclk1";
++		#clock-cells = <1>;
++		#sound-dai-cells = <1>;
++	};
++
++	aud_reset: reset-controller@148f1000 {
++		compatible = "samsung,exynos7870-dispaud-reset";
++		reg = <0x148f1000 0x4>;
++		#reset-cells = <1>;
++	};
++};
++
++&hsi2c0 {
++	/* 10-bit in Samsung's tree, but its I2C driver sends 7-bit 0x04 */
++	cod3026x: audio-codec@4 {
++		compatible = "samsung,cod3026x";
++		reg = <0x04>;
++		#sound-dai-cells = <0>;
++		vdd-supply = <&vdd_ldo25>;
 +	};
 +};

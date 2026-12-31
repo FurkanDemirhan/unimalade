@@ -135,9 +135,10 @@ sub("graphics/java/android/renderscript/Allocation.java", r"new SurfaceTexture\(
 EGL15 = "core/jni/android_opengl_EGL15.cpp"
 sub(EGL15, r'(egl(display|surface)Constructor = _env->GetMethodID\(egl\2Class, "<init>", )"\(I\)V"', r'\1"(J)V"', 2)
 sub(EGL15, r"static_cast<jint>\(reinterpret_cast<uintptr_t>\(handle\)\)\);", "static_cast<jlong>(reinterpret_cast<uintptr_t>(handle)));", 1)
-# no battery in the VM: level 0 and unplugged would request a shutdown as soon as the system is up
+# no battery (VM, PC): level 0 and unplugged would request a shutdown as soon as the system is up. Such a machine reports
+# no charge state at all; a phone with an empty battery does (not "present": the J7's mainline fuel gauge has none)
 sub("services/java/com/android/server/BatteryService.java", r"if \(mBatteryLevel == 0 && !isPoweredLocked\(",
-    'if (mBatteryLevel == 0 && !"1".equals(android.os.SystemProperties.get("ro.kernel.qemu")) && !isPoweredLocked(', 1)
+    'if (mBatteryLevel == 0 && mBatteryStatus > BatteryManager.BATTERY_STATUS_UNKNOWN && !isPoweredLocked(', 1)
 # bouncycastle's digests call the legacy NativeCrypto. The build renames the package (jarjar) after javac, which this chain
 # does not, so the one file is written into the copy already renamed and added to the "after" compile.
 BC = "external/bouncycastle/bcprov/src/main/java/org/bouncycastle/crypto/digests/OpenSSLDigest.java"
@@ -159,16 +160,17 @@ fix(NC, ("jbyteArray toJavaBytes, jint pkeyRef, jint padding) {\n    EVP_PKEY", 
 # no netd in the VM: NsdService.create waits for its mdns socket for ever
 sub("services/java/com/android/server/NsdService.java", r"service\.mNativeDaemonConnected\.await\(\);",
     'if (!"1".equals(android.os.SystemProperties.get("ro.kernel.qemu"))) service.mNativeDaemonConnected.await();', 1)
-# no vold: MountService's callers (SystemServer's ASEC wait, SystemUI's USB question) would wait for it for ever. The service
+# no vold (ro.kernel.qemu: the VM images; ro.jbr.novold: a board without it, the J7): MountService's callers (SystemServer's ASEC wait, SystemUI's USB question) would wait for it for ever. The service
 # stays: Environment asks it for the storage state.
+NOVOLD = '"1".equals(android.os.SystemProperties.get("ro.kernel.qemu")) || "1".equals(android.os.SystemProperties.get("ro.jbr.novold"))'
 sub("services/java/com/android/server/MountService.java", r"private void waitForLatch\(CountDownLatch latch\) \{\n",
-    'private void waitForLatch(CountDownLatch latch) {\n        if ("1".equals(android.os.SystemProperties.get("ro.kernel.qemu"))) return;\n', 1)
+    'private void waitForLatch(CountDownLatch latch) {\n        if (' + NOVOLD + ') return;\n', 1)
 # ... and no vold ever reports the card: say "mounted" at once (image.sh makes the directory), or getExternalFilesDir is null in every app
 sub("services/java/com/android/server/MountService.java", r"if \(volume\.isEmulated\(\)\) \{(?=\s+updatePublicVolumeState\(volume, Environment\.MEDIA_MOUNTED\);)",
-    'if (volume.isEmulated() || "1".equals(android.os.SystemProperties.get("ro.kernel.qemu"))) {', 1)
+    'if (volume.isEmulated() || ' + NOVOLD + ') {', 1)
 # every app initialises RenderScript's disk cache at start, and RenderScript (32-bit bitcode) is not in this image
 sub("core/java/android/app/ActivityThread.java", r"RenderScript\.setupDiskCache\(cacheDir\);",
-    'if (!"1".equals(SystemProperties.get("ro.kernel.qemu"))) RenderScript.setupDiskCache(cacheDir);', 1)
+    'if (new java.io.File("/system/lib/librs_jni.so").exists()) RenderScript.setupDiskCache(cacheDir);', 1)
 
 # The PC image (x86-disk.sh sets ro.jbr.pc=1; without it each of these lines does nothing). docs/spikes/X64-port.md.
 PC = '"1".equals(android.os.SystemProperties.get("ro.jbr.pc"))'

@@ -128,3 +128,4 @@ external/svox/pico/compat/jni
 external/svox/pico/lib
 external/svox/pico/tts
 jbr-a64/lights
+jbr-a64/sensors

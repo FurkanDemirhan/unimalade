@@ -14,8 +14,16 @@ if boot_image; then
   esac
   n=0; while [ ! -e /dev/devsetup-done ] && [ $n -lt 60 ]; do $b sleep 1; n=$((n+1)); done   # a stored boot image: no wait here
   $b touch /dev/go; say "boot image ready, starting Android"
+  # KMS: the kernel's text console would show at every restart of SurfaceFlinger; off once it has had the screen
+  if $b ls /sys/class/drm 2>/dev/null | $b grep -q 'card.-'; then
+    (n=0; while [ $n -lt 90 ] && ! service check SurfaceFlinger | $b grep -q ": found"; do $b sleep 1; n=$((n+1)); done
+     [ $n -lt 90 ] || exit 0
+     for v in /sys/class/vtconsole/vtcon*; do ! $b grep -q "frame buffer" $v/name || echo 0 >$v/bind; done
+     [ ! -e /dev/graphics/fb0 ] || $b dd if=/dev/zero of=/dev/graphics/fb0 bs=65536 2>/dev/null) &
+  fi
 else say "BOOT IMAGE FAILED: adb shell logcat -d"; exit 1; fi
 cache() {   # the J7's CACHE partition on /cache
+  ! $b grep -q " /cache " /proc/mounts || return 0   # still mounted: a second mount fails and no logs would be saved
   d=$(arg part_CACHE)   # QEMU names no partitions (stage1.sh)
   for u in /sys/class/block/*/uevent; do ! $b grep -qx PARTNAME=CACHE $u 2>/dev/null || d=${u%/uevent}; done
   [ -n "$d" ] || return 1

@@ -1,0 +1,18 @@
+# The J7's own properties, on the model of device/samsung/goldenve3g (config.sh appends them to build.prop).
+ro.product.model=SM-J710FQ
+ro.product.brand=samsung
+ro.product.manufacturer=samsung
+ro.product.name=jbr_j7xelte
+ro.product.device=j7xelte
+ro.build.product=j7xelte
+ro.product.board=exynos7870
+ro.board.platform=exynos7870
+ro.sf.lcd_density=320
+ro.jbr.largeheap_packages=org.fdroid.fdroid
+wifi.supplicant_scan_interval=15
+# no vold in the 64-bit image (MountService does not wait for it)
+ro.jbr.novold=1
+# software video as RGB565, as before (scripts/a64/rom/hand-native.py)
+ro.jbr.video.rgb565=1
+# real keys, so no navigation bar (the framework's default); Back and Recents beside Home: apps keep their overflow button
+ro.jbr.nomenukey=1

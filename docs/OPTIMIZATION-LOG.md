@@ -147,3 +147,11 @@ Twelve apps in a row, three rounds (`tests/perf/manyapps.sh`, r159): limit 28: 2
 Corpus not run (device-only changes; `patches/gfx-mali.patch` changes libEGL, libgui, SurfaceFlinger of 64-bit graphics builds:
 run the corpus before it goes into the shared images).
 
+## J7 on mainline 7.4: clocks (2026-12-31)
+| | before | after |
+|---|---|---|
+| CPU clock | 902 MHz fixed | 451 to 1690 MHz (`schedutil`) |
+| md5 of 128 MiB, one core | 1.78 s | 1.02 s |
+| GPU clock | 343 MHz | 676 MHz |
+| fling in Settings, median / slowest tenth | 33.3 ms / 33.3 ms | 16.7 ms / 16.7 ms |
+| PMIC bus interrupts (SD slot polling) | 70 per second | 0 |

@@ -13,7 +13,7 @@ WV="external/jbr-dlext frameworks/base/native/webview/plat_support"
 MODS="$MODS system/core/libnl_2 jbr-a64/wifi"   # wpa_supplicant (phones and PCs)
 # A64_BT=j7: Broadcom Bluetooth for the board jbr-a64/bt/j7 (bluedroid, its vendor library, the app's native part)
 if [ -n "$A64_BT" ]; then
-  MODS="$MODS external/tinyxml2 external/bluetooth/bluedroid device/common/libbt packages/apps/Bluetooth/jni"
+  MODS="$MODS external/tinyxml2 external/bluetooth/bluedroid device/common/libbt packages/apps/Bluetooth/jni frameworks/base/cmds/bootanimation"
   export BOARD_HAVE_BLUETOOTH_BCM=true BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR=jbr-a64/bt/$A64_BT BOARD_CUSTOM_BT_CONFIG=jbr-a64/bt/$A64_BT/vnd.txt
 fi
 cd /aosp && . build/envsetup.sh >/dev/null 2>&1 && lunch jbr_$P-eng >/dev/null || exit 1
@@ -23,7 +23,7 @@ GOALS=$(sed 's/#.*//' /w/scripts/a64/rom/goals.txt)
 [ -z "$A64_WEBVIEW" ] || for l in jbrdlext binder_ndk aaudio mediandk webviewchromium_plat_support; do GOALS="$GOALS system/lib/lib$l.so"; done
 for g in bin/wpa_supplicant bin/wpa_cli; do GOALS="$GOALS system/$g"; done
 [ -z "$A64_BT" ] || for g in lib/hw/bluetooth.default.so vendor/lib/libbt-vendor.so lib/libbluetooth_jni.so lib/libbt-hci.so lib/libbt-utils.so lib/libpower.so \
-  bin/iptables bin/ip6tables bin/mdnsd; do GOALS="$GOALS system/$g"; done   # the phone's set: Bluetooth and netd's tools
+  bin/iptables bin/ip6tables bin/mdnsd bin/bootanimation; do GOALS="$GOALS system/$g"; done   # the phone's set: Bluetooth, netd's tools, start screen
 [ $# -gt 0 ] || set -- $(for g in $GOALS; do echo $OUT_DIR/target/product/$P/$g; done)
 make -k -j${J:-4} "$@" > $OUT_DIR/build.log 2>&1
 rc=$?

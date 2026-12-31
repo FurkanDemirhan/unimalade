@@ -9,7 +9,7 @@
 #   test-qemu.sh usb2stage          Pi 5 kernel: stage1, the push and the hand-over, all over the dummy USB cable
 # Results in artifacts/devices/test/. ADB_PORT (6891). KEEP=1 leaves the VM running (pid printed).
 set -e
-R=$(cd "$(dirname "$0")/../../.." && pwd); D=$R/artifacts/devices; T=$D/test; H=$R/scripts/a64/devices/test
+R=$(cd "$(dirname "$0")/../../.." && pwd); D=${D:-$R/artifacts/devices}; T=$D/test; H=$R/scripts/a64/devices/test
 P=${ADB_PORT:-6891}; S=127.0.0.1:$P; mode=$1
 mkdir -p $T
 prep() {   # $1 = device; build the test cpio files in a container

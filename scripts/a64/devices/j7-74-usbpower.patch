@@ -1,0 +1,190 @@
+power: supply: S2MU005 cable state for the Galaxy J7 2016
+
+Android needs ac/usb "online". Mainline's S2M charger depends on a MUIC driver that
+is not there, so read the two state registers; no charger setting is touched.
+---
+--- a/drivers/power/supply/Kconfig	2026-12-20 23:38:16
++++ b/drivers/power/supply/Kconfig	2026-12-31 12:39:30
+@@ -863,6 +863,14 @@
+ 	depends on MFD_RK8XX
+ 	help
+ 	  Say Y to include support for Rockchip RK817 Battery Charger.
++
++config CHARGER_S2MU005_STATE
++	tristate "S2MU005 cable state (read only charger, USB switch)"
++	depends on I2C
++	help
++	  Report whether the S2MU005 sees a USB host or a charger on the
++	  micro-USB port, and connect D+/D- to the SoC for a host. No charger
++	  setting is changed.
+ 
+ config CHARGER_S2M
+ 	tristate "Samsung S2M series PMIC battery charger support"
+--- a/drivers/power/supply/Makefile	2026-12-20 23:38:16
++++ b/drivers/power/supply/Makefile	2026-12-31 12:39:30
+@@ -108,6 +108,7 @@
+ obj-$(CONFIG_CHARGER_BQ25630)	+= bq25630_charger.o
+ obj-$(CONFIG_CHARGER_BQ256XX)	+= bq256xx_charger.o
+ obj-$(CONFIG_CHARGER_RK817)	+= rk817_charger.o
++obj-$(CONFIG_CHARGER_S2MU005_STATE) += s2mu005-state.o
+ obj-$(CONFIG_CHARGER_S2M)	+= s2m-charger.o
+ obj-$(CONFIG_CHARGER_SGM41542)	+= sgm41542_charger.o
+ obj-$(CONFIG_CHARGER_SMB347)	+= smb347-charger.o
+--- a/Documentation/devicetree/bindings/trivial-devices.yaml	2026-12-20 23:38:16
++++ b/Documentation/devicetree/bindings/trivial-devices.yaml	2026-12-31 12:39:30
+@@ -406,6 +406,8 @@
+             # Rohm DH2228FV - This device does not exist, use rohm,bh2228fv instead.
+           - rohm,dh2228fv
+             # S524AD0XF1 (128K/256K-bit Serial EEPROM for Low Power)
++          # Samsung S2MU005, read for its cable state only
++          - samsung,s2mu005-state
+           - samsung,24ad0xd1
+             # Samsung Exynos SoC SATA PHY I2C device
+           - samsung,exynos-sataphy-i2c
+--- /dev/null	2026-12-31 12:39:30
++++ b/drivers/power/supply/s2mu005-state.c	2026-12-31 12:39:30
+@@ -0,0 +1,144 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * What the S2MU005 (charger, micro-USB switch) sees on the port: the system's "plugged in" state.
++ * The only write closes the USB switch to the SoC. No charger register is written: currents and
++ * float voltage stay as the boot loader set them.
++ * shortcut: polled, no interrupt. Use mainline's drivers once it has the MUIC one.
++ */
++
++#include <linux/devm-helpers.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/power_supply.h>
++
++#define REG_CHGR_STATUS0	0x08
++#define CHGR_STATUS0_VBUS	BIT(7)
++#define REG_MUIC_DEV1		0x4a
++#define MUIC_DEV1_HOST		(BIT(5) | BIT(2))	/* CDP, SDP */
++#define REG_MUIC_SW		0xb5
++#define MUIC_SW_USB		0x24			/* bits 1:0 are kept */
++
++enum { PORT_EMPTY, PORT_HOST, PORT_CHARGER };
++
++struct s2mu005_state {
++	struct i2c_client *client;
++	struct power_supply *ac, *usb;
++	struct delayed_work work;
++	int port;
++};
++
++static int s2mu005_state_read(struct i2c_client *client)
++{
++	int status, type, sw;
++
++	status = i2c_smbus_read_byte_data(client, REG_CHGR_STATUS0);
++	if (status < 0)
++		return status;
++	if (!(status & CHGR_STATUS0_VBUS))
++		return PORT_EMPTY;
++
++	type = i2c_smbus_read_byte_data(client, REG_MUIC_DEV1);
++	if (type < 0)
++		return type;
++	if (!(type & MUIC_DEV1_HOST))
++		return PORT_CHARGER;
++
++	sw = i2c_smbus_read_byte_data(client, REG_MUIC_SW);
++	if (sw >= 0 && (sw & ~3) != MUIC_SW_USB)
++		i2c_smbus_write_byte_data(client, REG_MUIC_SW, (sw & 3) | MUIC_SW_USB);
++	return PORT_HOST;
++}
++
++static void s2mu005_state_work(struct work_struct *work)
++{
++	struct s2mu005_state *st = container_of(work, struct s2mu005_state, work.work);
++	int port = s2mu005_state_read(st->client);
++
++	if (port >= 0 && port != st->port) {
++		dev_info(&st->client->dev, "port: %s\n",
++			 port == PORT_HOST ? "host" : port == PORT_CHARGER ? "charger" : "empty");
++		st->port = port;
++		power_supply_changed(st->ac);
++		power_supply_changed(st->usb);
++	}
++	schedule_delayed_work(&st->work, 2 * HZ);
++}
++
++static int s2mu005_state_get_property(struct power_supply *psy, enum power_supply_property psp,
++				      union power_supply_propval *val)
++{
++	struct s2mu005_state *st = power_supply_get_drvdata(psy);
++
++	if (psp != POWER_SUPPLY_PROP_ONLINE)
++		return -EINVAL;
++	val->intval = st->port == (psy == st->usb ? PORT_HOST : PORT_CHARGER);
++	return 0;
++}
++
++static const enum power_supply_property s2mu005_state_properties[] = {
++	POWER_SUPPLY_PROP_ONLINE,
++};
++
++static const struct power_supply_desc s2mu005_state_ac = {
++	.name = "ac",
++	.type = POWER_SUPPLY_TYPE_MAINS,
++	.properties = s2mu005_state_properties,
++	.num_properties = ARRAY_SIZE(s2mu005_state_properties),
++	.get_property = s2mu005_state_get_property,
++};
++
++static const struct power_supply_desc s2mu005_state_usb = {
++	.name = "usb",
++	.type = POWER_SUPPLY_TYPE_USB,
++	.properties = s2mu005_state_properties,
++	.num_properties = ARRAY_SIZE(s2mu005_state_properties),
++	.get_property = s2mu005_state_get_property,
++};
++
++static int s2mu005_state_probe(struct i2c_client *client)
++{
++	struct power_supply_config cfg = {};
++	struct s2mu005_state *st;
++	int ret;
++
++	st = devm_kzalloc(&client->dev, sizeof(*st), GFP_KERNEL);
++	if (!st)
++		return -ENOMEM;
++	st->client = client;
++	ret = s2mu005_state_read(client);
++	if (ret < 0)
++		return dev_err_probe(&client->dev, ret, "cannot read the chip\n");
++	st->port = ret;
++
++	cfg.drv_data = st;
++	st->ac = devm_power_supply_register(&client->dev, &s2mu005_state_ac, &cfg);
++	if (IS_ERR(st->ac))
++		return PTR_ERR(st->ac);
++	st->usb = devm_power_supply_register(&client->dev, &s2mu005_state_usb, &cfg);
++	if (IS_ERR(st->usb))
++		return PTR_ERR(st->usb);
++
++	ret = devm_delayed_work_autocancel(&client->dev, &st->work, s2mu005_state_work);
++	if (ret)
++		return ret;
++	schedule_delayed_work(&st->work, 2 * HZ);
++	return 0;
++}
++
++static const struct of_device_id s2mu005_state_of_match[] = {
++	{ .compatible = "samsung,s2mu005-state" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, s2mu005_state_of_match);
++
++static struct i2c_driver s2mu005_state_driver = {
++	.driver = {
++		.name = "s2mu005-state",
++		.of_match_table = s2mu005_state_of_match,
++	},
++	.probe = s2mu005_state_probe,
++};
++module_i2c_driver(s2mu005_state_driver);
++
++MODULE_DESCRIPTION("S2MU005 cable state");
++MODULE_LICENSE("GPL");

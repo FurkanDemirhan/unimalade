@@ -25,4 +25,4 @@ system/lib/libtinyalsa.so system/lib/libaudioflinger.so system/lib/libeffects.so
 system/bin/keystore system/lib/hw/keystore.default.so system/lib/libkeystore_client.so
 # sound effects (MusicFX, apps' equalizers), Pico speech, the J7's touch key lights
 system/lib/soundfx/libbundlewrapper.so system/lib/soundfx/libreverbwrapper.so system/lib/soundfx/libvisualizer.so system/lib/soundfx/libdownmix.so
-system/lib/libttscompat.so system/lib/libttspico.so system/lib/hw/lights.jbrj7.so
+system/lib/libttscompat.so system/lib/libttspico.so system/lib/hw/lights.jbrj7.so system/lib/hw/sensors.exynos7870.so

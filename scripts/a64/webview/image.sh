@@ -39,7 +39,7 @@ for n in z.namelist():
     if n.startswith("lib/arm64-v8a/"):
         open("system/lib/" + n.split("/")[-1], "wb").write(z.read(n))' /w/artifacts/cromite-webview/dl/arm64_SystemWebView.apk
 chmod 644 system/app/webview.apk system/lib/libwebviewchromium.so system/lib/libcrashpad_handler_trampoline.so
-[ -n "$WV_OFF" ] || echo persist.sys.jbr_webview=true >> system/build.prop
+echo persist.sys.jbr_webview=$([ -n "$WV_OFF" ] && echo 0 || echo true) >> system/build.prop   # AC272: unset means on
 mkdir -p $OUT; find . | cpio -o -H newc -R 0:0 --quiet | gzip -1 > $OUT/initrd-rom.gz
 ls -l $OUT/initrd-rom.gz system/app/webview.apk
 IN

@@ -44,7 +44,8 @@ if [ "$(arg device)" = j7 ]; then
   elif [ -f /sysimg/unimalade/rootfs.cpio.gz ]; then stored=$packed; fi
 fi
 say "stage 1: kernel $($b uname -r); waiting for the system over adb"
-# mainline on the J7 has no driver for the S2MU005 (micro-USB switch, 0x3d): keep its registers and the kernel log on CACHE
+# mainline on the J7: s2mu005-state closes the micro-USB switch (0x3d); usbsw does it if that driver is not there.
+# Keep the chip's registers and the kernel log on CACHE
 case $(arg device)/$($b uname -r) in j7/3.*) ;; j7/*)
   # the micro-USB switch is open there: connect D+/D- to the SoC, as 3.18's driver does, before the gadget starts
   for d in /dev/i2c-*; do u=$(/sbin/jbrtool usbsw $d) && { say "$u"; break; }; [ -z "$u" ] || say "$u"; done
@@ -53,8 +54,8 @@ case $(arg device)/$($b uname -r) in j7/3.*) ;; j7/*)
     $b dmesg >/cache/stage1-dmesg.log; $b sync
   fi;;
 esac
-case $($b uname -r) in 3.*)   # no text console on these: colour bars say "the ramdisk runs"
-  if [ -e /dev/fb0 ]; then /sbin/jbrtool fb /dev/fb0 & fi;;
+case $($b uname -r) in 3.*)   # panel and backlight on, without the colour bars of the first tests
+  if [ -e /dev/fb0 ]; then /sbin/jbrtool fb /dev/fb0 on & fi;;
 esac
 if [ -n "$(arg test)" ]; then   # QEMU without a USB controller: adbd listens on TCP
   $b ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up; /sbin/adbd &
@@ -64,7 +65,8 @@ fi
 src=/tmp/rootfs.gz
 while [ ! -f /tmp/go ]; do
   # USB is up at about 13 s on the J7; a host answers at once (/tmp/host) and then sends its own system
-  if [ -n "$stored" ] && [ ! -f /tmp/host ] && [ $($b cut -d. -f1 /proc/uptime) -ge 30 ]; then src=$stored; say "no host: the stored system"; break; fi
+  # a stored system starts at once; "androidboot.jbr.wait=1": a host may send its own first
+  if [ -n "$stored" ] && [ ! -f /tmp/host ] && { [ -z "$(arg wait)" ] || [ $($b cut -d. -f1 /proc/uptime) -ge 30 ]; }; then src=$stored; say "no host: the stored system"; break; fi
   $b sleep 1
 done
 $b mkdir -p /newroot; $b mount -t tmpfs -o size=75% tmpfs /newroot
@@ -81,14 +83,21 @@ if [ ! -x /newroot/init ]; then say "the file is not the system image"; [ $src =
 # the stored system keeps /data on USERDATA; a pushed one stays in RAM
 if [ $src != /tmp/rootfs.gz ] && [ -n "$(part USERDATA)" ] && $b mount -t ext4 -o noatime,nosuid,nodev $(part USERDATA) /newroot/data; then
   $b sed -i '/^    mount tmpfs tmpfs \/data /d' /newroot/init.rc; say "/data on USERDATA"
+  $b mkdir -p -m 700 /newroot/data/property   # init reads the saved persist.* properties from it, before init.rc's mkdir lines
 fi
-# a test start: the open questions (exp.sh) before the logs are saved; Android's supplicant off, so nothing is joined
+# mainline on the J7: this image's devsetup.sh (display and backlight) over the one of the system on SYSTEM
+case $(arg device)/$($b uname -r) in j7/3.*) ;; j7/*) $b cp /devsetup.sh /newroot/;; esac
+[ ! -d /sound ] || $b cp -a /sound /newroot/   # mainline: the sound modules (devsetup.sh), in a test also the tone
+# a test start: the open questions (exp.sh) before the logs are saved
 if [ -n "$(arg exp)" ]; then
   $b cp /exp.sh /newroot/
   $b sed -i 's/\$b sleep 30; keep_logs/. \/exp.sh; keep_logs/' /newroot/test.sh
-  $b sed -i 's|^service wpa_supplicant \\(.*\\)-c[^ ]*$|service wpa_off \\1-c/dev/wpaexp.conf|' /newroot/init.rc
 fi
 $b umount /sysimg 2>/dev/null
+# the watchdog's node comes at about 9 s; after the switch jbrtool dog could not open it any more
+if [ "$(arg device)" = j7 ]; then
+  n=0; while ! $b ls -l /proc/[0-9]*/fd 2>/dev/null | $b grep -q watchdog0 && [ $n -lt 12 ]; do $b sleep 1; n=$((n+1)); done
+fi
 $b sleep 1   # let adb shell finish
 $b kill $($b cat /tmp/gadget.pid 2>/dev/null) 2>/dev/null   # its watcher would go on in the old root
 $b killall adbd 2>/dev/null
@@ -96,7 +105,7 @@ $b killall adbd 2>/dev/null
 $b umount /dev/usb-ffs/adb 2>/dev/null
 $b killall jbrtool 2>/dev/null
 $b umount /cache 2>/dev/null
-g=1200; [ -z "$(arg exp)" ] || g=540   # exp=1: a test start, back to TWRP in any case
+g=1200; [ -z "$(arg exp)" ] || g=720   # exp=1: a test start, back to TWRP in any case
 /sbin/jbrtool guard $g - - &   # the system must reach home in 20 minutes (test.sh stops this)
 $b umount -l /config /tmp /dev/pts /dev /sys /proc 2>/dev/null
 exec $b switch_root /newroot /init

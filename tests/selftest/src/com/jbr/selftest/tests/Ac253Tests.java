@@ -18,17 +18,33 @@ public class Ac253Tests {
     }
 
     public void testRule() throws Exception {
-        for (String off : new String[] { "", "0", "false", "junk" }) {
-            assertEquals(off, false, modern(off, "a.b", "a.b"));
+        for (String on : new String[] { "", "apps", "true", "1", null }) {   // unset and r180's saved values
+            assertEquals(on, true, modern(on, null, "a.b"));
         }
-        assertEquals("chosen", true, modern("apps", "x.y,a.b", "a.b"));
-        assertEquals("not chosen", false, modern("apps", "x.y", "a.b"));
-        assertEquals("whole names only", false, modern("apps", "a.bc,xa.b", "a.b"));
-        assertEquals("nothing chosen", false, modern("apps", null, "a.b"));
-        assertEquals("all", true, modern("true", null, "a.b"));
-        assertEquals("all, as AC239 set it", true, modern("1", null, "a.b"));
+        assertEquals("global switch", false, modern("0", null, "a.b"));
+        assertEquals("turned off for this app", false, modern("", "x.y,a.b", "a.b"));
+        assertEquals("another one is off", true, modern("", "x.y", "a.b"));
+        assertEquals("whole names only", true, modern("", "a.bc,xa.b", "a.b"));
         assertEquals("Browser needs the old one", false, modern("true", null, "com.android.browser"));
         assertEquals("no package", false, modern("true", null, null));
+    }
+
+    /** AC272: two starts that died, then the old engine; a new provider or ROM tries again. */
+    public void testStartGuard() throws Exception {
+        Method may = Class.forName("android.webkit.WebViewFactory")
+                .getMethod("jbrMayStart", java.io.File.class, String.class);
+        java.io.File guard = java.io.File.createTempFile("guard", null, new java.io.File("/data/local/tmp"));
+        try {
+            assertEquals("first", true, may.invoke(null, guard, "1 a"));
+            assertEquals("second", true, may.invoke(null, guard, "1 a"));
+            assertEquals("died twice", false, may.invoke(null, guard, "1 a"));
+            assertEquals("updated", true, may.invoke(null, guard, "2 a"));
+            assertEquals("once more", true, may.invoke(null, guard, "2 a"));
+            guard.setLastModified(System.currentTimeMillis() - 8L * 24 * 60 * 60 * 1000);
+            assertEquals("forgotten after a week", true, may.invoke(null, guard, "2 a"));
+        } finally {
+            guard.delete();
+        }
     }
 
     public void testPage() throws Exception {

@@ -4,6 +4,10 @@ import re
 import sys
 
 FIXES = [
+    # without ro.kernel.qemu software video goes out as YV12, which the software gralloc (llvmpipe, Panfrost) cannot allocate.
+    # shortcut: the J7 keeps RGB565 on the Mali too; drop the property there once YV12 is tried on the phone.
+    ("frameworks/av/media/libstagefright/colorconversion/SoftwareRenderer.cpp", 'return (property_get("ro.kernel.qemu", prop, NULL) > 0);',
+     'return property_get("ro.kernel.qemu", prop, NULL) > 0 || (property_get("ro.jbr.video.rgb565", prop, NULL) > 0 && prop[0] == \'1\');'),
     # status_t errors written as 0x8000000x are POSITIVE on LP64 (the enum becomes 64 bit): a ssize_t "return BAD_TYPE" was taken
     # for an offset (Settings died in ResTable on opening the Wi-Fi dialog), and "err == UNKNOWN_ERROR" was never true
     ("frameworks/native/include/utils/Errors.h", "UNKNOWN_ERROR       = 0x80000000,", "UNKNOWN_ERROR       = (-2147483647-1),"),

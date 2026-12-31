@@ -90,3 +90,29 @@ first, one way for all devices, then APatch on the J7 as an experiment. Sources:
 3. Not possible or not planned: Zygisk/LSPosed modules (hook newer ART), `sepolicy.rule` (no SELinux), kernel modules of KernelSU/APatch; modules made for Android 8+ system files.
 4. Banking apps: root itself is invisible to them by (1). What stays: this ROM is a test-key build without Google's certification, so apps that ask Play Integrity refuse with or without root. No forged attestation.
 Order: (1) + test app, (2) with two or three simple modules, then APatch on the J7.
+
+## Linux programs: a small Alpine beside Android (owner's idea, 2026-12-31; not started)
+
+Alpine's C library (musl) has a low minimum kernel, so the same idea fits 3.4 and 7.4 (single programs may need newer system calls: test).
+- **What it is:** Alpine's minimal root file system as one folder or image on `/data`, downloaded by the user on request, not in the ROM.
+- **Kernels** (read 2026-12-31): S3 Mini 3.4 shows `ipc net uts` in `/proc/self/ns`, no user namespaces: a `chroot` with mounts of
+  its own, no real container. J7 3.18: PID, UTS, NET namespaces, seccomp, overlayfs, no user namespaces. J7 7.4: all, with user
+  namespaces: a real container.
+- **Safety:** the programs run as an unprivileged user with all capabilities dropped; nobody gets Android's root through it. The
+  small helper that needs root (mounts, chroot) belongs into the `su` daemon's permission question, not into a second way to root.
+  Only one shared folder on the SD card is visible, not `/data` or `/system`.
+- **Order:** 1. by hand over adb on both phones (`apk add`, network, DNS, what fails on 3.4); 2. a terminal app; 3. start, stop and delete in
+  Settings, own network permission group; 4. windows: an X server app or a small Wayland one, with the desktop mode, J7 and PC first.
+- **Costs to measure:** storage, RAM of an idle shell, start time. No service may run when no Linux program does.
+
+**Owner's wishes of 2026-12-31 (afternoon):** ARMv7 is the minimum. Linux windows are Android windows: each has its own entry in the app switcher, Android's
+window manager moves and closes them; no Linux desktop.
+- **Repository: Alpine's own** (`main`, `community`; armv7, aarch64, x86_64). Nura (postmarketOS until 2026-09) is built on Alpine and adds packages for
+  phones as an operating system; it removed armhf in 2026-06. Alpine still lists armhf (ARMv6); we do not need it.
+- **Second base for the PC: Debian**, for programs made for glibc only. Android Studio for Linux is one of them, x86_64 only: PC build, not J7 or S3 Mini.
+- **Windows:** a small Wayland compositor inside an Android app; each `xdg_toplevel` opens one activity in a task of its own (title and icon through
+  `setTaskDescription`; close and resize go back as Wayland events; free windows through AC243). X11 programs through `xwayland-satellite` or
+  rootless Xwayland. To read first: `Xtr126/wlroots-android-bridge` (labwc, one activity per window, GPU buffers; licence, Android version and
+  recents behaviour not checked). Input, clipboard, keyboard, sound (PipeWire or Pulse to AudioTrack) come after the first window.
+- **Buffers:** shared memory first (works on 3.4 with a copy), dma-buf where kernel and gralloc allow it (7.4, PC).
+- **Order:** shell on all three devices; one Wayland window on the PC build; app switcher; X11; then the phones.

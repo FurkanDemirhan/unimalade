@@ -3,15 +3,18 @@
 # + adbd that take the system over USB). Nothing in either mounts or writes a storage device.
 # usage: scripts/a64/devices/mkimage.sh pi5|j7|ginkgo ...    BASE=/work/p16/gfx/out/initrd-rom.gz (volume jbr-a64), made by
 #   BASE=/work/p16/gfx/rom-out OUT=/work/p16/gfx/out GFX_DRIVER=llvmpipe scripts/a64/gfx/image.sh
+# j7 also: JBR_RELEASE=rNNN, and its own configuration from devices/j7-config (APKS=: the overlaid APKs in the volume).
+# DEVDIR=: another folder than artifacts/devices/DEV for the inputs (mali, bt, ...) and the output (one device a call).
 set -e
 R=$(cd "$(dirname "$0")/../../.." && pwd)
 for dev in "$@"; do
   case $dev in pi5) dpi=120;; j7) dpi=320;; ginkgo) dpi=440;; *) echo "pi5|j7|ginkgo"; exit 2;; esac   # pi5 at 120: 640 dp wide, so Back/Home/Recents sit at the bottom
-  mkdir -p "$R/artifacts/devices/$dev"
+  O=${DEVDIR:-$R/artifacts/devices/$dev}; mkdir -p "$O"
   docker run --rm --name jbrdev-tool --platform linux/arm64 --ulimit core=0 --network none -v "$R/scripts/a64/devices:/s:ro" \
-    -v "$R/artifacts/devices/$dev:/o" jbr-a64-devtools sh -ec 'gcc -static -Os -s -Wall -o /o/jbrtool /s/jbrtool.c; gcc -static -Os -s -Wall -o /o/debuggerd /s/crashd.c'
+    -v "$O:/o" jbr-a64-devtools sh -ec 'gcc -static -Os -s -Wall -o /o/jbrtool /s/jbrtool.c; gcc -static -Os -s -Wall -o /o/debuggerd /s/crashd.c'
   docker run --rm -i --name jbrdev-image-$dev --platform linux/arm64 --ulimit core=0 -v jbr-a64:/work:ro \
-    -v "$R/scripts/a64/devices/rootfs:/s:ro" -v "$R/artifacts/devices/$dev:/o" -v "$R/artifacts/devices/$dev/mali:/mali:ro" -v "$R/artifacts/devices/$dev/wifi:/wifi:ro" -v "$R/artifacts/devices/$dev/audio:/audio:ro" -v "$R/artifacts/devices/$dev/net:/net:ro" -v "$R/artifacts/devices/$dev/bt:/bt:ro" \
+    -v "$R/scripts/a64/devices/rootfs:/s:ro" -v "$O:/o" -v "$O/mali:/mali:ro" -v "$O/wifi:/wifi:ro" -v "$O/audio:/audio:ro" -v "$O/net:/net:ro" -v "$O/bt:/bt:ro" \
+    -v "$R/scripts/a64/devices/j7-config:/c:ro" -v "$R/aosp-art/vendor/jbr/fonts:/fonts:ro" -v "$R/aosp-art/frameworks/native/data/etc:/feat:ro" -e JBR_RELEASE="$JBR_RELEASE" -e APKS="${APKS:-/work/apps/j7/apks}" \
     -e DPI=$dpi -e CONF="$CONF" -e DEV=$dev -e BASE="${BASE:-/work/p16/gfx/out/initrd-rom.gz}" jbr-a64-gfx sh -es <<'IN'
 T=$(mktemp -d); chmod 755 $T; cd $T
 zcat $BASE | cpio -idm --quiet
@@ -39,8 +42,8 @@ if [ $DEV = j7 ] && [ -f /audio/audio.primary.jbrqemu.so ]; then
   printf 'ro.jbr.audio.pcm=0,0\nro.jbr.audio.rate=48000\n' >>system/build.prop
 fi
 # Bluetooth: bluedroid and Broadcom libbt for arm64 (rom/inner-build.sh with A64_BT=j7), the Bluetooth app of the 32-bit
-# build, the firmware of the chip (.hcd, git-ignored). ro.jbr.bluetooth=1: SystemServer starts the service although
-# ro.kernel.qemu=1 (without qemu=1 the start hangs waiting for vold).
+# build, the firmware of the chip (.hcd, git-ignored). ro.jbr.bluetooth=1: an image with ro.kernel.qemu=1 (the VM
+# base) starts the service only with it.
 # shortcut: a base built before that SystemServer change needs bt/services.jar; delete it after the next framework build
 # (and take the services.jar line of bootimg/jars.sha256 again; it is no part of the boot image)
 if [ -f /bt/bluetooth.default.so ]; then
@@ -118,23 +121,24 @@ sed -i '/^service m2test /,/^$/{/^    console$/d}' init.rc
 sed -i -e "s/^ro.sf.lcd_density=.*/ro.sf.lcd_density=$DPI/" -e '/^service.adb.tcp.port=/d' default.prop
 sed -i '/^mesa.android.no.kms.swrast=/d' system/build.prop
 if [ $DEV = j7 ]; then
-  # real keys, so no navigation bar on screen: Back and Recents (sec_touchkey) beside Home. No Menu key among them:
-  # apps keep their overflow button, holding Recents is Menu (ro.jbr.nomenukey). Key lights: lights.jbrj7 (rom/tree).
+  # Back and Recents (sec_touchkey) beside Home. No Menu key among them: holding Recents is Menu. Key lights:
+  # lights.jbrj7 (rom/tree). The properties are in j7-config/.
   cp /s/j7-touchkey.kl system/usr/keylayout/sec_touchkey.kl; chmod 644 system/usr/keylayout/sec_touchkey.kl
+  for f in accelerometer proximity; do cp /feat/android.hardware.sensor.$f.xml system/etc/permissions/; chmod 644 system/etc/permissions/android.hardware.sensor.$f.xml; done
   [ ! -f system/lib/hw/lights.jbrj7.so ] || { mv system/lib/hw/lights.jbrj7.so system/lib/hw/lights.default.so; chmod 644 system/lib/hw/lights.default.so; }
-  printf 'qemu.hw.mainkeys=1\nro.jbr.nomenukey=1\n' >>system/build.prop
   # powered off with the cable in, S-Boot starts us in charger mode (lpcharge=1); without this init does nothing there
   cp /s/charger.sh .
   printf '\non charger\n    class_start charger\n\nservice charger /sbin/busybox sh /charger.sh\n    class charger\n    oneshot\n' >>init.rc
 else
   echo qemu.hw.mainkeys=0 >>system/build.prop
 fi
+[ $DEV != j7 ] || . /c/config.sh
 chmod 755 *.sh
 find . | cpio -o -H newc -R 0:0 --quiet | gzip -9 >/o/rootfs.cpio.gz
 # stage 1
 S=$(mktemp -d); chmod 755 $S; mkdir -p $S/sbin $S/system/bin $S/proc $S/sys $S/dev $S/tmp $S/config $S/newroot
 cp sbin/busybox sbin/adbd sbin/jbrtool $S/sbin/; ln -s busybox $S/sbin/sh; ln -s ../../sbin/busybox $S/system/bin/sh
-cp /s/say.sh /s/gadget.sh /s/exp.sh jbr.conf $S/; cp /s/stage1.sh $S/init; chmod 755 $S/init $S/*.sh
+cp /s/say.sh /s/gadget.sh /s/exp.sh /s/devsetup.sh jbr.conf $S/; cp /s/stage1.sh $S/init; chmod 755 $S/init $S/*.sh
 cd $S; find . | cpio -o -H newc -R 0:0 --quiet | gzip -9 >/o/stage1.cpio.gz
 ls -l /o/rootfs.cpio.gz /o/stage1.cpio.gz
 IN

@@ -92,3 +92,7 @@ _(none right now)_
   J7: TWRP stays in RECOVERY, only BOOT is written, after a verified backup of all small partitions (`scripts/device/`); start with the
   3.18 kernel that exists for the phone, then mainline 7.4. Pi 5: Raspberry Pi's 6.18 kernel, not mainline (7.4 has no RP1 UART), from
   RAM with `rpiboot`. System images stay in RAM; nothing mounts storage.
+- **D-050 (2026-12-31, owner): the J7 stays 64-bit (way A), no full 32-bit system for it (way B).** B would complete the J7 sooner (apps, camera blobs, the
+  S3 Mini's tested userspace), but everything done for 64 bit also serves new phones, which often run 64-bit programs only, and PCs. The 32-bit side
+  comes as an addition where the chip and kernel allow it (both J7 kernels have `CONFIG_COMPAT`): first a 32-bit helper process for Samsung's camera
+  files, later possibly a second, 32-bit zygote for apps with 32-bit libraries only, as Android 5 has it. Cost to be measured: RAM and `/system` size.

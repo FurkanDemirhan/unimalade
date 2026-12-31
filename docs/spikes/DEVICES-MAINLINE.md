@@ -476,6 +476,138 @@ adb. To stay longer: `kill` the `test.sh` shell and the `jbrtool guard`, start `
 scan); (3) why 30 frames a second; (4) charger/`online` driver; (5) panel and backlight; (6) move the adbd/`EPIPE` fix to
 where every mainline target gets it; (7) sound.
 
+### 1.0.10 Mainline 7.4: heat and clock (2026-12-31, built and boot-tested in QEMU only, **not run on the phone**)
+
+- `j7-74-thermal.patch`: Exynos7870 in `exynos_tmu` (fused calibration, Samsung's sequence). One zone `cpu-thermal`
+  (passive 81 and 91 C, critical 111 C) and the hardware trip at 115 C (PMU `PS_HOLD_CONTROL` bit 31), armed only after a
+  believable first reading. Forced poweroff 10 s after a critical trip.
+- `j7-74-cpufreq.patch`: per cluster the boot loader's clock / 1..4 (first CPU divider). **PLL and voltage are not
+  touched**, so no ASV group or voltage table is needed, and nothing runs faster than before. Governor: `performance`.
+  Check after changing it: `sh scripts/a64/devices/test/cpufreq-test.sh`.
+- A test start logs trips and clocks, times md5 on cpu0/cpu4 at full and lowest clock (stops at 60 C) and fakes
+  temperatures through `emul_temp` to see the trips act. Image: `unimalade-j7.img` (`EXP=1`); the one before is
+  `unimalade-j7.before-thermal.img`.
+- Not covered: the GPU is not slowed (only critical and hardware trip), suspend/resume, Samsung's taking cores offline
+  at 96 C.
+
+**Run on the phone 2026-12-31 (logs `110-1`, one start, 380 s, back in TWRP by itself): passes.** 32 C at the start, 34 to 46 C in
+use, hardware trip armed (25 C code 324). `DIV_1` drives the cores and policy0 is cpu0-3: 128 MiB md5 1.76 s at 902 MHz, 3.49 s at
+451 MHz, the other cluster unchanged (1.83 s). Faked 84 C: both clusters at 451 MHz; faked 70 C: back at 902 MHz. Not tested: real
+heat, the shutdown at 111 C, the hardware trip itself.
+**The boot loader leaves both clusters at 902 MHz** (PLL `a15b0501`), 3.18 goes up to 1690: 7.4 ran at about half the CPU speed in every
+test so far. Next: raise the clock with the voltage of Samsung's table; read the GPU and memory clocks too.
+
+**Android's own Wi-Fi works on 7.4** (seen in the logs of 109-3 and 110-1, checked 2026-12-31): the framework starts the supplicant,
+joins a saved WPA2 network, `dhcpcd` gets an address, `ConnectivityService` reports `WIFI: CONNECTED`. 1.0.9 said "not tried"; the test
+start's `sed` for `wpa_off` in `stage1.sh` has doubled backslashes and never matched, so Android's supplicant stayed on. `softap fwreload`
+fails, harmless (`brcmfmac` loads its firmware itself), `DRIVER SETBAND` too. Left: a random MAC at every start (a new address each time).
+
+**Above 902 MHz (2026-12-31, built, tested off the phone only).** The voltage table, dividers and PLL settings come from
+the ECT the boot loader hands Samsung's kernel (`logs/ect-318.txt`; its table 5, group 7 equals the voltages the phone's
+3.18 log printed). `j7-74-cpufreq.patch` offers 1014 to 1690 MHz **only** when the fuses say table version 5, group 7
+for both clusters; otherwise it only divides as before. BUCK1 (both CPU clusters only) never goes below the boot voltage
+and is capped at 1093.75 mV in the DT; `scaling_max_freq` starts at 902. Restart, poweroff, suspend and cluster-off go
+back to 902 MHz and the boot voltage. A test start climbs step by step (voltage read back, md5 checked, 60 C limit) and
+skips the climb if an earlier one did not finish (`/cache/unimalade-oc`). Trips: 81 (step by step), 91 (at most 1248
+MHz), 96 (at most 902), 111 critical. Memory clock unchanged (Samsung raises its minimum with the CPU clock). Image
+before this: `unimalade-j7-110.img`.
+
+### 1.0.11 Mainline 7.4: the CPU at 1690 MHz (2026-12-31, second start, logs `111-1`): passes
+
+Voltage table, PLL settings and margins come from the boot loader's own table on this phone (`/sys/kernel/debug/ect/all_dump` on 3.18,
+kept in `logs/ect-318.txt`): table version 5, group 7. The driver uses them only when the fuses say the same, never above 1690 MHz (this
+phone's maximum on 3.18) and 1093.75 mV. Each step, one cluster alone and then the other: voltage read back equal to Samsung's, checksum right.
+
+| MHz | 902 | 1014 | 1144 | 1248 | 1352 | 1482 | 1586 | 1690 |
+|---|---|---|---|---|---|---|---|---|
+| md5 of 128 MiB, cpu0 | 1.78 s | 1.67 | 1.51 | 1.38 | 1.32 | 1.13 | 1.07 | **1.02** |
+
+Both clusters together: up to 1586 with load; at 1690 set and read back, the load was not run (the test's own limit of 60 C). The limit
+at the start is still 902; full range by default is the next step. Also read: **the GPU runs at 343 MHz**, the lowest level (3.18: up to
+1001), BUCK2 at 775 mV, memory clock 902. The 70 interrupts a second of the PMIC bus are the SD slot being polled for a card.
+
+**Daily defaults (2026-12-31, built, not yet run):** CPU up to 1690 MHz with `schedutil`; GPU once to 676 MHz (Samsung's
+level for 743.75 mV; `BUCK2` stays at 775 mV, 728 MHz would miss the +25 mV below 15 C), back to 343 MHz at 91 C; SD slot
+by its card-detect line `gpa0-1` instead of polling. `unimalade-j7-74.img` is the same image without the test start.
+
+### 1.0.12 Mainline 7.4: full speed by default, heat test, 60 frames a second (2026-12-31, logs `112-1`): passes
+
+`schedutil`, 451 to 1690 MHz; GPU once at the start from 343 to **676 MHz** (BUCK2 stands at 775 mV, enough for that level plus the cold
+offset; no voltage written; 728 would need 787.5); SD slot by card-detect line (PMIC bus: 0 interrupts in 10 s, before 700).
+
+| test | result |
+|---|---|
+| all 8 cores, 90 s, room temperature | 72 to 81 C in 78 s, then **the first trip slowed both clusters** to 1586 (once 1482) and held 77 to 80 C; no wrong checksum in any run |
+| fling in Settings, GPU 343 MHz | median 16.7 ms, mean 25.1, slowest tenth from 33.3 |
+| the same, GPU 676 MHz | median 16.7 ms, mean 17.6, **slowest tenth from 16.7** (three starts ago: 33.3 median) |
+| quiet, screen on | 40 to 42 C |
+
+So the 30 frames a second came from the clocks (CPU 902, GPU 343), not from the display path. SurfaceFlinger still needs about 20 % of a core
+in a fling, because gralloc copies each frame and swaps red and blue on the CPU (the PC image has `ro.jbr.fb.bgra`): later, for battery.
+Daily image without the way back to TWRP: `unimalade-j7-74.img` (built, not started).
+
+### 1.0.13 The J7's own configuration, r181 (2026-12-31): on the phone with 3.18
+
+Until now the J7 image took name, apps and settings from the emulator product, and `ro.kernel.qemu=1`. New: `scripts/a64/devices/j7-config/`
+(`build.prop`, `config.sh`, resource overlay), applied by `mkimage.sh` only for `j7`; it needs `JBR_RELEASE` and a base with `bootanimation`:
+```
+JBR_RELEASE=r181 DEVDIR=$PWD/artifacts/devices/j7/cfg181/j7 BASE=/work/cfg181/wv-out/initrd-rom.gz sh scripts/a64/devices/mkimage.sh j7
+sh scripts/device/j7-install-system.sh artifacts/devices/j7/cfg181/j7/system.ext4     # TWRP; writes SYSTEM only
+```
+- Identity `samsung SM-J710FQ`, `j7xelte`, no `qemu` property. What the emulator switch hid: no `vold` (own switch `ro.jbr.novold=1`, read by
+  MountService only), the shutdown at 0 % battery (works again), the video path (`ro.jbr.video.rgb565=1`).
+- No dialer, SMS and mobile entries (no radio), lock screen on, start screen with the boot log, one Wi-Fi address on 7.4 (`/data/misc/wifi/jbr-mac`).
+- Left out: Phone, Mms, VoiceDialer, JbrFm, RenderScript wallpapers, VideoEditor, DrmProvider. Not in it: the main stack clamp (needs a new
+  arm64 `libart`).
+- **On the phone since 11:50** (3.18): home after 79 s, `SM-J710FQ`, r181, no `ro.kernel.qemu`, battery 93 % present, Wi-Fi joined, no crash in the
+  log. The launcher's old layout was cleared (copy in `artifacts/device/backup-j7/launcher-r180`), time zone set by hand.
+- Owner's check (3.18): sound clean, vibration motor works but needs 70 ms (overlay changed for the next image: 70 ms keys, 100 ms long press), Power
+  key works. No lock screen, because the old image had saved `lockscreen.disabled=1` in `/data/system/locksettings.db` (Settings > Security > Slide).
+- Listed before the check: sound (normal buffer count now), vibration, video, wallpaper on Mali, Power off/on. Way back:
+  `artifacts/devices/j7/good-318/system.ext4`.
+
+**What 7.4 already has for this chip** (looked up 2026-12-31): DECON (`samsung,exynos7870-decon`), DSI (`exynos7870-mipi-dsi`), the PHY, and for the
+S2MU005 a charger (`s2m-charger`), flash, RGB LED and a MUIC binding. The J7 2016 lacks only the panel driver (EA8061S, id 41 00 42, 4 lanes; NemoChonk
+writes it from `panel-samsung-s6e8aa5x01-ams561ra01.c` and Samsung's `ea8061s_*`: `artifacts/scratch/llm/panel`) and the device tree nodes. The
+sister phones J6 (`exynos7870-j6lte.dts`) and J7 Prime (`on7xelte`) are the examples. Next after the panel: charger and MUIC nodes.
+
+### 1.0.14 Mainline 7.4: the real display driver (2026-12-31, logs `113-1`): passes
+
+`j7-74-panel.patch` (EA8061S, first draft by NemoChonk, six faults corrected by Sonnet, values checked against Samsung's source): simpledrm hands over to
+DECON/DSI at 1.7 s, the picture is clean (owner), brightness steps work, the panel goes off and on (two blank cycles), page flips instead of a
+CPU copy: 119 frames of a fling, median 16.7 ms, mean 17.1. `usb online` is shown (`j7-74-usbpower.patch`, reads only plus the USB switch).
+Not tried: wall charger, replugging. Not in the system image yet (r182): brightness from Android, the Power key switching the panel off.
+
+Owner's remarks and their causes:
+- "Black after the Linux text": stage 1 waited 30 s for a host at every start. Now only with `androidboot.jbr.wait=1`.
+- "No boot animation": the service had `group graphics` instead of `graphics log`, so it could not read the log and ended at once.
+- Clock wrong again after a restart: `/data/property` did not exist, so no `persist.*` value was ever saved on the J7. Stage 1 makes it now.
+- Brightness "sometimes black": level 26 of 255 is too dark; the slider gets a floor in r182.
+
+### 1.0.15 Mainline 7.4: sound, first start (2026-12-31, logs `114-1`): card there, silent
+
+`j7-74-sound.patch`: I2S0 (`exynos7-i2s1`), audio mixer S1402X, codec COD3026X to the speaker, PL330 at `14890000`, all as modules. Everything probes, the
+volume control works, no hang. Silent, because the PL330 reads its configuration as zero ("Num_Peri-0"), so each transfer is refused. Samsung's
+device tree gives channels (4), requests (16), a reset (`0x148F1000` bit 3) and a microcode address in SRAM (`0x03002000`): in work.
+With stage 1's 30 s wait gone, the whole test start took 207 s instead of 480.
+
+**Second start (logs `115-1`): the speaker plays**, the owner heard the 440 Hz tone. Samsung pulses the audio DMA's reset at the start
+(`drivers/amba/bus.c`), mainline only releases it; with the pulse the PL330 reports 4 channels and 4 peripherals, `hw_ptr` 41601 after 1 s, 90
+interrupts, codec on and off again. Next: Android's audio HAL on this card, drivers loaded on a normal start.
+
+### 1.0.16 System r182 for the J7 (2026-12-31): on the phone with 3.18
+
+Brightness from Android with a floor (40 of 255), Power key switches the KMS panel off (`gfx-dpms.patch`), start screen (`group graphics log`), no 30 s wait,
+saved properties, 70/100 ms vibration, sensor HAL for 3.18 (K2HH, STK3013; first draft by NemoChonk, corrected by Sonnet, not tried with real
+sensors). Torch by hand: `J7-torch.md`. Install: `j7-install-system.sh artifacts/devices/j7/cfg182/j7/system.ext4`, then
+`j7-write-boot.sh artifacts/devices/j7/cfg182/j7/unimalade-j7-318.img`.
+
+**Installed 13:40.** The first start looped: `system_server` died in `SensorDevice::applyDelayLocked`, because the sensor HAL announced device version 1.0
+without a `batch()` function. Now version 0 (source fixed; the file in the image and on the phone corrected at `0x1d40`). QEMU has no sensors, so it could
+not show this. After it: home after **47 s** (r181: 79 s), accelerometer (-0.5, 0.4, 9.9) lying on the table, time zone kept, Wi-Fi joined.
+Lesson: `test.sh`'s fallback to software drawing and "the last start did not reach home" hide a crash loop: read `/data/tombstones` first.
+Next: test image `unimalade-j7.img` (Android's sound on 7.4, Power key), then the daily one `unimalade-j7-74.img`.
+
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.
 - **Our kernel goes into BOOT** (32 MB). Nothing else is written. The system stays in RAM (later SYSTEM/DATA).
