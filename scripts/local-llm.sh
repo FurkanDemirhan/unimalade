@@ -44,7 +44,7 @@ agent|code)
   # env -i: neither the login nor the settings of the session that calls this; --restricted: file tools stay below DIR
   exec env -i HOME="$HOME" PATH="$PATH" TERM=dumb ANTHROPIC_BASE_URL=http://127.0.0.1:8189 ANTHROPIC_AUTH_TOKEN=local \
     ANTHROPIC_MODEL=$M ANTHROPIC_DEFAULT_OPUS_MODEL=$M ANTHROPIC_DEFAULT_SONNET_MODEL=$M ANTHROPIC_DEFAULT_HAIKU_MODEL=$M \
-    CLAUDE_CODE_MAX_CONTEXT_TOKENS=$CTX CLAUDE_CODE_AUTO_COMPACT_WINDOW=$CTX CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+    CLAUDE_CODE_MAX_CONTEXT_TOKENS=$CTX CLAUDE_CODE_AUTO_COMPACT_WINDOW=$CTX CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 API_TIMEOUT_MS=7200000 CLAUDE_STREAM_IDLE_TIMEOUT_MS=1800000 \
     claude -p "$3" --effort "${EFFORT:-$([ "$LLM" = muse ] && echo xhigh || echo max)}" --restricted --strict-mcp-config --tools "$T" --permission-mode "$([ "$1" = agent ] && echo dontAsk || echo acceptEdits)" --disable-slash-commands --no-session-persistence < /dev/null;;
 *) sed -n 2,8p "$0"; exit 2;;
 esac

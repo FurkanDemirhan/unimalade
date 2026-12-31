@@ -35,9 +35,9 @@ Unimalade bunun tersini yapar: **çalıştığı bilinen özgün temeli** (AOSP 
 * **64 bit sürüm (deneysel), 28 Aralık 2026'dan beri gerçek donanımda:** Samsung Galaxy J7 2016 kendi başına açılıyor (kernel 3.18; Linux 7.4 de ana ekrana ulaştı) ve sistemi Mali grafik işlemcisi çiziyor. Bilgisayar sürümü USB bellekten açılıyor. J7'de (kernel 3.18) Wi-Fi, ses, Bluetooth açma/kapama ve Cromite tarayıcısı çalışıyor; kamera ve aramalar eksik. **Aynı telefon Linux 7.4 ile de ana ekrana ulaşıyor ve özgür Panfrost sürücüsüyle çiziyor** (30 Aralık 2026); orada Wi-Fi, USB ve ses henüz yok.
 * **Pencereler** (varsayılan olarak kapalı): bölünmüş ekran, serbest pencereler ve büyük ekranlar için görev çubuğu.
 * **Güncel bir web motoru** (Cromite 153), 2012'nin WebKit'inin yanında, seçtiğiniz uygulamalar için.
-* Telefondaki son denenen sürüm **r179**. r102'den beri: uygulamalar için TLS 1.3, PDF, otomatik doldurma, bildirim kanalları, VP9 / HEVC / Opus, HEIF fotoğraflar, Android 6'daki gibi izinler (isteğe bağlı), Smart Lock (isteğe bağlı), hareketlerle gezinme (isteğe bağlı), kendi recovery'miz ve kurulum programı ve daha fazlası.
-* **Uygulama testi:** 375 açık kaynak uygulamadan **325'i sorunsuz açılıyor** (kurulum + açılış + çökme yok + pencere önde; QEMU'da r179).
-* **Kendi testimiz:** sistemin üzerinde **10.850 kontrol geçiyor, başarısız olan yok** (r179).
+* Telefondaki son denenen sürüm **r180**. r102'den beri: uygulamalar için TLS 1.3, PDF, otomatik doldurma, bildirim kanalları, VP9 / HEVC / Opus, HEIF fotoğraflar, Android 6'daki gibi izinler (isteğe bağlı), Smart Lock (isteğe bağlı), hareketlerle gezinme (isteğe bağlı), kendi recovery'miz ve kurulum programı ve daha fazlası.
+* **Uygulama testi:** 375 açık kaynak uygulamadan **323'ü sorunsuz açılıyor** (kurulum + açılış + çökme yok + pencere önde; QEMU'da r180).
+* **Kendi testimiz:** sistemin üzerinde **10.851 kontrol geçiyor, başarısız olan yok** (r180).
 * **Bilinen eksikler:** BLE GATT / HID yok, `android.icu` kısmen var, `java.lang.invoke` yok. Arama, SMS ve mobil veri r179 sürümünden beri çalışıyor, MMS denenmedi, titreşim deneme telefonumuzda çalışmıyor.
 * **Deneyseldir. Yükleme işlemi telefonunuzu bozabilir. Kendi sorumluluğunuzda yaparsınız.** Önce EFS'yi yedekleyin.
 
@@ -79,7 +79,7 @@ AOSP kaynakları, **Samsung'un kapalı kaynak dosyaları** ve uygulama APK'ları
 İlgili depo: [cihaz ağacı](https://github.com/FurkanDemirhan/android_device_samsung_goldenve3g).
 
 ## Kurulum
-GT-I8200Q için: **[wiki/Kurulum.md](wiki/Kurulum.md)**. **[r179 sürümünü indirin](https://github.com/FurkanDemirhan/unimalade/releases/tag/v2026.12.30-r179)**. Diğer sayfalar: [Sorunlar ve sorular](wiki/Sorunlar-ve-sorular.md), [Samsung yazılımına dönüş](wiki/Samsung-yazilimina-donus.md).
+GT-I8200Q için: **[wiki/Kurulum.md](wiki/Kurulum.md)**. **[r180 sürümünü indirin](https://github.com/FurkanDemirhan/unimalade/releases/tag/v2026.12.31-r180)**. Diğer sayfalar: [Sorunlar ve sorular](wiki/Sorunlar-ve-sorular.md), [Samsung yazılımına dönüş](wiki/Samsung-yazilimina-donus.md).
 
 ## Kendi cihazınıza uyarlayın
 Yalnızca küçük bir katman cihaza özeldir. Adım adım rehber: **[docs/PORTING.md](docs/PORTING.md)** (İngilizce). Bir yapay zekâ aracıyla çalışmak isterseniz: [docs/PORTING-QUICKSTART-PROMPT.md](docs/PORTING-QUICKSTART-PROMPT.md).

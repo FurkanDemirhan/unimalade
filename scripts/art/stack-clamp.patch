@@ -1,0 +1,108 @@
+diff --git a/runtime/thread.cc b/runtime/thread.cc
+index 64fe1e9..9f26ea4 100644
+--- a/runtime/thread.cc
++++ b/runtime/thread.cc
+@@ -19,6 +19,7 @@
+ #include "thread.h"
+ 
+ #include <cutils/trace.h>
++#include <inttypes.h>
+ #include <pthread.h>
+ #include <signal.h>
+ #include <sys/resource.h>
+@@ -27,8 +28,10 @@
+ #include <algorithm>
+ #include <bitset>
+ #include <cerrno>
++#include <cstdio>
+ #include <iostream>
+ #include <list>
++#include <sstream>
+ 
+ #include "arch/context.h"
+ #include "base/mutex.h"
+@@ -237,6 +240,32 @@ static size_t FixStackSize(size_t stack_size) {
+   return stack_size;
+ }
+ 
++// Return the end of the highest mapping below the stack VMA containing stack_address.
++static uintptr_t FindLowerMappingEnd(uintptr_t stack_address) {
++  std::string maps;
++  if (!ReadFileToString("/proc/self/maps", &maps)) {
++    LOG(WARNING) << "Unable to read /proc/self/maps; keeping the existing stack bounds";
++    return 0;
++  }
++
++  std::istringstream input(maps);
++  std::string line;
++  uintptr_t result = 0;
++  while (std::getline(input, line)) {
++    uintptr_t begin;
++    uintptr_t end;
++    if (std::sscanf(line.c_str(), "%" SCNxPTR "-%" SCNxPTR, &begin, &end) != 2 ||
++        begin >= end) {
++      continue;
++    }
++    // The VMA containing stack_address ends above it, so it is not selected.
++    if (end < stack_address && end > result) {
++      result = end;
++    }
++  }
++  return result;
++}
++
+ // Global variable to prevent the compiler optimizing away the page reads for the stack.
+ byte dont_optimize_this;
+ 
+@@ -522,6 +551,9 @@ void Thread::InitStackHwm() {
+         << " bytes)";
+   }
+ 
++  Runtime* runtime = Runtime::Current();
++  bool implicit_stack_check = !runtime->ExplicitStackOverflowChecks() && !runtime->IsCompiler();
++
+   // TODO: move this into the Linux GetThreadStack implementation.
+ #if !defined(__APPLE__)
+   // If we're the main thread, check whether we were run with an unlimited stack. In that case,
+@@ -558,13 +590,39 @@ void Thread::InitStackHwm() {
+                     << " to " << PrettySize(default_stack_size)
+                     << " with base " << reinterpret_cast<void*>(tlsPtr_.stack_begin);
+     }
++
++    // A nearby brk mapping can prevent the main stack growing to RLIMIT_STACK.
++    // Leave a conservative kernel-guard gap instead of touching that mapping.
++    // A local address identifies the stack VMA even without a "[stack]" label.
++    uintptr_t lower_end = FindLowerMappingEnd(reinterpret_cast<uintptr_t>(&read_stack_base));
++    if (lower_end != 0) {
++      const size_t kernel_guard = MB + kPageSize;  // 256 4K pages, plus one page.
++      uintptr_t new_begin = lower_end + kernel_guard;
++      uintptr_t old_begin = reinterpret_cast<uintptr_t>(tlsPtr_.stack_begin);
++      uintptr_t top = old_begin + tlsPtr_.stack_size;
++      if (new_begin > old_begin) {
++        // Use the page-size-aware form of min_stack for this new check.
++        size_t required = GetStackOverflowReservedBytes(kRuntimeISA) +
++            kStackOverflowProtectedSize + kPageSize;
++        if (implicit_stack_check) {
++          required += read_guard_size;  // Subtracted when implicit checks are installed.
++        }
++        if (new_begin >= top || top - new_begin <= required) {
++          LOG(WARNING) << "Main thread stack is too close to a lower mapping; "
++                          "keeping the existing stack bounds";
++        } else {
++          tlsPtr_.stack_begin = reinterpret_cast<byte*>(new_begin);
++          tlsPtr_.stack_size = top - new_begin;
++          VLOG(threads) << "Clamped main thread stack to " << PrettySize(tlsPtr_.stack_size)
++                        << " with base " << reinterpret_cast<void*>(tlsPtr_.stack_begin);
++        }
++      }
++    }
+   }
+ #endif
+ 
+   // Set stack_end_ to the bottom of the stack saving space of stack overflows
+ 
+-  Runtime* runtime = Runtime::Current();
+-  bool implicit_stack_check = !runtime->ExplicitStackOverflowChecks() && !runtime->IsCompiler();
+   ResetDefaultStackEnd();
+ 
+   // Install the protected region if we are doing implicit overflow checks.

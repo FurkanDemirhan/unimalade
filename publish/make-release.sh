@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . artifacts/private.env   # P_SERIAL, P_USER, P_MAIL_RE: private values, git-ignored; without the file nothing is published
-OWNER=FurkanDemirhan; REPO=unimalade; D=$(date +%Y-%m-%d); TAG="v${D//-/.}${TAGX:-}"; DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
+OWNER=FurkanDemirhan; REPO=unimalade; D=${DAY:-$(date +%Y-%m-%d)}; TAG="v${D//-/.}${TAGX:-}"; DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 NAME="Unimalade $D (${RELNOTE_IMAGE:?set RELNOTE_IMAGE, for example r170}$([ -n "${BIN:-}" ] && echo ", with installer" || echo " sources"))"
 W=$(mktemp -d /private/tmp/jbr-release.XXXXXX)
 SHA=$(git rev-parse HEAD); mkdir "$W/src"; git archive "$SHA" | tar -x -C "$W/src"

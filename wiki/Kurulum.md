@@ -2,7 +2,7 @@
 
 *[English](Install)*
 
-> **İndirme:** [r179 sürümü](https://github.com/FurkanDemirhan/unimalade/releases/tag/v2026.12.30-r179), 30 Aralık 2026. Kurulum programı, Samsung yazılımı yüklü gerçek bir GT-I8200Q'da iki kez denendi (r170 ve r174 ile): SD kartla ve SD kartsız.
+> **İndirme:** [r180 sürümü](https://github.com/FurkanDemirhan/unimalade/releases/tag/v2026.12.31-r180), 31 Aralık 2026. Kurulum programı, Samsung yazılımı yüklü gerçek bir GT-I8200Q'da iki kez denendi (r170 ve r174 ile): SD kartla ve SD kartsız.
 
 **Önce okuyun**
 - Bunu kendi sorumluluğunuzda yaparsınız. Bir şeyler ters gidebilir ve garantiniz bozulabilir.
@@ -22,7 +22,7 @@ Sürümler sayfasından:
 | Dosya | Nedir? |
 |---|---|
 | `unimalade-recovery-v3.tar` | Recovery: sistemi kuran küçük bir menü |
-| `unimalade-installer-r179.zip` | Sistemin kendisi |
+| `unimalade-installer-r180.zip` | Sistemin kendisi |
 
 Samsung'un sürücülerini **aramanıza gerek yok**. Onları paylaşamayız, bu yüzden kurulum programı onları şu anda telefonunuzda olan yazılımdan alır.
 **Bu nedenle kurulumdan önce sistemi silmeyin.**
@@ -36,7 +36,7 @@ Ayarlar, Cihaz hakkında, **Yapım numarası**: noktadan sonraki kısma bakın. 
 Emin değilseniz devam edin. Kurulum programı sistemi değiştirmeden **önce** her dosyayı kontrol eder ve biri eksikse durur.
 
 ## 2. Hazırlık
-1. `unimalade-installer-r179.zip` dosyasını SD karta kopyalayın. Arşivi açmayın.
+1. `unimalade-installer-r180.zip` dosyasını SD karta kopyalayın. Arşivi açmayın.
 2. Kartı telefona takın.
 
 ## 3. Recovery'yi yükleme

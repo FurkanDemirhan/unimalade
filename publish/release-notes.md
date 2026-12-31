@@ -8,7 +8,7 @@ Guide: **[English](https://github.com/FurkanDemirhan/unimalade/blob/main/wiki/In
 | File | What it is |
 |---|---|
 | `unimalade-recovery-v3.tar` | The recovery, for Odin or Heimdall. Install it first |
-| `unimalade-installer-r179.zip` | The system. Copy it to the SD card or the internal storage, do not unpack it |
+| `unimalade-installer-r180.zip` | The system. Copy it to the SD card or the internal storage, do not unpack it |
 
 - **There are no Samsung files in it.** The installer takes them from the Samsung software on your phone, so do not delete that before.
 - Needs firmware **I8200QJVUAOI1** on the phone, or its `CODE_` file on the SD card.
@@ -20,6 +20,13 @@ Guide: **[English](https://github.com/FurkanDemirhan/unimalade/blob/main/wiki/In
 - Vibration does not work on our test phone. GPS was not tested outside.
 - It is a test build: its system apps are signed with public test keys, and a computer you allow for USB debugging gets full access. Not for banking or work.
 - Only for the GT-I8200Q. **Not** for the GT-I8190.
+
+### New since r179
+Small fixes for rare cases, found by reviewing our own changes:
+- An app with restricted background activity, or with an odd start request, could crash.
+- The network service could get stuck in an endless loop.
+- A headset button press could answer a call that began to ring at that moment.
+- Command line tools could crash at the start when the memory layout was unlucky.
 
 ### New since r174
 - **Calls: you hear each other.** A file with four settings was missing.
@@ -36,8 +43,8 @@ Tried with a real SIM card (Turk Telekom): calls out and in, SMS out and in, spe
 Install the recovery file only if you do not have it yet. Then install the new zip in the recovery, **without wiping data**: your apps and settings stay. Afterwards open Settings, More, Mobile networks, Access Point Names, and choose **Reset to default** in the menu, so that mobile data finds your network. Data roaming keeps the setting it had: switch it off there if you do not want it.
 
 ### State (source commit @SHA@)
-- On the phone: 10,850 self-test checks pass.
-- 325 of 375 open-source apps open in the emulator (321 to 325 in the last versions, a few apps are unreliable there). Mastodon, Tusky, an e-book reader and KDE Connect were also opened on the phone.
+- On the phone: 10,851 self-test checks pass.
+- 323 of 375 open-source apps open in the emulator (321 to 325 in the last versions, a few apps are unreliable there). Mastodon, Tusky, an e-book reader and KDE Connect were also opened on the phone.
 
 ### Source code and licences
 - `jbr-patches-*.tar.gz`: our patches for every AOSP project, the overlay and the kernel patches; also the source of the recovery's busybox (GPL-2.0)

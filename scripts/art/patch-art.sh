@@ -617,3 +617,6 @@ old = "#if defined(USE_DLMALLOC)\n    // Trim the native heap.\n"
 assert s.count(old) == 1
 open(p, "w").write(s.replace(old, "#if 1   // jbr [AC241]: was defined(USE_DLMALLOC)\n    // Trim the native heap.\n", 1))
 PY
+
+# main thread: do not touch below the heap when the kernel put it near the stack (arm64, kernel 3.18; docs/spikes/DEVICES-MAINLINE.md 1.0.7)
+patch -s -p1 -d "$A" < "$(dirname "$0")/stack-clamp.patch"
