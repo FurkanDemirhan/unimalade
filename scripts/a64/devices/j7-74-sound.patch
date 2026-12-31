@@ -569,7 +569,7 @@ sequences are from Samsung's 3.18 drivers. The mixer's clocks run only while a p
 +title: Samsung Exynos7870 audio mixer
 +
 +maintainers:
-+  - Krzysztof Kozlowski <krzk@kernel.org>
++  - Unimalade <unimalade@example.com>
 +
 +properties:
 +  compatible:

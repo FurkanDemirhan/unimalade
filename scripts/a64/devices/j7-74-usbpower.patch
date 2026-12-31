@@ -43,7 +43,7 @@ is not there, so read the two state registers; no charger setting is touched.
            - samsung,exynos-sataphy-i2c
 --- /dev/null	2026-12-31 12:39:30
 +++ b/drivers/power/supply/s2mu005-state.c	2026-12-31 12:39:30
-@@ -0,0 +1,144 @@
+@@ -0,0 +1,152 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * What the S2MU005 (charger, micro-USB switch) sees on the port: the system's "plugged in" state.
@@ -70,6 +70,7 @@ is not there, so read the two state registers; no charger setting is touched.
 +	struct i2c_client *client;
 +	struct power_supply *ac, *usb;
 +	struct delayed_work work;
++	unsigned int ticks;	/* of 2 s since the last change */
 +	int port;
 +};
 +
@@ -104,7 +105,14 @@ is not there, so read the two state registers; no charger setting is touched.
 +		dev_info(&st->client->dev, "port: %s\n",
 +			 port == PORT_HOST ? "host" : port == PORT_CHARGER ? "charger" : "empty");
 +		st->port = port;
++		st->ticks = 0;
 +		power_supply_changed(st->ac);
++		power_supply_changed(st->usb);
++	} else if (++st->ticks <= 5 || st->ticks % 30 == 0) {
++		/*
++		 * The fuel gauge's status follows its averaged current some seconds
++		 * later and it reports no change of level: let user space look again.
++		 */
 +		power_supply_changed(st->usb);
 +	}
 +	schedule_delayed_work(&st->work, 2 * HZ);

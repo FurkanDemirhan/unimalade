@@ -608,6 +608,15 @@ not show this. After it: home after **47 s** (r181: 79 s), accelerometer (-0.5, 
 Lesson: `test.sh`'s fallback to software drawing and "the last start did not reach home" hide a crash loop: read `/data/tombstones` first.
 Next: test image `unimalade-j7.img` (Android's sound on 7.4, Power key), then the daily one `unimalade-j7-74.img`.
 
+### 1.0.17 7.4 is the J7's main system (2026-12-31, 14:27)
+
+Test start `116-1`: start screen, Android's notification sound (owner heard it), codec off when idle: pass. The screen came back slowly: "PLL failed to
+stabilize", because `samsung-dsim` counts 3000 register reads and the faster CPU is done before the lock time of 0.8 ms. `udelay(5)` in the loop: five
+Power key cycles, no error. **Daily image `unimalade-j7-74.img` (r182) runs on the phone:** home after 78 s, Wi-Fi joined, sound card there, no crash.
+Way back: `j7-write-boot.sh artifacts/devices/j7/cfg182/j7/unimalade-j7-318.img`.
+Open on 7.4: sensors (NemoChonk), vibration, Bluetooth, microphone, headset, SD card and flash untested; no software limit on charging when the
+battery is hot or cold; "charging" shown after unplugging (to check: does it go away after some seconds); no modem, camera, GPS drivers.
+
 ### 1.1 Plan
 - **RECOVERY keeps TWRP**: the way in, the way back, a root shell over adb.
 - **Our kernel goes into BOOT** (32 MB). Nothing else is written. The system stays in RAM (later SYSTEM/DATA).

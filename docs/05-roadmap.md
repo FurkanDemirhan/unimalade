@@ -116,3 +116,7 @@ window manager moves and closes them; no Linux desktop.
   recents behaviour not checked). Input, clipboard, keyboard, sound (PipeWire or Pulse to AudioTrack) come after the first window.
 - **Buffers:** shared memory first (works on 3.4 with a copy), dma-buf where kernel and gralloc allow it (7.4, PC).
 - **Order:** shell on all three devices; one Wayland window on the PC build; app switcher; X11; then the phones.
+
+**J7: 7.4 is the main system from 2026-12-31 on (owner), 3.18 only the way back.** Closed Samsung files: owner's idea is `DatanoiseTV/revenant` (Apache-2.0, a
+language model over radare2/Ghidra). Use it only where no source exists (first candidate: the modem's user space protocol, after a look at free
+work for Exynos modems), as notes for our own code; never publish translated code; nothing electrical from it without a second source.
